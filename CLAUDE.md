@@ -12,8 +12,11 @@
 - Ask the user before decisions that are hard to undo (licence, name, hosting, big dependency, deleting existing work). Otherwise decide and record it in DECISIONS.md with the reason.
 - When the roadmap is wrong or unclear, say so and propose a fix instead of working around it.
 
-# Current state (2026-12-10)
+# Current state (2026-12-11)
 
-- The existing prototype is a single file, `index.html` (UT, PAUT, TOFD, TFM in one inline script). It is the reference implementation until the refactor in AUDIT.md is approved. Do not delete it.
-- Phase 0 is in progress. AUDIT.md lists findings and the proposed refactor; it is waiting for the user's go-ahead.
-- This machine has no Node.js and no git yet. Until they are installed, the characterization tests run in a browser: `powershell -File tests/build-characterize.ps1`, then open `tests/characterize.html`.
+- The v0 prototype `index.html` is the reference implementation until the new workspaces reach parity. Do not delete it. `npm run build` copies it to `/legacy/` without web fonts.
+- Phase 0 (foundations) is on branch `phase-0-foundations`. Refactor approved; physics ported to `packages/core`.
+- Node.js and git are installed. In each PowerShell call refresh PATH first:
+  `$env:Path = [Environment]::GetEnvironmentVariable('Path','Machine') + ';' + [Environment]::GetEnvironmentVariable('Path','User')`
+- Commands: `npm run lint`, `npm run typecheck`, `npm test` (also writes docs/validation-report.md), `npm run build`, `npm run test:e2e`, or `npm run check` for all. On this machine Playwright's Chromium download stalled, so run e2e with `$env:PW_CHANNEL='msedge'` (installed Edge).
+- Validation cases live in `packages/core/src/validation/cases.ts`; they drive Vitest and the in-app Validation page. Never loosen a tolerance.
