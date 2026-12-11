@@ -1,0 +1,113 @@
+{
+  "_licence": "CC BY 4.0. Each record keeps its source. Values marked in 'unverified' are approximate seeds that still need a primary source; the UI must show a warning for them.",
+  "materials": [
+    {
+      "id": "carbon-steel",
+      "name": "Carbon steel",
+      "longitudinal_m_s": 5900,
+      "shear_m_s": 3230,
+      "density_kg_m3": 7850,
+      "attenuation_db_per_m_5mhz": 8,
+      "grain_noise": 0.02,
+      "source": "ROADMAP.md section 3.1 seed table (typical textbook values)",
+      "checked": "2026-12-10",
+      "unverified": ["longitudinal_m_s", "shear_m_s", "density_kg_m3", "attenuation_db_per_m_5mhz", "grain_noise"]
+    },
+    {
+      "id": "stainless-304",
+      "name": "Stainless steel 304",
+      "longitudinal_m_s": 5790,
+      "shear_m_s": 3100,
+      "density_kg_m3": null,
+      "attenuation_db_per_m_5mhz": 25,
+      "grain_noise": 0.07,
+      "source": "Prototype v0 values (index.html), no primary source yet",
+      "checked": "2026-12-10",
+      "unverified": ["longitudinal_m_s", "shear_m_s", "attenuation_db_per_m_5mhz", "grain_noise"]
+    },
+    {
+      "id": "aluminium",
+      "name": "Aluminium",
+      "longitudinal_m_s": 6320,
+      "shear_m_s": 3130,
+      "density_kg_m3": 2700,
+      "attenuation_db_per_m_5mhz": 4,
+      "grain_noise": 0.008,
+      "source": "ROADMAP.md section 3.1 seed table (typical textbook values)",
+      "checked": "2026-12-10",
+      "unverified": ["longitudinal_m_s", "shear_m_s", "density_kg_m3", "attenuation_db_per_m_5mhz", "grain_noise"]
+    },
+    {
+      "id": "titanium-6al4v",
+      "name": "Titanium Ti-6Al-4V",
+      "longitudinal_m_s": 6100,
+      "shear_m_s": 3120,
+      "density_kg_m3": null,
+      "attenuation_db_per_m_5mhz": 15,
+      "grain_noise": 0.03,
+      "source": "Prototype v0 values (index.html), no primary source yet",
+      "checked": "2026-12-10",
+      "unverified": ["longitudinal_m_s", "shear_m_s", "attenuation_db_per_m_5mhz", "grain_noise"]
+    },
+    {
+      "id": "copper",
+      "name": "Copper",
+      "longitudinal_m_s": 4660,
+      "shear_m_s": 2330,
+      "density_kg_m3": null,
+      "attenuation_db_per_m_5mhz": 30,
+      "grain_noise": 0.06,
+      "source": "Prototype v0 values (index.html), no primary source yet",
+      "checked": "2026-12-10",
+      "unverified": ["longitudinal_m_s", "shear_m_s", "attenuation_db_per_m_5mhz", "grain_noise"]
+    },
+    {
+      "id": "grey-cast-iron",
+      "name": "Grey cast iron",
+      "longitudinal_m_s": 4600,
+      "shear_m_s": 2650,
+      "density_kg_m3": null,
+      "attenuation_db_per_m_5mhz": 60,
+      "grain_noise": 0.12,
+      "source": "Prototype v0 values (index.html), no primary source yet",
+      "checked": "2026-12-10",
+      "unverified": ["longitudinal_m_s", "shear_m_s", "attenuation_db_per_m_5mhz", "grain_noise"]
+    },
+    {
+      "id": "acrylic",
+      "name": "Acrylic (PMMA) wedge",
+      "longitudinal_m_s": 2750,
+      "shear_m_s": 1430,
+      "density_kg_m3": 1190,
+      "attenuation_db_per_m_5mhz": null,
+      "grain_noise": 0,
+      "source": "https://www.ndt.net/links/proper.htm ('Acrylic, clear': L 2750 m/s, 1.19 g/cm³; citing Selfridge, IEEE Trans. Sonics Ultrason. SU-32(3), 1985). Shear from ROADMAP.md seed.",
+      "checked": "2026-12-10",
+      "unverified": ["shear_m_s"]
+    },
+    {
+      "id": "rexolite",
+      "name": "Rexolite wedge",
+      "longitudinal_m_s": 2330,
+      "shear_m_s": 1160,
+      "density_kg_m3": 1050,
+      "attenuation_db_per_m_5mhz": null,
+      "grain_noise": 0,
+      "source": "ROADMAP.md section 3.1 seed table",
+      "checked": "2026-12-10",
+      "unverified": ["longitudinal_m_s", "shear_m_s", "density_kg_m3"]
+    },
+    {
+      "id": "water",
+      "name": "Water",
+      "longitudinal_m_s": 1480,
+      "shear_m_s": null,
+      "density_kg_m3": 1000,
+      "attenuation_db_per_m_5mhz": null,
+      "grain_noise": 0,
+      "source": "ROADMAP.md section 3.1 seed table",
+      "checked": "2026-12-10",
+      "unverified": ["longitudinal_m_s", "density_kg_m3"]
+    }
+  ]
+}

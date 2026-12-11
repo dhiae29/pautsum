@@ -1,0 +1,62 @@
+import { describe, it, expect } from 'vitest';
+import {
+  MATERIALS, getMaterial, velocity, impedance, normalIncidence, generateGrain, buildScatterers,
+  firingDelays, focalLaw, elementPositions, depthFromTime, gratingLobeAngle, mm, MHz, deg, toDeg, generateFMC, synthesizeBeam,
+} from '../src/index.ts';
+
+describe('materials', () => {
+  it('every record has a source and a check date, and unverified lists only real fields', () => {
+    for (const m of MATERIALS) {
+      expect(m.source.length).toBeGreaterThan(0);
+      expect(m.checked).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      for (const k of m.unverified) expect(Object.keys(m)).toContain(k);
+    }
+  });
+  it('water carries no shear wave', () => {
+    expect(() => velocity(getMaterial('water'), 'S')).toThrow();
+  });
+  it('steel/water interface: R = (Z2 − Z1)/(Z2 + Z1), T = 2Z2/(Z1 + Z2)', () => {
+    const zs = impedance(getMaterial('carbon-steel')) as number, zw = impedance(getMaterial('water')) as number;
+    expect(zs).toBeCloseTo(7850 * 5900, 0);
+    const { R, T } = normalIncidence(zw, zs);
+    expect(R).toBeCloseTo((zs - zw) / (zs + zw), 12);
+    expect(T - R).toBeCloseTo(1, 12); // pressure: T = 1 + R
+  });
+});
+
+describe('grain', () => {
+  it('is repeatable for a given seed and differs between seeds', () => {
+    expect(generateGrain(11, 5)).toEqual(generateGrain(11, 5));
+    expect(generateGrain(11, 5)).not.toEqual(generateGrain(12, 5));
+  });
+  it('is skipped entirely when the level is zero', () => {
+    expect(buildScatterers([], { thickness: 0.04, blockLength: 0.2, grain: generateGrain(1, 50), grainLevel: 0 })).toHaveLength(0);
+  });
+});
+
+describe('focal laws', () => {
+  it('firing delays start at zero', () => {
+    const d = firingDelays(focalLaw(elementPositions(16, 0.6 * mm, 0.1), 0.1, 25 * deg, 0, 5900));
+    expect(Math.min(...d)).toBe(0);
+  });
+  it('grating lobe formula: none at 0.5λ pitch, asin(λ/p) at 0° steer for 1.5 mm pitch', () => {
+    expect(gratingLobeAngle(30 * deg, 0.59 * mm, 5 * MHz, 5900)).toBeNull();
+    expect(toDeg(Math.abs(gratingLobeAngle(0, 1.5 * mm, 5 * MHz, 5900) as number))).toBeCloseTo(toDeg(Math.asin(1.18 / 1.5)), 9);
+  });
+});
+
+describe('tofd', () => {
+  it('times before the lateral wave have no depth', () => {
+    expect(depthFromTime(1e-6, 0.035, 5900)).toBeNaN();
+  });
+});
+
+describe('beam synthesis', () => {
+  it('linear and nearest interpolation agree on echo timing for an unsteered beam', () => {
+    const xs = elementPositions(8, 0.6 * mm, 0.1);
+    const F = generateFMC({ xs, pitch: 0.6 * mm, band: 8, tMax: 20e-6, c: 5900, frequency: 5 * MHz, thickness: 0.06, attenuationDbPerM: 0, scatterers: [{ x: 0.1, z: 0.02, a: 1, ph: -1 }] });
+    const idx = [...Array(8).keys()], law = new Float64Array(8), K2 = F.K;
+    const peak = (env: Float32Array): number => env.indexOf(Math.max(...env));
+    expect(peak(synthesizeBeam(F, idx, law, K2, 'linear').env)).toBe(peak(synthesizeBeam(F, idx, law, K2, 'nearest').env));
+  });
+});
