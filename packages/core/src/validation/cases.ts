@@ -10,6 +10,7 @@ import { focalLaw } from '../focal-laws/index.ts';
 import { generateFMC, slot, sectorScan, tfm, imagePeak } from '../fmc-tfm/index.ts';
 import { mm, us, MHz, deg, toMm, toUs, toDeg } from '../units.ts';
 import { PHASE1_CASES } from './phase1.ts';
+import { PHASE2_CASES } from './phase2.ts';
 
 export type Status = 'pass' | 'fail' | 'planned';
 export interface CaseResult { status: Status; measured: string; expected: string }
@@ -100,7 +101,7 @@ export const CASES: ValidationCase[] = [
     run: () => { const t = tipTime(15 * mm, 35 * mm, CL, 2 * us), d = depthFromTime(t, 35 * mm, CL, 2 * us); return res(Math.abs(d - 15 * mm) <= 1e-9, `${f(toMm(d), 6)} mm`, '15 mm'); },
   },
   {
-    id: 'tofd-phase', model: 'tofd', title: 'Upper tip opposite phase to the lateral wave, lower tip same phase', reference: 'ROADMAP.md 3.5 (primary source still needed)', tolerance: 'sign',
+    id: 'tofd-phase', model: 'tofd', title: 'Upper tip opposite phase to the lateral wave, lower tip same phase', reference: 'Bloodworth and Debroise, e-Journal of NDT, July 2023, ndt.net/?id=28269 (symmetric pairs)', tolerance: 'sign',
     run: () => {
       const setup: TofdSetup = { pcs: 70 * mm, xc: 0.1, thickness: 40 * mm, cL: CL, cS: CS, angle: 60 * deg, frequency: F5 };
       const G = tofdGeometry(setup), flaws: Flaw[] = [{ kind: 'crack', x: 0.1, z: 15 * mm, size: 10 * mm, y0: 0, y1: 0.1 }];
@@ -110,7 +111,6 @@ export const CASES: ValidationCase[] = [
       return res(up === -lw && lo === lw, `lateral ${lw}, upper ${up}, lower ${lo}`, 'lateral +, upper −, lower +');
     },
   },
-  { id: 'tofd-deadzone', model: 'tofd', title: 'Near-surface and back-wall dead zones from the pulse length', reference: 'ROADMAP.md 3.5', tolerance: 'one display sample', phase: 2, run: planned },
   {
     id: 'law-symmetric', model: 'focal-laws', title: '0° focused law is symmetric', reference: 'ROADMAP.md Phase 3 gate', tolerance: '1 ns',
     run: () => { const l = focalLaw(elementPositions(16, 0.6 * mm, 0.1), 0.1, 0, 20 * mm, CL); let e = 0; for (let i = 0; i < 16; i++) e = Math.max(e, Math.abs((l[i] as number) - (l[15 - i] as number))); return res(e < 1e-9, `${(e * 1e9).toExponential(2)} ns`, '< 1 ns'); },
@@ -188,7 +188,7 @@ export const CASES: ValidationCase[] = [
     },
   },
   { id: 'tfm-arim', model: 'fmc-tfm', title: 'TFM agrees with arim on the same inputs', reference: 'arim (MIT), ROADMAP.md Phase 4 gate', tolerance: 'one pixel, stated dB', phase: 4, run: planned },
-  ...PHASE1_CASES,
+  ...PHASE1_CASES, ...PHASE2_CASES,
 ];
 
 export function runAll(): Array<ValidationCase & { result: CaseResult; ms: number }> {
