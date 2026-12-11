@@ -11,7 +11,28 @@
       "grain_noise": 0.02,
       "source": "ROADMAP.md section 3.1 seed table (typical textbook values)",
       "checked": "2026-12-10",
-      "unverified": ["longitudinal_m_s", "shear_m_s", "density_kg_m3", "attenuation_db_per_m_5mhz", "grain_noise"]
+      "unverified": [
+        "longitudinal_m_s",
+        "shear_m_s",
+        "density_kg_m3",
+        "attenuation_db_per_m_5mhz",
+        "grain_noise"
+      ]
+    },
+    {
+      "id": "block-steel-iso7963",
+      "name": "Steel, calibration block (ISO 7963 check values)",
+      "longitudinal_m_s": 5920,
+      "shear_m_s": 3255,
+      "density_kg_m3": null,
+      "attenuation_db_per_m_5mhz": null,
+      "grain_noise": null,
+      "source": "ISO 7963:2006, required velocities 5920 ± 30 m/s (L) and 3255 ± 15 m/s (S), as relayed by the user from the iTeh preview https://cdn.standards.iteh.ai/samples/37185/16938142d2594b91a7b5ff1b26122bf1/ISO-7963-2006.pdf (preview not readable here)",
+      "checked": "2026-12-11",
+      "unverified": [
+        "longitudinal_m_s",
+        "shear_m_s"
+      ]
     },
     {
       "id": "stainless-304",
@@ -23,7 +44,12 @@
       "grain_noise": 0.07,
       "source": "Prototype v0 values (index.html), no primary source yet",
       "checked": "2026-12-10",
-      "unverified": ["longitudinal_m_s", "shear_m_s", "attenuation_db_per_m_5mhz", "grain_noise"]
+      "unverified": [
+        "longitudinal_m_s",
+        "shear_m_s",
+        "attenuation_db_per_m_5mhz",
+        "grain_noise"
+      ]
     },
     {
       "id": "aluminium",
@@ -35,7 +61,13 @@
       "grain_noise": 0.008,
       "source": "ROADMAP.md section 3.1 seed table (typical textbook values)",
       "checked": "2026-12-10",
-      "unverified": ["longitudinal_m_s", "shear_m_s", "density_kg_m3", "attenuation_db_per_m_5mhz", "grain_noise"]
+      "unverified": [
+        "longitudinal_m_s",
+        "shear_m_s",
+        "density_kg_m3",
+        "attenuation_db_per_m_5mhz",
+        "grain_noise"
+      ]
     },
     {
       "id": "titanium-6al4v",
@@ -47,7 +79,12 @@
       "grain_noise": 0.03,
       "source": "Prototype v0 values (index.html), no primary source yet",
       "checked": "2026-12-10",
-      "unverified": ["longitudinal_m_s", "shear_m_s", "attenuation_db_per_m_5mhz", "grain_noise"]
+      "unverified": [
+        "longitudinal_m_s",
+        "shear_m_s",
+        "attenuation_db_per_m_5mhz",
+        "grain_noise"
+      ]
     },
     {
       "id": "copper",
@@ -59,7 +96,12 @@
       "grain_noise": 0.06,
       "source": "Prototype v0 values (index.html), no primary source yet",
       "checked": "2026-12-10",
-      "unverified": ["longitudinal_m_s", "shear_m_s", "attenuation_db_per_m_5mhz", "grain_noise"]
+      "unverified": [
+        "longitudinal_m_s",
+        "shear_m_s",
+        "attenuation_db_per_m_5mhz",
+        "grain_noise"
+      ]
     },
     {
       "id": "grey-cast-iron",
@@ -71,7 +113,12 @@
       "grain_noise": 0.12,
       "source": "Prototype v0 values (index.html), no primary source yet",
       "checked": "2026-12-10",
-      "unverified": ["longitudinal_m_s", "shear_m_s", "attenuation_db_per_m_5mhz", "grain_noise"]
+      "unverified": [
+        "longitudinal_m_s",
+        "shear_m_s",
+        "attenuation_db_per_m_5mhz",
+        "grain_noise"
+      ]
     },
     {
       "id": "acrylic",
@@ -83,7 +130,9 @@
       "grain_noise": 0,
       "source": "https://www.ndt.net/links/proper.htm ('Acrylic, clear': L 2750 m/s, 1.19 g/cm³; citing Selfridge, IEEE Trans. Sonics Ultrason. SU-32(3), 1985). Shear from ROADMAP.md seed.",
       "checked": "2026-12-10",
-      "unverified": ["shear_m_s"]
+      "unverified": [
+        "shear_m_s"
+      ]
     },
     {
       "id": "rexolite",
@@ -95,7 +144,11 @@
       "grain_noise": 0,
       "source": "ROADMAP.md section 3.1 seed table",
       "checked": "2026-12-10",
-      "unverified": ["longitudinal_m_s", "shear_m_s", "density_kg_m3"]
+      "unverified": [
+        "longitudinal_m_s",
+        "shear_m_s",
+        "density_kg_m3"
+      ]
     },
     {
       "id": "water",
@@ -107,7 +160,10 @@
       "grain_noise": 0,
       "source": "ROADMAP.md section 3.1 seed table",
       "checked": "2026-12-10",
-      "unverified": ["longitudinal_m_s", "density_kg_m3"]
+      "unverified": [
+        "longitudinal_m_s",
+        "density_kg_m3"
+      ]
     }
   ]
 }

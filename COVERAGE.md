@@ -29,10 +29,16 @@ Status: **generic** = parametric, no datasheet. **seed** = from a public page, s
 
 | Block | Status | Modelled | Missing (null) | Sources |
 |---|---|---|---|---|
-| V1 (ISO 2400) | partial | 300 × 100 outline, R100 end | small-hole diameter (1.5 vs 3.0 mm in sources), all hole positions, slots, step | Sonatest, Fidgeon (see blocks.ts) |
-| V2 (ISO 7963) | planned | nothing | outline: radius centres, hole position | Sonatest, iso.org |
+| V1 (ISO 2400) | partial | 300 × 100 outline, R100 end (centre at 200 mm assumed) | positions of both holes, slots, insert and the 85/91/100 mm sections; insert length. Sizes known: holes (small 1.5 or 3.0 mm), slots 6.0 × 2.0 and R25 1.5 × 3.0 | Sonatest, Fidgeon, NDE Tech, ndtmachine, Evident (see blocks.ts) |
+| V2 (ISO 7963) | planned | nothing | centre position and which ends the radii form; hole position. Known: 75 × 43, 12.5/20/25 thick, R25/R50 same centre, hole 1.5 or 5 mm, scales 35–75° | Sonatest, Fidgeon, NDE Flaw, iso.org |
 | Step wedge 5–25 mm | generic | all | none | none (parametric) |
 | Plate | generic | all | none | none (parametric) |
+
+## Materials added from block data
+
+| Material | Status | Missing |
+|---|---|---|
+| block-steel-iso7963 (5920 / 3255 m/s) | velocities from user notes citing ISO 7963:2006, not yet checked by us | density, attenuation, grain |
 
 ## How to add a record
 

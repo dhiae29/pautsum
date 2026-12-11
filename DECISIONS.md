@@ -85,3 +85,16 @@
 - **Setup files** are JSON (`format: ultrasim-ut-setup`, `version: 1`, SI units) and are loaded field by field against the defaults. Unknown keys are dropped, wrong types are ignored, and foreign files are refused. URL links are moved to Phase 7 with sharing.
 - **Library records keep datasheet units** (MHz, mm, degrees), so contributors can type values as printed. Conversion to SI happens where records are applied. The checker treats a pitch above the wedge wavelength as a warning only, per AUDIT.md section 6.
 - **`sideEffects: false` on the core package**, so the validation cases stay out of the main bundle (main JS 117 → 100 kB).
+## 2026-12-11: Block data from the user's research and a second search
+
+- **Added, with sources:**
+  - V1 slot sizes: 6.0 deep × 2.0 wide, and an R25 slot 1.5 deep × 3.0 wide.
+  - V1 sections giving 85, 91 and 100 mm.
+  - The V1 Ø50 insert exists; its length is unknown.
+  - V2 thickness options 12.5, 20 and 25 mm, scales 35° to 75°, and the ±0.1 mm tolerance.
+  - Values where suppliers disagree are stored as options for the user to pick, not as one number: V1 small hole 1.5 or 3.0 mm; V2 hole 1.5 or 5 mm.
+- **Still unknown after searching:** hole, slot, step and insert positions on V1; the V2 centre position and which ends the radii form. Supplier catalogues show these only as vector drawings, which could not be read.
+  - Deducing "V2 centre 25 mm from the R25 end" from 75 = 25 + 50 would assume both arcs are block ends. No source says so, so the value stays null.
+  - The V1 R100 centre at 200 mm stays a stated assumption, shown in the UI.
+- **Scribd uploads not used as sources.** They are third-party copies of standards and course notes, so they are neither primary nor clearly licensed. This drops the "200.0" drawing label and the 23 mm insert length from the user's notes.
+- **Block-steel velocities (5920 ± 30 and 3255 ± 15 m/s, ISO 7963:2006).** These come from the user's notes. The iTeh preview file could not be read here (encrypted or damaged), so the material `block-steel-iso7963` lists both velocities as unverified. Density, attenuation and grain are null. `grain_noise` became nullable for this.

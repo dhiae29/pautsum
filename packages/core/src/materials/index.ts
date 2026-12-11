@@ -10,7 +10,7 @@ export interface Material {
   /** Illustrative attenuation at 5 MHz, dB per metre of travel. Scaled linearly with frequency (prototype model, unverified). */
   attenuation_db_per_m_5mhz: number | null;
   /** Illustrative grain-scatter amplitude relative to a side-drilled hole (prototype model, unverified). */
-  grain_noise: number;
+  grain_noise: number | null;
   source: string;
   checked: string;
   /** Field names whose values still need a primary source. */
@@ -51,5 +51,5 @@ export function attenuationDbPerM(m: Material, f: number): number {
 
 /** Grain-noise level at frequency f (Hz), prototype scaling f^1.5 (illustrative, unverified). */
 export function grainLevel(m: Material, f: number): number {
-  return m.grain_noise * Math.pow(f / 5e6, 1.5);
+  return (m.grain_noise ?? 0) * Math.pow(f / 5e6, 1.5);
 }

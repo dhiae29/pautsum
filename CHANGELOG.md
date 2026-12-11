@@ -17,7 +17,11 @@
 - Fix: a DAC point could be recorded from the previous A-scan while a new one was still computing (slow
   devices). Recording now waits for the current trace. The A-scan is no longer recomputed for gain, gate or
   DAC edits.
+- Blocks: V1 slot and section sizes, hole options (1.5 or 3.0 mm; V2 1.5 or 5 mm), V2 thickness options,
+  scales and tolerance, from supplier pages. New material: calibration-block steel (ISO 7963 check values,
+  marked unverified).
 - Fix: the core package is marked side-effect free, so validation cases no longer ship in the main bundle.
+
 ## 0.2.0 (unreleased): Phase 1a, conventional UT
 
 - Core: Snell's law, both critical angles, wedge geometry (index offset, wedge path, two-way delay),
