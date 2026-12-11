@@ -283,6 +283,8 @@ Work in this order. A phase is finished only when its gate passes in CI. Do not 
   - A 36 degree acrylic wedge on steel gives a refracted shear angle of about 44.1 degrees.
   - Near field of a 10 mm circular crystal at 5 MHz in steel (5900 m/s) is about 21.2 mm.
   - The echo from a 100 mm thick steel back wall arrives at 2 × 100 mm / 5.9 mm per µs, about 33.9 µs.
+- **Note (2026-12-11):** the angle gates above assume acrylic at 2730 m/s. The library's cited acrylic value is 2750 m/s, which gives 27.8°, 58.4° and 43.7°. The gate cases set 2730 explicitly; the app uses the library value. See DECISIONS.md.
+- **Progress (2026-12-11):** delivered in Phase 1a: Snell and critical angles, wedge geometry and delay, wedge-to-part and skip-bounce losses, circular-piston beam (−6 and −20 dB, near field with wedge correction), A-scan with gain, gates A and B, DAC and TCG, flat plate with SDH and FBH, grain noise with seed, editable velocities. Still open for Phase 1b: library schema with generic probe and wedge builders and five seeded records, rectangular-crystal near field (cited factor), V1 and V2 blocks and the curved-surface ray tracing they need, plate and block geometry generators, saving setups. The gate numbers already pass; the phase closes when 1b is done.
 
 ### Phase 2: TOFD
 

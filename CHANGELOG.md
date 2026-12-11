@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.2.0 (unreleased): Phase 1a, conventional UT
+
+- Core: Snell's law, both critical angles, wedge geometry (index offset, wedge path, two-way delay),
+  wedge-to-part energy transmission (L and S) and shear loss at each skip bounce.
+- Core: circular-piston beam from 2J1(x)/x: −6 dB and −20 dB spread, exact on-axis field, near field
+  with wedge correction.
+- Core: conventional A-scan with pulse bandwidth, far-field echo laws for back wall, side-drilled and
+  flat-bottom holes, skip legs, attenuation and seeded grain noise; gates (peak or first flank, depth with
+  leg folding, surface distance) and DAC/TCG.
+- 16 new validation cases, including all Phase 1 gate numbers. 37 pass, 0 fail, 4 planned.
+- UT workspace: examples, part and velocity editing, straight and angle probes on acrylic or Rexolite,
+  reflector editor, cross-section with beam edges, near field and skips, A-scan (computed in a Web Worker)
+  with gain, range, RF or rectified display, gates A and B, DAC/TCG, saturation at 110 %, and a Theory panel
+  with formulas and limits. English, French and Arabic.
+- Test that every interface text exists in all three languages.
+
 ## 0.1.0 (unreleased): Phase 0 foundations
 
 - Physics from the v0 prototype ported to `packages/core` in TypeScript, SI units, no DOM:

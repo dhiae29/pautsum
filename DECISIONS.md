@@ -48,6 +48,27 @@
 
 - `npm audit` reports moderate issues in build-time dependencies of `@preact/preset-vite` (css-what via its prerender plugin, glob). They are not shipped to users and the prerender plugin is not used. The suggested fix downgrades the preset; recheck at each phase gate.
 
+## 2026-12-11: Phase 1 split into 1a (physics and A-scan) and 1b (library, blocks, geometry)
+
+- **Reason:** the gate numbers depend only on 1a. Library records, V1/V2 and geometry generators need sourced dimensions and a curved-boundary ray tracer, which is a separate piece of work. ROADMAP.md records the split. Phase 2 does not start until 1b is done.
+
+## 2026-12-11: Gate cases use acrylic 2730 m/s; the app uses the cited 2750 m/s
+
+- The roadmap's 27.6°, 57.7° and 44.1° follow from 2730 m/s. The only cited value found so far (ndt.net, Selfridge 1985) is 2750 m/s, giving 27.8°, 58.4° and 43.7°. Both are typical; acrylic grades differ. The validation cases state 2730 explicitly so the gate stays as written; the UI shows results for the library value, which the user can see and the wedge record cites.
+
+## 2026-12-11: Echo amplitude model
+
+- Far-field reflector laws derived from the on-axis piston field: back wall πD²/(8λs), flat-bottom hole π²D²d²/(16λ²s²), side-drilled hole (πD²/(4λs))·√(d/(8s)) by geometric optics. The same method reproduces the exact back-wall result, which is the check on the derivation. Distance laws (−6, −9, −12 dB per doubling) are validated.
+- Inside the near field the amplitude is held at its value at N (stated as a limit in the Theory panel); no ad hoc curve.
+- Wedge-to-part loss: fluid-on-solid coefficients (couplant passes no shear), two-way factor = energy transmission by reciprocity. Energy conservation is checked at every angle.
+- Shear loss at each skip: free-surface SV reflection coefficient (|R| = 0.128 at 30° in steel, which is why 30° shear is avoided).
+
+## 2026-12-11: Instrument behaviour
+
+- Screen saturates at 110 % full screen height. Readings above show "> 110 %", and DAC recording is blocked until the gain is lowered.
+- Presets set the gain so gate A reads 80 %, as an inspector would before measuring.
+- DAC is drawn straight between points on a dB scale; TCG brings every DAC point to the level of the first. The app shows "level relative to DAC" in dB, never an accept/reject label.
+
 ## 2026-12-10: Locale-aware numbers
 
 - Numbers are formatted with `Intl.NumberFormat` for the chosen language (with the `ar` locale, Chrome shows Western digits 0–9, which most NDT readers in the region use; switch to `ar-EG` if users ask for Arabic-Indic digits). Equations, measured values on the Validation page and units stay left-to-right.

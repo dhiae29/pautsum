@@ -1,6 +1,6 @@
 # AUDIT.md: Phase 0 audit of the existing prototype
 
-Date: 2026-12-10. Status: **refactor approved by the user on 2026-12-10 and carried out in Phase 0** (see DECISIONS.md and CHANGELOG.md). `index.html` is unchanged and remains the reference. Fixed in the port: P1 partly (sources and `unverified` flags; steel now 5900/3230), P9 (linear interpolation), P13 (PCS unrounded), TOFD t0 support, duplicate focal-law code. Still open: P2–P8, P10–P12, P14, planned for Phases 1–4. Current results: docs/validation-report.md.
+Date: 2026-12-10. Status: **refactor approved by the user on 2026-12-10 and carried out in Phase 0** (see DECISIONS.md and CHANGELOG.md). `index.html` is unchanged and remains the reference. Fixed in the port: P1 partly (sources and `unverified` flags; steel now 5900/3230), P9 (linear interpolation), P13 (PCS unrounded), TOFD t0 support, duplicate focal-law code. Phase 1a fixed P2 (wedge and Snell), P3 (spreading now from piston theory), P4 for single-element probes (2J1(x)/x directivity) and P7 for straight beams (back-wall law). Still open: P5, P6, P8, P10–P12, P14, planned for Phases 2–4. Current results: docs/validation-report.md.
 
 ## 1. Summary
 
