@@ -13,6 +13,11 @@ export * from './probe/piston.ts';
 export * from './ascan/conventional.ts';
 export * from './ascan/gates.ts';
 export * from './ascan/dac.ts';
+export * from './probe/rect.ts';
+export * from './geometry/profile.ts';
+export * from './geometry/raytrace.ts';
+export * from './library/index.ts';
+export * from './library/blocks.ts';
 export * from './validation/cases.ts';
 
 /** Shown on the first screen and in every export (ROADMAP.md 1). */

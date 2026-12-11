@@ -20,7 +20,10 @@
 // 2D in the incidence plane; |R| only (phase shift of total reflection ignored); longitudinal angle beams
 // stop at the first leg; transmission and wedge attenuation are single factors; grain noise is illustrative.
 import { addBurst, type Trace } from './index.ts';
-import { directivityPE, jinc } from '../probe/piston.ts';
+import { jinc, beamHalfAngle } from '../probe/piston.ts';
+import { nearFieldRect, sinc, beamHalfAngleRect } from '../probe/rect.ts';
+import { traceRay } from '../geometry/raytrace.ts';
+import type { Profile } from '../geometry/profile.ts';
 import { freeSurfaceSV } from '../refraction/interfaces.ts';
 import type { GrainSeed } from '../geometry/flaws.ts';
 
@@ -53,6 +56,10 @@ export interface ConventionalSetup {
   /** Number of beam legs to follow (1 = direct only). */
   legs: number;
   grain?: { seeds: GrainSeed[]; level: number; blockLength: number };
+  /** Rectangular crystal: a in the beam plane, b across it. Absent = circular of diameter crystalD. */
+  crystal?: { shape: 'rect'; a: number; b: number };
+  /** Part outline for ray tracing (V1, step wedge...). Absent = flat plate of thickness T with point reflectors. */
+  profile?: Profile;
 }
 
 export interface Echo { kind: 'sdh' | 'fbh' | 'backwall' | 'grain'; s: number; amp: number; leg: number }
@@ -84,8 +91,16 @@ export const imageDepth = (z: number, n: number, T: number): number => (n % 2 ? 
 export function conventionalAScan(p: ConventionalSetup): ConventionalResult {
   const f = p.frequency, c = p.cPart, lambda = c / f, T = p.thickness;
   const cosA = p.wedge ? Math.cos(p.wedge.angle) : 1;
-  const dEff = p.wedge ? (p.crystalD * Math.cos(p.beta)) / cosA : p.crystalD;
-  const nearField = Math.max(0, (dEff * dEff) / (4 * lambda) - (p.wedge ? (p.wedge.path * p.wedge.c) / c : 0));
+  // In-plane crystal width seen from the part; out-of-plane width unchanged.
+  const shrink = p.wedge ? Math.cos(p.beta) / cosA : 1;
+  const rect = p.crystal?.shape === 'rect' ? p.crystal : null;
+  const dEff = (rect ? rect.a : p.crystalD) * shrink;
+  // Radiating area: π D²/4 for a disc, a·b for a rectangle, scaled in-plane by the wedge.
+  const area = (rect ? rect.a * rect.b : (Math.PI * p.crystalD ** 2) / 4) * shrink;
+  const nf0 = rect ? nearFieldRect(dEff, rect.b, f, c) : (dEff * dEff) / (4 * lambda);
+  const nearField = Math.max(0, nf0 - (p.wedge ? (p.wedge.path * p.wedge.c) / c : 0));
+  const oneWay = (th: number): number => (rect ? sinc((Math.PI * dEff * Math.sin(th)) / lambda) : jinc((Math.PI * dEff * Math.sin(th)) / lambda));
+  const dirPE = (th: number): number => oneWay(th) ** 2;
   const dt = 1 / (20 * f), K = Math.ceil((2 * p.range) / c / dt) + 1, v = new Float32Array(K), sigma = pulseSigma(f, p.bandwidth);
   const echoes: Echo[] = [];
   const add = (s: number, A: number, kind: Echo['kind'], leg: number): void => {
@@ -95,18 +110,47 @@ export function conventionalAScan(p: ConventionalSetup): ConventionalResult {
   };
   const att = (s: number): number => 10 ** ((-p.attenuationDbPerM * 2 * s) / 20);
   const ux = Math.sin(p.beta), uz = Math.cos(p.beta), k = (2 * Math.PI) / lambda;
-  const bounce = p.mode === 'S' && p.cS !== null ? (() => { const r = freeSurfaceSV(p.beta, p.cL, p.cS); return Math.hypot(r.re, r.im); })() : 1;
+  const svLoss = (inc: number): number => { if (p.mode !== 'S' || p.cS === null) return 1; const r = freeSurfaceSV(inc, p.cL, p.cS); return Math.hypot(r.re, r.im); };
+  const bounce = svLoss(p.beta);
   const legs = p.mode === 'L' && p.beta !== 0 ? 1 : p.beta === 0 ? 1 : Math.max(1, p.legs);
   const far = (s: number): number => Math.max(s, nearField, lambda);
-  const sdhLaw = (s: number, d: number): number => ((Math.PI * dEff * dEff) / (4 * lambda * far(s))) * Math.sqrt(d / (8 * far(s)));
-  const fbhLaw = (s: number, d: number): number => (Math.PI ** 2 * dEff ** 2 * d * d) / (16 * lambda ** 2 * far(s) ** 2);
+  // Far-field laws written with the radiating area S (S = π D²/4 gives the disc formulas in the header).
+  const bwLaw = (s: number): number => area / (2 * lambda * far(s));
+  const sdhLaw = (s: number, d: number): number => (area / (lambda * far(s))) * Math.sqrt(d / (8 * far(s)));
+  const fbhLaw = (s: number, d: number): number => (area / (lambda * far(s))) * ((Math.PI * d * d) / 4 / (lambda * far(s)));
+  if (p.wedge === null && p.beta === 0) addBurst(v, 0, dt, 0, 1, f, sigma); // initial pulse (transmitter)
+
+  if (p.profile) {
+    // Any outline: fan of rays across the −20 dB beam, specular paths back to the probe footprint.
+    // Echo amplitude = back-wall law at the path × the strongest returning ray's directivity and losses
+    // (focusing by curved reflectors is not modelled; timing is exact).
+    const half = (rect ? beamHalfAngleRect(-20, dEff, lambda) : beamHalfAngle(-20, dEff, lambda)) ?? Math.PI / 3;
+    const arr: Array<{ path: number; w: number }> = [];
+    const nRays = 361;
+    for (let i = 0; i < nRays; i++) {
+      const phi = p.beta - half + (2 * half * i) / (nRays - 1);
+      const tr = traceRay(p.profile, { x0: p.indexX, angle: phi, axis: p.beta, footprint: Math.max(dEff / 2, lambda), maxPath: 2 * p.range + 6 * sigma * c, reflection: svLoss });
+      const wOut = Math.abs(oneWay(phi - p.beta));
+      for (const a of tr.arrivals) arr.push({ path: a.path, w: wOut * Math.abs(oneWay(a.angleIn)) * a.loss });
+    }
+    arr.sort((a, b) => a.path - b.path);
+    let g: { path: number; w: number } | null = null, last = -Infinity, leg = 0;
+    const flush = (): void => { if (g && g.w > 1e-3) { const s = g.path / 2; add(s, bwLaw(s) * g.w * att(s) * p.transmission, 'backwall', ++leg); } };
+    for (const a of arr) {
+      if (a.path - last > lambda / 2) { flush(); g = { ...a }; } else if (g && a.w > g.w) g = { ...a };
+      last = a.path;
+    }
+    flush();
+    return { trace: { data: v, dt, t0: 0 }, lambda, dEff, nearField, echoes };
+  }
+
   const point = (x: number, z: number, d: number, kind: 'sdh' | 'fbh' | 'grain', gainLin: number): void => {
     for (let n = 1; n <= legs; n++) {
       const zi = imageDepth(z, n, T), dx = x - p.indexX, s = Math.hypot(dx, zi);
       if (s < 1e-4) continue;
       const cs = (dx * ux + zi * uz) / s;
       if (cs <= 0) continue;
-      const dir = directivityPE(Math.acos(Math.min(1, cs)), dEff, lambda);
+      const dir = dirPE(Math.acos(Math.min(1, cs)));
       if (dir < 1e-4) continue;
       let A: number;
       if (kind === 'fbh') A = fbhLaw(s, d) * jinc(k * (d / 2) * (Math.abs(dx) / s)) ** 2;
@@ -115,10 +159,9 @@ export function conventionalAScan(p: ConventionalSetup): ConventionalResult {
       add(s, gainLin * A * dir * att(s) * p.transmission * bounce ** (2 * (n - 1)), kind, n);
     }
   };
-  if (p.wedge === null && p.beta === 0) addBurst(v, 0, dt, 0, 1, f, sigma); // initial pulse (transmitter)
   for (const r of p.reflectors) point(r.x, r.z, r.d, r.kind, 1);
   if (p.backwall && p.beta === 0) {
-    for (let n = 1; n * T <= p.range + 1e-3; n++) add(n * T, ((Math.PI * dEff * dEff) / (8 * lambda * far(n * T))) * att(n * T) * p.transmission, 'backwall', n);
+    for (let n = 1; n * T <= p.range + 1e-3; n++) add(n * T, bwLaw(n * T) * att(n * T) * p.transmission, 'backwall', n);
   }
   if (p.grain && p.grain.level > 0) {
     for (const q of p.grain.seeds) point(q.u * p.grain.blockLength, 0.4e-3 + q.v * (T - 0.8e-3), 0, 'grain', q.a * p.grain.level);
