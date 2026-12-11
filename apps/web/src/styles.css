@@ -50,6 +50,8 @@ tr.planned td:first-child{color:var(--mut)}
 .plot figcaption{color:var(--mut);font-size:13px;padding:2px 4px}
 canvas{display:block;width:100%}
 canvas.ascan{height:clamp(220px,36vh,380px)}
+canvas.dscan{height:clamp(260px,44vh,460px);cursor:crosshair}
+.flawread{border-block-end:1px solid var(--line);padding-block-end:6px;margin-block-end:6px}
 .slider input{min-height:44px;padding:0}
 .instrument{background:var(--pan);border:1px solid var(--line);padding:8px 12px;display:grid;gap:4px}
 .gainrow{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:flex-end}

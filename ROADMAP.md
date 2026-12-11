@@ -291,6 +291,7 @@ Work in this order. A phase is finished only when its gate passes in CI. Do not 
 
 - **Deliver:** probe-pair editor, PCS helper, A-scan and D-scan, lateral wave, back wall, tip diffraction with hyperbolic arcs, depth calculator with wedge delay, dead-zone display, flaw editor.
 - **Gate:** for a 25 mm steel plate and a 60 degree beam focused at two thirds depth, PCS is about 57.7 mm, the lateral wave arrives near 9.8 µs and the back wall near 12.9 µs. Depth from the arrival time returns the flaw depth set by the user within the display resolution.
+- **Progress (2026-12-11):** delivered the probe-pair editor (frequency, crystal, bandwidth, refracted angle, wedge material and height, PCS with a 2T/3 helper), wedge delay t0 from the wedge geometry, the RF A-scan and grey D-scan computed in a Web Worker, lateral wave, back wall and mode-converted back wall, tip diffraction with hyperbolic arcs, a click-to-place hyperbola cursor with depth from time, dead zones from the pulse model, shadowing of the back wall and lateral wave by cracks, and a flaw editor (crack, pore, SDH; offset from the pair centre, depth, size, extent along the scan) with true-versus-measured depth. **Gate results:** PCS 57.74 mm, lateral wave 9.79 µs, back wall 12.95 µs (in-part times); a 15 mm tip inverts to 14.97 mm with one sample worth 0.075 mm. **Amplitudes are illustrative** (no diffraction coefficients yet); the Theory panel says so. **Moved:** non-symmetric pairs, lateral-wave straightening and SAFT to Phase 5 (planner) or later.
 
 ### Phase 3: PAUT
 

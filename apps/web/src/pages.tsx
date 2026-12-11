@@ -1,32 +1,8 @@
 import { useEffect, useState } from 'preact/hooks';
-import { getMaterial, optimalPcs, tofdGeometry, mm, MHz, deg, toUs, type Status } from '@ultrasim/core';
-import { t, num, lang, LANGUAGES, setLang } from './i18n/index.ts';
-import { units, setUnits, theme, setTheme, fmtLen } from './state.ts';
-import { NumberField, LengthField, Readout, Panel, Limits, LegacyLink } from './components.tsx';
-
-export function TofdPage() {
-  const [T, setT] = useState(25 * mm);
-  const [aDeg, setA] = useState(60);
-  const [pcs, setPcs] = useState<number | null>(null);
-  const steel = getMaterial('carbon-steel'), p = pcs ?? optimalPcs(T, aDeg * deg);
-  const G = tofdGeometry({ pcs: p, xc: 0, thickness: T, cL: steel.longitudinal_m_s, cS: steel.shear_m_s as number, angle: aDeg * deg, frequency: 5 * MHz });
-  return (
-    <div class="grid">
-      <Panel title={t('tofd.title')}>
-        <LengthField label={t('tofd.thickness')} metres={T} minM={5 * mm} maxM={200 * mm} onChange={setT} />
-        <NumberField label={t('tofd.angle')} value={aDeg} unit="°" min={30} max={75} step={1} onChange={setA} />
-        <LengthField label={t('tofd.pcs')} metres={p} minM={5 * mm} maxM={500 * mm} onChange={setPcs} testId="pcs" />
-      </Panel>
-      <Panel title={steel.name}>
-        <Readout label={t('tofd.pcs')} value={fmtLen(p)} testId="pcs-out" />
-        <Readout label={t('tofd.lateral')} value={`${num(toUs(G.tLateral), 2)} µs`} testId="t-lateral" />
-        <Readout label={t('tofd.backwall')} value={`${num(toUs(G.tBackwall), 2)} µs`} testId="t-backwall" />
-        <Limits text={t('tofd.limits')} />
-      </Panel>
-      <p class="phase">{t('ws.phase', { phase: 2 })} <LegacyLink /></p>
-    </div>
-  );
-}
+import type { Status } from '@ultrasim/core';
+import { t, lang, LANGUAGES, setLang } from './i18n/index.ts';
+import { units, setUnits, theme, setTheme } from './state.ts';
+import { LegacyLink } from './components.tsx';
 
 export function LaterPage(p: { phase: number }) {
   return <div class="grid"><p class="phase">{t('ws.phase', { phase: p.phase })} <LegacyLink /></p></div>;

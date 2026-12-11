@@ -97,6 +97,61 @@ test('TOFD: 25 mm, 60° gives PCS 57.74 mm and lateral 9.79 µs', async ({ page 
   await expect(page.getByTestId('t-lateral')).toHaveText('9.79 µs');
 });
 
+test('TOFD dead zones: 11.58 / 3.57 mm at 5 MHz, lateral one shrinks to 8.11 mm at 10 MHz', async ({ page }) => {
+  // Hand values: S = 28.868 mm, tau = 0.758 us (5 MHz, 60 %), d = sqrt((S + c tau/2)^2 - S^2), c = 5900 m/s.
+  await page.goto('./#tofd');
+  await expect(page.getByTestId('tofd-dz-lateral')).toHaveText('11.58 mm');
+  await expect(page.getByTestId('tofd-dz-backwall')).toHaveText('3.57 mm');
+  await page.getByTestId('tofd-frequency').fill('10');
+  await expect(page.getByTestId('tofd-dz-lateral')).toHaveText('8.11 mm');
+});
+
+test('TOFD flaw readings: centred crack reads true, 10 mm off-centre reads 13.69 mm', async ({ page }) => {
+  await page.goto('./#tofd');
+  await expect(page.getByTestId('flaw-0-measured')).toHaveText('13.00 mm');
+  await expect(page.getByTestId('flaw-0-height')).toHaveText('5.00 mm');
+  // Off-centre by 10 mm: half path = (|(S+10, 13)| + |(S-10, 13)|)/2 = 31.951 mm, depth = sqrt(31.951^2 - S^2) = 13.69 mm.
+  await page.getByTestId('flaw-0-offset').fill('10');
+  await expect(page.getByTestId('flaw-0-measured')).toHaveText('13.69 mm');
+});
+
+test('TOFD D-scan: clicking places the cursor and reads a depth inside the wall', async ({ page }) => {
+  await page.goto('./#tofd');
+  const cv = page.getByTestId('tofd-dscan');
+  await expect(page.getByTestId('tofd-bw-amp')).toHaveText(/%$/);
+  const box = await cv.boundingBox();
+  if (!box) throw new Error('no D-scan');
+  // Upper quarter of the plot: between the lateral wave and the back wall.
+  await cv.click({ position: { x: box.width * 0.5, y: box.height * 0.25 } });
+  await expect(page.getByTestId('tofd-cursor-time')).toHaveText(/µs$/);
+  const depth = parseFloat((await page.getByTestId('tofd-cursor-depth').textContent()) ?? '');
+  expect(depth).toBeGreaterThan(0);
+  expect(depth).toBeLessThan(25);
+});
+
+test('TOFD shadowing: a crack reaching the back wall hides the back-wall echo under it', async ({ page }) => {
+  await page.goto('./#tofd');
+  await page.getByTestId('flaw-0-depth').fill('17');
+  await page.getByTestId('flaw-0-size').fill('8');
+  const amp = async (): Promise<number> => parseFloat((await page.getByTestId('tofd-bw-amp').textContent()) ?? 'NaN');
+  await page.getByTestId('tofd-position').fill('0.075');
+  await expect(page.getByTestId('tofd-bw-amp')).toHaveText(/^\d+ %$/);
+  await expect.poll(amp).toBeGreaterThan(20);
+  const away = await amp();
+  await page.getByTestId('tofd-position').fill('0.04');
+  await expect.poll(amp).toBeLessThan(away * 0.2);
+});
+
+test('TOFD in Arabic: right-to-left with no horizontal scrolling', async ({ page }) => {
+  await page.goto('./#settings');
+  await page.getByTestId('language').selectOption('ar');
+  await page.getByTestId('nav-tofd').click();
+  await expect(page.getByTestId('pcs-out')).toBeVisible();
+  await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(overflow).toBeLessThanOrEqual(0);
+});
+
 test('Arabic switches the page to right-to-left', async ({ page }) => {
   await page.goto('./#settings');
   await page.getByTestId('language').selectOption('ar');
@@ -115,7 +170,7 @@ test('Validation page runs the cases in a worker with no failures', async ({ pag
   const summary = page.getByTestId('val-summary');
   await expect(summary).toBeVisible({ timeout: 30_000 });
   await expect(summary).toHaveAttribute('data-fail', '0');
-  await expect(summary).toContainText('44 pass');
+  await expect(summary).toContainText('51 pass');
 });
 
 test('no horizontal scrolling on the main screens', async ({ page }) => {

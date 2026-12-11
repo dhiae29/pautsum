@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.4.0 (unreleased): Phase 2, TOFD
+
+- Core: TOFD timing with wedge delay t0 throughout; pulse duration from the Gaussian pulse model (−20 dB
+  width); lateral-wave and back-wall dead zones; depth step per sample; D-scan hyperbola for points off the
+  pair centre; back-wall shadowing by a crack over the first Fresnel zone; lateral-wave shadowing by a
+  surface-breaking crack; two-way piston directivity of the effective crystal width.
+- 7 new validation cases (pulse duration, dead zones, depth resolution, hyperbola, D-scan arc apex, back-wall
+  shadow, surface-breaking crack). 51 pass, 0 fail, 2 planned.
+- TOFD workspace: probe pair, part and flaw editors; cross-section with beams, paths and shaded dead zones;
+  RF A-scan with LW/BW/MC markers and expected phase; grey D-scan with a hyperbola cursor and depth scale;
+  signals at the scan position; true versus measured flaw depth, showing the off-centre error. Worker thread.
+  English, French and Arabic.
+- Fix (AUDIT P6, P8, P12): a crack reaching the back wall now hides the back-wall echo; directivity comes from
+  piston theory, not a fixed Gaussian; dead zones come from the pulse model, and there is now a back-wall dead
+  zone. The phase rule cites a published source (AUDIT item 5).
+- Cursor depths past the back wall are labelled as such.
+
 ## 0.3.0 (unreleased): Phase 1b, library, blocks and geometry
 
 - Core: probe and wedge library schema (contact, angle, linear array, wedge), generic builders, five seeded

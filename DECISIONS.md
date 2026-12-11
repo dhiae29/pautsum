@@ -98,3 +98,13 @@
   - The V1 R100 centre at 200 mm stays a stated assumption, shown in the UI.
 - **Scribd uploads not used as sources.** They are third-party copies of standards and course notes, so they are neither primary nor clearly licensed. This drops the "200.0" drawing label and the 23 mm insert length from the user's notes.
 - **Block-steel velocities (5920 ± 30 and 3255 ± 15 m/s, ISO 7963:2006).** These come from the user's notes. The iTeh preview file could not be read here (encrypted or damaged), so the material `block-steel-iso7963` lists both velocities as unverified. Density, attenuation and grain are null. `grain_noise` became nullable for this.
+
+## 2026-12-11: Phase 2 (TOFD) modelling choices
+
+- **Pulse duration** is the −20 dB full width of the Gaussian envelope already used for A-scans: σ = 2√ln2/(πBf), τ = 2σ√(2 ln 10). At 5 MHz and 60 % bandwidth, τ = 0.758 µs. The prototype used 2/f, which had no stated basis (AUDIT P12).
+- **Dead zones.** A tip is resolved from the lateral wave if it arrives at least τ later: √(S² + d²) = S + cτ/2. The back-wall dead zone uses the same rule below the back wall time. Both depend on PCS, frequency and bandwidth, as in practice.
+- **Phase rule only for symmetric pairs.** In a symmetric pair the upper tip is in opposite phase to the lateral wave and the lower tip in phase. Bloodworth and Debroise ("Using phase relationships in non-symmetric ToFD configurations", e-Journal of NDT, July 2023, https://www.ndt.net/?id=28269, read 2026-12-11) show that this can fail when the pair is not symmetric. The simulator models symmetric pairs only and shows the expected phase as a marker that can be switched off.
+- **Amplitudes are illustrative.** Tip strength is a constant, the lateral wave is a constant 0.5, and directivity is a circular piston of the effective crystal width D·cosβ/cosα. No published diffraction coefficients are used yet, so amplitude comparisons between tips mean little. Times are exact. The Theory panel states this limit.
+- **Shadowing.** The back-wall echo is averaged over 41 reflection points across the first Fresnel radius √(λL/2). A point is blocked if a crack crosses either leg, weighted by the crack's overlap with the beam along the scan. A surface-breaking crack between the probes reduces the lateral wave by (1 − z/λ). This is geometric, not a diffraction solution.
+- **Cursor depth** assumes the flaw sits on the pair centre, which is the usual TOFD assumption. The flaw table shows the error for an off-centre flaw (for example 13.00 mm reads 13.69 mm at 10 mm offset), so users learn why lateral position matters.
+- **Cross-section view** zooms to the probe pair (at least four wall thicknesses wide), not the whole block, so the beams and dead zones can be seen.
