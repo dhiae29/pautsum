@@ -7,6 +7,12 @@ export * from './focal-laws/index.ts';
 export * from './ascan/index.ts';
 export * from './tofd/index.ts';
 export * from './fmc-tfm/index.ts';
+export * from './refraction/index.ts';
+export * from './refraction/interfaces.ts';
+export * from './probe/piston.ts';
+export * from './ascan/conventional.ts';
+export * from './ascan/gates.ts';
+export * from './ascan/dac.ts';
 export * from './validation/cases.ts';
 
 /** Shown on the first screen and in every export (ROADMAP.md 1). */

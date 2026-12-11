@@ -9,6 +9,7 @@ import { optimalPcs, tofdGeometry, tofdAScan, depthFromTime, tipTime, type TofdS
 import { focalLaw } from '../focal-laws/index.ts';
 import { generateFMC, slot, sectorScan, tfm, imagePeak } from '../fmc-tfm/index.ts';
 import { mm, us, MHz, deg, toMm, toUs, toDeg } from '../units.ts';
+import { PHASE1_CASES } from './phase1.ts';
 
 export type Status = 'pass' | 'fail' | 'planned';
 export interface CaseResult { status: Status; measured: string; expected: string }
@@ -35,9 +36,6 @@ export const CASES: ValidationCase[] = [
     reference: 'ROADMAP.md 3.1 (primary source still needed)', tolerance: 'exact',
     run: () => { const m = getMaterial('carbon-steel'); return res(m.longitudinal_m_s === 5900 && m.shear_m_s === 3230, `${m.longitudinal_m_s} / ${m.shear_m_s} m/s`, '5900 / 3230 m/s'); },
   },
-  { id: 'snell-crit-1', model: 'refraction', title: 'Acrylic to steel first critical angle', reference: 'ROADMAP.md Phase 1 gate', tolerance: '±0.01°', phase: 1, run: planned },
-  { id: 'snell-crit-2', model: 'refraction', title: 'Acrylic to steel second critical angle', reference: 'ROADMAP.md Phase 1 gate', tolerance: '±0.01°', phase: 1, run: planned },
-  { id: 'snell-wedge-36', model: 'refraction', title: '36° acrylic wedge gives about 44.1° shear in steel', reference: 'ROADMAP.md Phase 1 gate', tolerance: '±0.01°', phase: 1, run: planned },
   {
     id: 'probe-lambda', model: 'probe', title: 'Wavelength, steel L, 5 MHz', reference: 'λ = c/f', tolerance: '±0.001 mm',
     run: () => { const l = toMm(wavelength(CL, F5)); return res(Math.abs(l - 1.18) <= 0.001, `${f(l, 4)} mm`, '1.180 mm'); },
@@ -190,6 +188,7 @@ export const CASES: ValidationCase[] = [
     },
   },
   { id: 'tfm-arim', model: 'fmc-tfm', title: 'TFM agrees with arim on the same inputs', reference: 'arim (MIT), ROADMAP.md Phase 4 gate', tolerance: 'one pixel, stated dB', phase: 4, run: planned },
+  ...PHASE1_CASES,
 ];
 
 export function runAll(): Array<ValidationCase & { result: CaseResult; ms: number }> {
