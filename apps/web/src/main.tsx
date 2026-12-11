@@ -4,7 +4,8 @@ import { registerSW } from 'virtual:pwa-register';
 import { CORE_VERSION } from '@ultrasim/core';
 import { t, lang, dir } from './i18n/index.ts';
 import { theme } from './state.ts';
-import { UtPage, TofdPage, LaterPage, ValidationPage, SettingsPage } from './pages.tsx';
+import { TofdPage, LaterPage, ValidationPage, SettingsPage } from './pages.tsx';
+import { UtWorkspace } from './ut/UtWorkspace.tsx';
 import './styles.css';
 
 const ROUTES = ['ut', 'tofd', 'paut', 'tfm', 'validation', 'settings'] as const;
@@ -33,7 +34,7 @@ function App() {
       </header>
       <p class="disclaimer" role="note" data-testid="disclaimer">{t('disclaimer')}</p>
       <main>
-        {route === 'ut' && <UtPage />}
+        {route === 'ut' && <UtWorkspace />}
         {route === 'tofd' && <TofdPage />}
         {route === 'paut' && <LaterPage phase={3} />}
         {route === 'tfm' && <LaterPage phase={4} />}

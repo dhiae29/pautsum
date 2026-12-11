@@ -1,43 +1,8 @@
 import { useEffect, useState } from 'preact/hooks';
-import { MATERIALS, getMaterial, velocity, wavelength, nearFieldCircular, beamSpread6dB, optimalPcs, tofdGeometry, mm, MHz, deg, toDeg, toUs, type WaveMode, type Status } from '@ultrasim/core';
+import { getMaterial, optimalPcs, tofdGeometry, mm, MHz, deg, toUs, type Status } from '@ultrasim/core';
 import { t, num, lang, LANGUAGES, setLang } from './i18n/index.ts';
 import { units, setUnits, theme, setTheme, fmtLen } from './state.ts';
 import { NumberField, LengthField, Readout, Panel, Limits, LegacyLink } from './components.tsx';
-
-export function UtPage() {
-  const [matId, setMat] = useState('carbon-steel');
-  const [wave, setWave] = useState<WaveMode>('L');
-  const [fMHz, setF] = useState(5);
-  const [D, setD] = useState(10 * mm);
-  const m = getMaterial(matId), hasS = m.shear_m_s !== null, w = hasS ? wave : 'L';
-  const c = velocity(m, w), f = fMHz * MHz;
-  return (
-    <div class="grid">
-      <Panel title={t('probe.title')}>
-        <label class="field"><span>{t('probe.material')}</span>
-          <select value={matId} onChange={(e) => setMat((e.target as HTMLSelectElement).value)} data-testid="material">
-            {MATERIALS.map((x) => <option value={x.id}>{x.name}</option>)}
-          </select></label>
-        <label class="field"><span>{t('probe.wave')}</span>
-          <select value={w} onChange={(e) => setWave((e.target as HTMLSelectElement).value as WaveMode)}>
-            <option value="L">{t('probe.wave.L')}</option>{hasS && <option value="S">{t('probe.wave.S')}</option>}
-          </select></label>
-        <NumberField label={t('probe.frequency')} value={fMHz} unit="MHz" min={0.5} max={20} step={0.25} onChange={setF} testId="frequency" />
-        <LengthField label={t('probe.diameter')} metres={D} minM={2 * mm} maxM={40 * mm} onChange={setD} testId="diameter" />
-      </Panel>
-      <Panel title={m.name}>
-        <Readout label={t('probe.velocity')} value={`${num(c, 0)} m/s`} />
-        <Readout label={t('probe.wavelength')} value={fmtLen(wavelength(c, f))} />
-        <Readout label={t('probe.nearField')} value={fmtLen(nearFieldCircular(D, f, c))} testId="near-field" />
-        <Readout label={t('probe.spread')} value={`±${num(toDeg(beamSpread6dB(D, f, c)), 2)}°`} />
-        {m.unverified.length > 0 && <p class="warn" role="note">{t('probe.unverified', { fields: m.unverified.join(', ') })}</p>}
-        <p class="src">{m.source}</p>
-        <Limits text={t('probe.limits')} />
-      </Panel>
-      <p class="phase">{t('ws.phase', { phase: 1 })} <LegacyLink /></p>
-    </div>
-  );
-}
 
 export function TofdPage() {
   const [T, setT] = useState(25 * mm);

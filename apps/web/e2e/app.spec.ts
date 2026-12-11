@@ -14,16 +14,46 @@ test('first screen shows the planning-aid disclaimer and the four workspaces', a
   expect(errors).toEqual([]);
 });
 
-test('UT probe calculator: Ø10 mm, 5 MHz steel near field is 21.19 mm', async ({ page }) => {
+test('UT straight beam: Ø10 mm 5 MHz near field 21.19 mm, back wall gated at 100 mm and set to 80 %', async ({ page }) => {
   await page.goto('./#ut');
-  await expect(page.getByTestId('near-field')).toHaveText('21.19 mm');
+  await page.getByTestId('preset-straight-bw').click();
+  await expect(page.getByTestId('ut-near-field')).toHaveText('21.19 mm');
+  await expect(page.getByTestId('ut-a-s')).toHaveText(/^100\.0\d mm$/);
+  await expect(page.getByTestId('ut-a-amp')).toHaveText(/^(7[5-9]|8[0-5]) %$/);
+});
+
+test('UT angle beam: 60° shear from acrylic, hole read on the second leg', async ({ page }) => {
+  await page.goto('./#ut');
+  // Library acrylic is 2750 m/s (cited), so the wedge angle is asin(sin 60° · 2750/3230) = 47.5°.
+  await expect(page.getByTestId('ut-wedge-angle')).toHaveText('47.5°');
+  await expect(page.getByTestId('ut-crit1')).toHaveText('27.8°');
+  await expect(page.getByTestId('ut-crit2')).toHaveText('58.4°');
+  await expect(page.getByTestId('ut-a-s')).toHaveText('75.00 mm');
+  await expect(page.getByTestId('ut-a-depth')).toHaveText('12.50 mm');
+  await expect(page.getByTestId('ut-a-surface')).toHaveText('64.95 mm');
+});
+
+test('UT DAC and TCG: two holes recorded, TCG brings the deeper one to the DAC level', async ({ page }) => {
+  await page.goto('./#ut');
+  await page.getByTestId('preset-straight-sdh').click();
+  await expect(page.getByTestId('ut-a-amp')).toHaveText(/^(7[5-9]|8[0-5]) %$/);
+  await page.getByTestId('ut-dac-record').click();
+  await page.getByTestId('gateA-start').fill('30');
+  await expect(page.getByTestId('ut-a-s')).toHaveText(/^35\.0\d mm$/);
+  await page.getByTestId('ut-dac-record').click();
+  await expect(page.getByTestId('ut-a-dac')).toHaveText(/^[+-]0\.0 dB$/);
+  const before = await page.getByTestId('ut-a-amp').textContent();
+  await page.getByTestId('ut-tcg').check();
+  await expect(page.getByTestId('ut-a-amp')).not.toHaveText(before ?? '');
+  await expect(page.getByTestId('ut-a-amp')).toHaveText(/^(7[5-9]|8[0-5]) %$/);
 });
 
 test('units toggle converts at the UI edge', async ({ page }) => {
   await page.goto('./#settings');
   await page.getByTestId('units').selectOption('inch');
   await page.getByTestId('nav-ut').click();
-  await expect(page.getByTestId('near-field')).toHaveText('0.834 in');
+  await page.getByTestId('preset-straight-bw').click();
+  await expect(page.getByTestId('ut-near-field')).toHaveText('0.834 in');
 });
 
 test('TOFD: 25 mm, 60° gives PCS 57.74 mm and lateral 9.79 µs', async ({ page }) => {
@@ -39,6 +69,10 @@ test('Arabic switches the page to right-to-left', async ({ page }) => {
   await expect(page.locator('html')).toHaveAttribute('lang', 'ar');
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(0);
+  await page.getByTestId('nav-ut').click();
+  await expect(page.getByTestId('ut-a-s')).toBeVisible();
+  const utOverflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(utOverflow).toBeLessThanOrEqual(0);
 });
 
 test('Validation page runs the cases in a worker with no failures', async ({ page }) => {
@@ -46,7 +80,7 @@ test('Validation page runs the cases in a worker with no failures', async ({ pag
   const summary = page.getByTestId('val-summary');
   await expect(summary).toBeVisible({ timeout: 30_000 });
   await expect(summary).toHaveAttribute('data-fail', '0');
-  await expect(summary).toContainText('21 pass');
+  await expect(summary).toContainText('37 pass');
 });
 
 test('no horizontal scrolling on the main screens', async ({ page }) => {
