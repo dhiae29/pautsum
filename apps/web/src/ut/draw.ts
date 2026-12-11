@@ -1,5 +1,5 @@
 // Canvas drawing for the UT workspace. Pure rendering; all inputs in SI, labels converted by the caller.
-import { dacAt, tcgGainDb, type DacPoint, type Reflector } from '@ultrasim/core';
+import { dacAt, tcgGainDb, outlinePoints, traceRay, type DacPoint, type Reflector, type Profile, type Pt } from '@ultrasim/core';
 import { foldPoint } from './model.ts';
 
 export interface Palette { bg: string; pan: string; line: string; ink: string; mut: string; acc: string; red: string; warn: string; blue: string }
@@ -23,6 +23,8 @@ export function prepare(cv: HTMLCanvasElement): { ctx: CanvasRenderingContext2D;
 export interface SectionView {
   thickness: number; blockLength: number; indexX: number; beta: number; range: number;
   spread6: number | null; nearField: number; reflectors: Reflector[];
+  /** Block outline; when present, beams are ray-traced in it instead of folded in a plate. */
+  profile: Profile | null;
   angle: boolean; wedgeAngle: number | null; indexOffset: number; crystalHeight: number;
   /** Converts metres to the label unit string. */
   fmt: (m: number) => string;
@@ -40,10 +42,15 @@ export function drawSection(cv: HTMLCanvasElement, v: SectionView, P: Palette): 
   const X = (x: number): number => pad + x * sc, Z = (z: number): number => top + z * sc;
   // part
   ctx.fillStyle = P.bg; ctx.strokeStyle = P.ink; ctx.lineWidth = 1.5;
-  ctx.fillRect(X(0), Z(0), v.blockLength * sc, v.thickness * sc); ctx.strokeRect(X(0), Z(0), v.blockLength * sc, v.thickness * sc);
+  if (v.profile) {
+    ctx.beginPath();
+    outlinePoints(v.profile, 48).forEach(([x, z], i) => (i === 0 ? ctx.moveTo(X(x), Z(z)) : ctx.lineTo(X(x), Z(z))));
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+  } else { ctx.fillRect(X(0), Z(0), v.blockLength * sc, v.thickness * sc); ctx.strokeRect(X(0), Z(0), v.blockLength * sc, v.thickness * sc); }
   // beam: −6 dB edges then axis, folded into the plate
   const ray = (phi: number, col: string, width: number, dash: number[]): void => {
     ctx.strokeStyle = col; ctx.lineWidth = width; ctx.setLineDash(dash); ctx.beginPath();
+    if (v.profile) { tracedRay(v.profile, phi); ctx.stroke(); ctx.setLineDash([]); return; }
     const n = 400;
     for (let i = 0; i <= n; i++) {
       const q = foldPoint(v.indexX, phi, (v.range * i) / n, v.thickness);
@@ -52,10 +59,20 @@ export function drawSection(cv: HTMLCanvasElement, v: SectionView, P: Palette): 
     }
     ctx.stroke(); ctx.setLineDash([]);
   };
+  // One-way path of length range along a ray traced in the outline.
+  const tracedRay = (prof: Profile, phi: number): void => {
+    const pts = traceRay(prof, { x0: v.indexX, angle: phi, axis: phi, footprint: 0, maxPath: 2 * v.range, maxBounces: 12, reflection: () => 1 }).path;
+    let left = v.range;
+    ctx.moveTo(X(pts[0]?.[0] ?? v.indexX), Z(0));
+    for (let i = 1; i < pts.length && left > 0; i++) {
+      const a = pts[i - 1] as Pt, b = pts[i] as Pt, L = Math.hypot(b[0] - a[0], b[1] - a[1]), f = Math.min(1, left / L);
+      ctx.lineTo(X(a[0] + f * (b[0] - a[0])), Z(a[1] + f * (b[1] - a[1]))); left -= L;
+    }
+  };
   if (v.spread6 !== null) { ray(v.beta - v.spread6, P.warn, 1, [4, 3]); ray(v.beta + v.spread6, P.warn, 1, [4, 3]); }
   ray(v.beta, P.acc, 2, []);
   // near field mark on the axis
-  if (v.nearField > 0 && v.nearField < v.range) {
+  if (v.nearField > 0 && v.nearField < v.range && !v.profile) {
     const q = foldPoint(v.indexX, v.beta, v.nearField, v.thickness);
     ctx.fillStyle = P.warn; ctx.beginPath(); ctx.arc(X(q.x), Z(q.z), 4, 0, 7); ctx.fill();
     ctx.font = '12px system-ui,sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';

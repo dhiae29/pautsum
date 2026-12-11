@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.3.0 (unreleased): Phase 1b, library, blocks and geometry
+
+- Core: probe and wedge library schema (contact, angle, linear array, wedge), generic builders, five seeded
+  records (three generic, Evident 5L64-A32 and SA32-N55S as seed / needs-geometry), and a checker for
+  duplicates, sources and dates, ranges, aperture against (n − 1)·p + w, wedge-to-case links, and pitch against
+  the wedge wavelength (warning).
+- Core: rectangular crystals: near field with the published k table, exact on-axis field, sinc directivity,
+  beam spread.
+- Core: 2D profiles of lines and arcs, with plate, step-wedge and V1 (R100 end) generators; checks for closure,
+  self-intersection and area; specular ray tracer.
+- Core: the A-scan engine accepts any crystal shape and any profile (ray-traced echoes).
+- 8 new validation cases (7 pass, V2 planned). 44 pass, 0 fail, 3 planned.
+- UT workspace: block picker with source notes, library picker with missing-value warnings, round or
+  rectangular crystal, V1 example, save and load setup as JSON. English, French and Arabic.
+- Fix: a DAC point could be recorded from the previous A-scan while a new one was still computing (slow
+  devices). Recording now waits for the current trace. The A-scan is no longer recomputed for gain, gate or
+  DAC edits.
+- Fix: the core package is marked side-effect free, so validation cases no longer ship in the main bundle.
 ## 0.2.0 (unreleased): Phase 1a, conventional UT
 
 - Core: Snell's law, both critical angles, wedge geometry (index offset, wedge path, two-way delay),

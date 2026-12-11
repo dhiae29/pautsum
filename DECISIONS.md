@@ -72,3 +72,16 @@
 ## 2026-12-10: Locale-aware numbers
 
 - Numbers are formatted with `Intl.NumberFormat` for the chosen language (with the `ar` locale, Chrome shows Western digits 0–9, which most NDT readers in the region use; switch to `ar-EG` if users ask for Arabic-Indic digits). Equations, measured values on the Validation page and units stay left-to-right.
+
+## 2026-12-11: Phase 1b data and modelling choices
+
+- **V1 block, partial.** Public supplier pages give the overall size (300 × 100 × 25 mm), the R100 radius and the 50 mm hole. None gives the arc centre, hole positions, slots or the step. The profile therefore models the outline with R100 only. It assumes the radius equals the block height, so the arc centre sits on the scanning surface at 200 mm; that is how the block is used for 100 mm range calibration. Everything else is `null` and not drawn. The UI shows a "modelled in part" warning.
+- **V1 small hole: stored as null.** Sonatest lists 1.5 mm for its ISO 2400 block. Fidgeon lists 3.0 mm for its EN 12223 / ISO 2400 block and 1.5 mm for the older BS 2704 V1/5. We cannot settle this without the standard.
+- **Sonatest URL swap.** On 2026-12-11 the Sonatest URL ending `v1-a2-block` served the V2/A4 page, and `v2-a4-block` served the V1/A2 page. Each source string in `library/blocks.ts` names the page title it actually showed.
+- **V2 block: not modelled.** The published values are 75 × 43 mm, 12.5/20/25 mm thick, R25 and R50, and a 1.5 mm SDH. They do not fix the outline (where the radii meet the 43 mm height). The `v2-block` case stays planned.
+- **Rectangular near field.** We use N = k·L²·f/(4c), with L the long side and k from the aspect-ratio table in the Evident beam-characteristics tutorial (checked 2026-12-11). The page shows the formula only as an image, so the long-side reading was confirmed independently. The exact on-axis Rayleigh integral (our derivation, in `probe/rect.ts`) gives the last axial maximum within 2.3 % of the table for 10 mm crystals (where finite-λ shifts are expected) and within 0.5 % for 20 × 6 mm.
+- **Echo amplitudes for any crystal shape** use the radiating area S. The disc laws become S/(2λs) for the back wall and so on. With S = πD²/4 they reduce exactly to the Phase 1a formulas, so no existing number moved.
+- **Ray-traced blocks.** For a profile, a fan of 361 rays over the −20 dB beam is traced with mirror reflections on lines and arcs. Rays that return through the probe footprint make echoes. Amplitude is the back-wall law × the best ray's two-way directivity × the shear losses at each bounce. Echo times are exact; focusing by curved surfaces is not modelled, and there is no L↔S conversion yet (stated in the Theory panel's limits).
+- **Setup files** are JSON (`format: ultrasim-ut-setup`, `version: 1`, SI units) and are loaded field by field against the defaults. Unknown keys are dropped, wrong types are ignored, and foreign files are refused. URL links are moved to Phase 7 with sharing.
+- **Library records keep datasheet units** (MHz, mm, degrees), so contributors can type values as printed. Conversion to SI happens where records are applied. The checker treats a pitch above the wedge wavelength as a warning only, per AUDIT.md section 6.
+- **`sideEffects: false` on the core package**, so the validation cases stay out of the main bundle (main JS 117 → 100 kB).

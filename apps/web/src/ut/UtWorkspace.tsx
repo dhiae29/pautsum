@@ -1,14 +1,18 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { MATERIALS, readGate, dacAt, tcgGainDb, skipDistance, mm, MHz, deg, toDeg, toUs, type ConventionalSetup, type Reflector, type GateReading } from '@ultrasim/core';
+import { MATERIALS, BLOCKS, LIBRARY, missingFields, readGate, dacAt, tcgGainDb, skipDistance, mm, MHz, deg, toDeg, toUs, type ConventionalSetup, type Reflector, type GateReading } from '@ultrasim/core';
 import type { UtReply, UtRequest } from '../workers/ut.worker.ts';
 import { t, num, lang } from '../i18n/index.ts';
 import { units, toLen, fromLen, lenUnit, fmtLen, theme } from '../state.ts';
 import { NumberField, LengthField, Readout, Panel, LegacyLink } from '../components.tsx';
-import { DEFAULT_STATE, PRESETS, derive, type UtState } from './model.ts';
+import { DEFAULT_STATE, PRESETS, PROBE_RECORDS, derive, fromRecord, setupToJson, setupFromJson, type UtState } from './model.ts';
 import { drawSection, drawAscan, palette } from './draw.ts';
 
-function useUtWorker(setup: ConventionalSetup | null): UtReply | null {
+/** Latest worker reply, and whether a newer request is still running (the reply then belongs to an older setup). */
+function useUtWorker(setup: ConventionalSetup | null): { res: UtReply | null; pending: boolean } {
   const [res, setRes] = useState<UtReply | null>(null);
+  const [sent, setSent] = useState(0);
+  // Re-run only when the physics input changes, not on display-only edits (gain, gates, DAC).
+  const key = setup ? JSON.stringify(setup) : '';
   const ref = useRef<{ w: Worker; id: number } | null>(null);
   useEffect(() => {
     const w = new Worker(new URL('../workers/ut.worker.ts', import.meta.url), { type: 'module' });
@@ -21,10 +25,11 @@ function useUtWorker(setup: ConventionalSetup | null): UtReply | null {
     if (!r) return;
     if (!setup) { setRes(null); return; }
     r.id++;
+    setSent(r.id);
     const msg: UtRequest = { id: r.id, setup };
     r.w.postMessage(msg);
-  }, [setup]);
-  return res;
+  }, [key]);
+  return { res, pending: setup !== null && (res === null || res.id !== sent) };
 }
 
 /** A tick step of 1, 2 or 5 × 10^n display units giving about five ticks. */
@@ -41,7 +46,7 @@ export function UtWorkspace() {
   const [s, setS] = useState<UtState>(DEFAULT_STATE);
   const set = (p: Partial<UtState>): void => setS((o) => ({ ...o, ...p }));
   const d = useMemo(() => derive(s), [s]);
-  const res = useUtWorker(d.setup);
+  const { res, pending } = useUtWorker(d.setup);
   const sectionRef = useRef<HTMLCanvasElement>(null), ascanRef = useRef<HTMLCanvasElement>(null);
   const angle = s.probeKind === 'angle';
   const gainLin = 10 ** (s.gain / 20);
@@ -55,17 +60,17 @@ export function UtWorkspace() {
       const g = gainLin * (useTcg ? 10 ** (tcgGainDb(s.dac, i * sPer) / 20) : 1), v = (res.data[i] as number) * g;
       disp[i] = s.rf ? v : Math.abs(v); rect[i] = Math.abs(v);
     }
-    const read = (g: UtState['gateA']): GateReading | null => readGate(rect, res.dt, d.cPart, g, d.beta, s.thickness, s.gateMode);
+    const read = (g: UtState['gateA']): GateReading | null => readGate(rect, res.dt, d.cPart, g, d.beta, d.thickness, s.gateMode);
     return { disp, rect, a: read(s.gateA), b: read(s.gateB), useTcg };
-  }, [res, s.gain, s.tcg, s.dac, s.rf, s.gateA, s.gateB, s.gateMode, s.thickness, d.cPart, d.beta]);
+  }, [res, s.gain, s.tcg, s.dac, s.rf, s.gateA, s.gateB, s.gateMode, d.thickness, d.cPart, d.beta]);
 
   const rawAt = (r: GateReading): number => r.amplitude / (gainLin * (view?.useTcg ? 10 ** (tcgGainDb(s.dac, r.s) / 20) : 1));
 
   useEffect(() => {
     const P = palette(document.documentElement);
     if (sectionRef.current) drawSection(sectionRef.current, {
-      thickness: s.thickness, blockLength: s.blockLength, indexX: s.indexX, beta: d.beta, range: s.range, spread6: d.spread6,
-      nearField: res?.nearField ?? 0, reflectors: s.reflectors, angle, wedgeAngle: d.wedgeAngle, indexOffset: d.wedge?.indexOffset ?? 0,
+      thickness: d.thickness, blockLength: d.blockLength, profile: d.profile, indexX: s.indexX, beta: d.beta, range: s.range, spread6: d.spread6,
+      nearField: res?.nearField ?? 0, reflectors: d.profile ? [] : s.reflectors, angle, wedgeAngle: d.wedgeAngle, indexOffset: d.wedge?.indexOffset ?? 0,
       crystalHeight: s.crystalHeight, fmt: fmtLen, labels: { nearField: 'N', index: t('ut.index') },
     }, P);
     if (ascanRef.current && view && res) drawAscan(ascanRef.current, {
@@ -79,15 +84,30 @@ export function UtWorkspace() {
 
   const autoGain = (): void => {
     if (!res || !view) return;
-    const r = readGate(view.rect, res.dt, d.cPart, { ...s.gateA, threshold: 0 }, d.beta, s.thickness, 'peak');
+    const r = readGate(view.rect, res.dt, d.cPart, { ...s.gateA, threshold: 0 }, d.beta, d.thickness, 'peak');
     if (r && r.amplitude > 0) set({ gain: Math.min(110, Math.max(0, Math.round((s.gain + db(0.8 / r.amplitude)) * 2) / 2)) });
   };
   // After loading a preset, set gate A to 80 % once the new A-scan arrives (as an inspector would).
   const pendingAuto = useRef(false);
   useEffect(() => { if (pendingAuto.current && res && view) { pendingAuto.current = false; autoGain(); } }, [res]);
   const saturated = (r: GateReading | null): boolean => r !== null && r.amplitude > SATURATION;
-  const recordDac = (): void => { if (view?.a && !view.useTcg && !saturated(view.a)) set({ dac: [...s.dac, { s: view.a.s, amp: rawAt(view.a) }] }); };
+  const recordDac = (): void => { if (!pending && view?.a && !view.useTcg && !saturated(view.a)) set({ dac: [...s.dac, { s: view.a.s, amp: rawAt(view.a) }] }); };
   const setRef = (i: number, p: Partial<Reflector>): void => set({ reflectors: s.reflectors.map((r, j) => (j === i ? { ...r, ...p } as Reflector : r)) });
+
+  const rec = s.libraryId ? LIBRARY.find((r) => r.id === s.libraryId) : undefined;
+  const libMissing = rec ? missingFields(rec) : [];
+  const [fileError, setFileError] = useState(false);
+  const saveSetup = (): void => {
+    const url = URL.createObjectURL(new Blob([setupToJson(s)], { type: 'application/json' }));
+    const a = document.createElement('a'); a.href = url; a.download = 'ultrasim-ut-setup.json'; a.click();
+    // Revoking too early cancels the download on slow devices (seen under load in e2e).
+    setTimeout(() => URL.revokeObjectURL(url), 60_000);
+  };
+  const loadSetup = (e: Event): void => {
+    const input = e.target as HTMLInputElement, f = input.files?.[0];
+    if (!f) return;
+    void f.text().then((txt) => { try { setS(setupFromJson(txt)); setFileError(false); } catch { setFileError(true); } input.value = ''; });
+  };
 
   const g = view?.a ?? null, gb = view?.b ?? null;
   const pctDac = g && s.dac.length ? db(rawAt(g) / dacAt(s.dac, g.s)) : null;
@@ -100,24 +120,41 @@ export function UtWorkspace() {
           <div class="chips">{PRESETS.map((p) => <button type="button" onClick={() => { pendingAuto.current = true; setS({ ...DEFAULT_STATE, ...p.state }); }} data-testid={`preset-${p.id}`}>{t(`ut.preset.${p.id}`)}</button>)}</div>
         </Panel>
         <Panel title={t('ut.part')}>
+          <label class="field"><span>{t('ut.block')}</span>
+            <select value={d.block.id} onChange={(e) => { const id = (e.target as HTMLSelectElement).value, b = BLOCKS.find((x) => x.id === id)?.profile?.(); set({ blockId: id, ...(b ? { indexX: Math.min(s.indexX, b.width) } : {}) }); }} data-testid="ut-block">
+              {BLOCKS.map((b) => <option value={b.id} disabled={!b.profile}>{t(`block.${b.id}`)}</option>)}
+            </select></label>
+          {d.block.id !== 'plate-generic' && <p class="note" data-testid="ut-block-note">{t(`block.note.${d.block.id}`)}</p>}
           <label class="field"><span>{t('probe.material')}</span>
             <select value={s.materialId} onChange={(e) => set({ materialId: (e.target as HTMLSelectElement).value, cLOverride: null, cSOverride: null })} data-testid="ut-material">
               {MATERIALS.filter((m) => m.shear_m_s !== null && !['acrylic', 'rexolite'].includes(m.id)).map((m) => <option value={m.id}>{m.name}</option>)}
             </select></label>
           <NumberField label={t('ut.cL')} value={d.cL} unit="m/s" min={1000} max={12000} step={10} onChange={(v) => set({ cLOverride: v })} testId="ut-cl" />
           {d.cS !== null && <NumberField label={t('ut.cS')} value={d.cS} unit="m/s" min={500} max={8000} step={10} onChange={(v) => set({ cSOverride: v })} testId="ut-cs" />}
-          <LengthField label={t('tofd.thickness')} metres={s.thickness} minM={2 * mm} maxM={400 * mm} onChange={(v) => set({ thickness: v })} testId="ut-thickness" />
+          {!d.profile && <LengthField label={t('tofd.thickness')} metres={s.thickness} minM={2 * mm} maxM={400 * mm} onChange={(v) => set({ thickness: v })} testId="ut-thickness" />}
           <label class="check"><input type="checkbox" checked={s.attenuation} onChange={(e) => set({ attenuation: (e.target as HTMLInputElement).checked })} /> {t('ut.attenuation')}</label>
           <label class="check"><input type="checkbox" checked={s.grain} onChange={(e) => set({ grain: (e.target as HTMLInputElement).checked })} /> {t('ut.grain')}</label>
           {s.grain && <NumberField label={t('ut.seed')} value={s.seed} unit="#" min={1} max={99999} step={1} onChange={(v) => set({ seed: Math.round(v) })} />}
         </Panel>
         <Panel title={t('ut.probe')}>
+          <label class="field"><span>{t('ut.library')}</span>
+            <select value={s.libraryId ?? ''} onChange={(e) => { const r = LIBRARY.find((x) => x.id === (e.target as HTMLSelectElement).value); set(r ? fromRecord(r) : { libraryId: null }); }} data-testid="ut-library">
+              <option value="">{t('ut.library.custom')}</option>
+              {PROBE_RECORDS.map((r) => <option value={r.id}>{r.name}</option>)}
+            </select></label>
+          {libMissing.length > 0 && <p class="warn">{t('ut.library.missing', { fields: libMissing.join(', ') })}</p>}
+          <p class="note">{t('ut.library.later', { n: String(LIBRARY.length - PROBE_RECORDS.length) })}</p>
           <label class="field"><span>{t('ut.probeKind')}</span>
             <select value={s.probeKind} onChange={(e) => set({ probeKind: (e.target as HTMLSelectElement).value as UtState['probeKind'] })} data-testid="ut-kind">
               <option value="straight">{t('ut.kind.straight')}</option><option value="angle">{t('ut.kind.angle')}</option>
             </select></label>
           <NumberField label={t('probe.frequency')} value={s.frequency / MHz} unit="MHz" min={0.5} max={20} step={0.25} onChange={(v) => set({ frequency: v * MHz })} testId="ut-frequency" />
-          <LengthField label={t('probe.diameter')} metres={s.crystalD} minM={3 * mm} maxM={40 * mm} onChange={(v) => set({ crystalD: v })} testId="ut-diameter" />
+          <label class="field"><span>{t('ut.crystalShape')}</span>
+            <select value={s.crystalShape} onChange={(e) => set({ crystalShape: (e.target as HTMLSelectElement).value as UtState['crystalShape'], libraryId: null })} data-testid="ut-shape">
+              <option value="circular">{t('ut.shape.circular')}</option><option value="rect">{t('ut.shape.rect')}</option>
+            </select></label>
+          <LengthField label={s.crystalShape === 'rect' ? t('ut.crystalA') : t('probe.diameter')} metres={s.crystalD} minM={3 * mm} maxM={40 * mm} onChange={(v) => set({ crystalD: v, libraryId: null })} testId="ut-diameter" />
+          {s.crystalShape === 'rect' && <LengthField label={t('ut.crystalB')} metres={s.crystalB} minM={3 * mm} maxM={40 * mm} onChange={(v) => set({ crystalB: v, libraryId: null })} testId="ut-crystal-b" />}
           <NumberField label={t('ut.bandwidth')} value={s.bandwidth * 100} unit="%" min={20} max={120} step={5} onChange={(v) => set({ bandwidth: v / 100 })} />
           {angle && <>
             <NumberField label={t('ut.nominal')} value={toDeg(s.nominalAngle)} unit="°" min={0} max={85} step={1} onChange={(v) => set({ nominalAngle: v * deg })} testId="ut-angle" />
@@ -134,6 +171,7 @@ export function UtWorkspace() {
           </>}
         </Panel>
         <Panel title={t('ut.reflectors')}>
+          {d.profile ? <p class="note">{t('ut.block.reflectorsOff')}</p> : <>
           {s.reflectors.map((r, i) => (
             <fieldset class="refl">
               <legend>{`${i + 1}`}</legend>
@@ -148,6 +186,14 @@ export function UtWorkspace() {
             </fieldset>
           ))}
           <button type="button" onClick={() => set({ reflectors: [...s.reflectors, { kind: 'sdh', x: s.indexX + (s.thickness / 2) * Math.tan(d.beta), z: s.thickness / 2, d: 2 * mm }] })} data-testid="ut-add-reflector">{t('ut.add')}</button>
+          </>}
+        </Panel>
+        <Panel title={t('ut.file')}>
+          <div class="row">
+            <button type="button" onClick={saveSetup} data-testid="ut-save">{t('ut.save')}</button>
+            <label class="button">{t('ut.load')}<input type="file" accept="application/json,.json" class="visually-hidden" onChange={loadSetup} data-testid="ut-load" /></label>
+          </div>
+          {fileError && <p class="warn" role="alert">{t('ut.loadError')}</p>}
         </Panel>
       </div>
 
@@ -156,7 +202,7 @@ export function UtWorkspace() {
         <figure class="plot">
           <canvas ref={sectionRef} class="section" role="img" aria-label={t('ut.sectionLabel')} />
           <label class="field slider" dir={lang.value === 'ar' ? 'rtl' : 'ltr'}><span>{t('ut.position')}: {fmtLen(s.indexX)}</span>
-            <input type="range" min={0} max={s.blockLength} step={0.0005} value={s.indexX} onInput={(e) => set({ indexX: +(e.target as HTMLInputElement).value })} data-testid="ut-position" /></label>
+            <input type="range" min={0} max={d.blockLength} step={0.0005} value={s.indexX} onInput={(e) => set({ indexX: +(e.target as HTMLInputElement).value })} data-testid="ut-position" /></label>
         </figure>
         <figure class="plot">
           <canvas ref={ascanRef} class="ascan" role="img" aria-label={t('ut.ascanLabel')} data-testid="ut-ascan" />
@@ -187,7 +233,7 @@ export function UtWorkspace() {
             ))}
           </div>
           <div class="gainrow">
-            <button type="button" onClick={recordDac} disabled={!g || !!view?.useTcg || saturated(g)} data-testid="ut-dac-record">{t('ut.dacRecord')}</button>
+            <button type="button" onClick={recordDac} disabled={pending || !g || !!view?.useTcg || saturated(g)} data-testid="ut-dac-record">{t('ut.dacRecord')}</button>
             <button type="button" onClick={() => set({ dac: [], tcg: false })} disabled={!s.dac.length}>{t('ut.dacClear')}</button>
             <label class="check"><input type="checkbox" checked={s.tcg} disabled={!s.dac.length} onChange={(e) => set({ tcg: (e.target as HTMLInputElement).checked })} data-testid="ut-tcg" /> TCG</label>
           </div>
@@ -219,7 +265,7 @@ export function UtWorkspace() {
             {d.wedge && <Readout label={t('ut.indexOffset')} value={fmtLen(d.wedge.indexOffset)} />}
             {d.wedge && <Readout label={t('ut.wedgeDelay')} value={`${num(toUs(d.wedge.wedgeDelay), 2)} µs`} />}
             <Readout label={t('ut.transmission')} value={d.transmissionKnown ? `${num(db(d.transmission), 1)} dB` : t('ut.none')} />
-            <Readout label={t('ut.skip')} value={fmtLen(skipDistance(s.thickness, d.beta))} />
+            <Readout label={t('ut.skip')} value={fmtLen(skipDistance(d.thickness, d.beta))} />
           </>}
           <Readout label={t('probe.wavelength')} value={fmtLen(d.cPart / s.frequency)} />
           <Readout label={t('probe.nearField')} value={res ? fmtLen(res.nearField) : '…'} testId="ut-near-field" />

@@ -15,7 +15,8 @@
 # Current state (2026-12-11)
 
 - The v0 prototype `index.html` is the reference implementation until the new workspaces reach parity. Do not delete it. `npm run build` copies it to `/legacy/` without web fonts.
-- Phase 0 (foundations) and Phase 1a (conventional UT physics, UT workspace) are on branch `phase-0-foundations`. Phase 1b is next: library schema and builders, V1/V2 blocks, geometry generators, rectangular near field (see ROADMAP.md Phase 1 progress note).
+- Phase 0, 1a and 1b are on branch `phase-0-foundations`. Phase 1 is closed except the V1 holes and the V2 outline, which wait for dimensions from ISO 2400 and ISO 7963 (DECISIONS.md, 2026-12-11 Phase 1b). Phase 2 (TOFD) is next.
+- Library coverage: COVERAGE.md. Blocks: packages/core/src/library/blocks.ts (sourced values only; unknown values are null).
 - Node.js and git are installed. In each PowerShell call refresh PATH first:
   `$env:Path = [Environment]::GetEnvironmentVariable('Path','Machine') + ';' + [Environment]::GetEnvironmentVariable('Path','User')`
 - Commands: `npm run lint`, `npm run typecheck`, `npm test` (also writes docs/validation-report.md), `npm run build`, `npm run test:e2e`, or `npm run check` for all. On this machine Playwright's Chromium download stalled, so run e2e with `$env:PW_CHANNEL='msedge'` (installed Edge).

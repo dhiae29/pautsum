@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { readFile } from 'node:fs/promises';
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => { try { localStorage.clear(); } catch { /* ignore */ } });
@@ -48,6 +49,40 @@ test('UT DAC and TCG: two holes recorded, TCG brings the deeper one to the DAC l
   await expect(page.getByTestId('ut-a-amp')).toHaveText(/^(7[5-9]|8[0-5]) %$/);
 });
 
+test('UT V1 block: 60° probe on the R100 centre reads the arc at 100 mm', async ({ page }) => {
+  await page.goto('./#ut');
+  await page.getByTestId('preset-v1-r100').click();
+  await expect(page.getByTestId('ut-block')).toHaveValue('v1-iso2400');
+  await expect(page.getByTestId('ut-block-note')).toContainText('1.5 or 3.0 mm');
+  await expect(page.getByTestId('ut-a-s')).toHaveText(/^(99\.9\d|100\.0\d) mm$/);
+  await expect(page.getByTestId('ut-a-amp')).toHaveText(/^(7[5-9]|8[0-5]) %$/);
+});
+
+test('UT library: a rectangular angle-probe record sets the probe; editing it returns to custom', async ({ page }) => {
+  await page.goto('./#ut');
+  await page.getByTestId('ut-library').selectOption('generic-angle-2MHz-20x22-S45');
+  await expect(page.getByTestId('ut-shape')).toHaveValue('rect');
+  await expect(page.getByTestId('ut-crystal-b')).toBeVisible();
+  await expect(page.getByTestId('ut-angle')).toHaveValue('45');
+  await page.getByTestId('ut-diameter').fill('12');
+  await expect(page.getByTestId('ut-library')).toHaveValue('');
+});
+
+test('UT setup file: save, change, load back', async ({ page }) => {
+  await page.goto('./#ut');
+  await page.getByTestId('preset-straight-bw').click();
+  await expect(page.getByTestId('ut-a-s')).toHaveText(/^100\.0\d mm$/);
+  const [dl] = await Promise.all([page.waitForEvent('download'), page.getByTestId('ut-save').click()]);
+  // Read from Playwright's short temp path: test output paths here can pass the Windows 260-character limit.
+  const buffer = await readFile(await dl.path());
+  expect(JSON.parse(buffer.toString('utf8')).format).toBe('ultrasim-ut-setup');
+  await page.getByTestId('preset-angle-60').click();
+  await expect(page.getByTestId('ut-a-s')).toHaveText('75.00 mm');
+  await page.getByTestId('ut-load').setInputFiles({ name: 'setup.json', mimeType: 'application/json', buffer });
+  await expect(page.getByTestId('ut-a-s')).toHaveText(/^100\.0\d mm$/);
+  await expect(page.getByTestId('ut-kind')).toHaveValue('straight');
+});
+
 test('units toggle converts at the UI edge', async ({ page }) => {
   await page.goto('./#settings');
   await page.getByTestId('units').selectOption('inch');
@@ -80,7 +115,7 @@ test('Validation page runs the cases in a worker with no failures', async ({ pag
   const summary = page.getByTestId('val-summary');
   await expect(summary).toBeVisible({ timeout: 30_000 });
   await expect(summary).toHaveAttribute('data-fail', '0');
-  await expect(summary).toContainText('37 pass');
+  await expect(summary).toContainText('44 pass');
 });
 
 test('no horizontal scrolling on the main screens', async ({ page }) => {
