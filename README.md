@@ -28,7 +28,9 @@ npm run dev          # development server
 npm run check        # lint, type check, unit tests, build, end-to-end tests
 ```
 
-The build in `apps/web/dist` is plain static files: host it anywhere or open it from a USB stick.
+The build in `apps/web/dist` is plain static files: host it anywhere. Browsers block this kind of page when the file is
+opened directly (for example by double-clicking it on a USB stick), so it needs a web server. On your own computer,
+`npm run build` then `npm run preview` is enough. A single-file version for USB sticks is planned (ROADMAP.md 9).
 After the first visit it works offline. Nothing is sent anywhere: no accounts, analytics, web fonts
 or third-party scripts.
 

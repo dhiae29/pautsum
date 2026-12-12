@@ -11,12 +11,13 @@ export interface DacPoint {
   amp: number;
 }
 
+/** Points in the order `dacAt` and `tcgGainDb` need. Sort once when points change: those two run per sample. */
 export function sortDac(points: DacPoint[]): DacPoint[] {
   return [...points].filter((p) => p.amp > 0).sort((a, b) => a.s - b.s);
 }
 
-export function dacAt(points: DacPoint[], s: number): number {
-  const p = sortDac(points);
+/** DAC level at sound path s. `p` must be sorted (sortDac). */
+export function dacAt(p: DacPoint[], s: number): number {
   if (p.length === 0) return NaN;
   const first = p[0] as DacPoint, last = p[p.length - 1] as DacPoint;
   if (s <= first.s) return first.amp;
@@ -28,9 +29,8 @@ export function dacAt(points: DacPoint[], s: number): number {
   return last.amp;
 }
 
-/** TCG gain (dB) at sound path s; 0 at and before the first point. */
-export function tcgGainDb(points: DacPoint[], s: number): number {
-  const p = sortDac(points);
+/** TCG gain (dB) at sound path s; 0 at and before the first point. `p` must be sorted (sortDac). */
+export function tcgGainDb(p: DacPoint[], s: number): number {
   if (p.length === 0) return 0;
   return 20 * Math.log10((p[0] as DacPoint).amp / dacAt(p, s));
 }

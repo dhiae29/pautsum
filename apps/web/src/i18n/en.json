@@ -128,7 +128,7 @@
   "ut.th.snell": "Snell's law gives the refracted angle of each wave mode. Past the first critical angle no longitudinal wave enters the part; past the second no shear wave does.",
   "ut.th.nearField": "Near field of a circular crystal. On a wedge, the wedge path shortens the near field in the part, and the crystal looks narrower (D cos β / cos α) in the beam plane.",
   "ut.th.beam": "Far-field directivity of a circular piston, applied twice (transmit and receive). The −6 dB constant comes out as 0.514, close to the textbook 0.51.",
-  "ut.th.laws": "Far-field echo laws: back wall falls 6 dB, a side-drilled hole 9 dB and a flat-bottom hole 12 dB per doubling of the sound path.",
+  "ut.th.laws": "Far-field echo laws: back wall falls 6 dB, a side-drilled hole 9 dB and a flat-bottom hole 12 dB per doubling of the sound path. A hole reads at its near edge, where the sound reflects, not at its centre.",
   "ut.th.transmission": "Interface loss: energy transmission from the wedge into the part (couplant passes no shear), and the shear reflection loss at each skip.",
   "ut.th.limits": "2D, flat plate, continuous-wave beam formulas. Amplitudes inside the near field are held flat, not modelled. Longitudinal angle beams stop at the first leg. Wedge attenuation, couplant thickness, surface roughness, curvature and crack-like reflectors are not modelled yet. Grain noise is illustrative. Blocks (V1, step wedge) are ray-traced: echo times are exact, but focusing by curved faces and mode conversion at the walls are not modelled. Rectangular crystals use the published shape factor k for the near field.",
   "ut.th.validation": "Every formula here has a check on the Validation page.",
@@ -160,7 +160,7 @@
   "ut.file": "Setup file",
   "ut.save": "Save setup",
   "ut.load": "Load setup",
-  "ut.loadError": "This file is not an UltraSim UT setup.",
+  "ut.loadError": "This file is not a valid UltraSim UT setup. Nothing was changed.",
   "ut.preset.v1-r100": "V1 block: R100 echo",
   "tofd.pair": "Probe pair",
   "tofd.pcsOptimal": "Beams cross at 2/3 of the wall",
@@ -212,10 +212,12 @@
   "tofd.warn.noWedge": "No wedge angle gives this longitudinal angle with this wedge material.",
   "tofd.warn.noShear": "Shear velocity missing: the mode-converted back wall uses half the longitudinal velocity.",
   "tofd.warn.crossBelow": "The beams cross below the back wall: reduce the PCS.",
-  "tofd.warn.offBlock": "The probes sit near or past the block ends: lengthen the block or reduce the PCS.",
   "tofd.atPosition": "Signals at this position",
   "tofd.lwAmp": "Lateral wave (screen height)",
   "tofd.bwAmp": "Back wall (screen height)",
   "tofd.shadowNote": "A surface-breaking crack interrupts the lateral wave; a crack reaching the back wall shadows the back-wall echo. Move the scan position across a crack to see it.",
-  "tofd.belowBackwall": "past the back wall"
+  "tofd.belowBackwall": "past the back wall",
+  "nav.main": "Workspaces",
+  "field.range": "{min} to {max} {unit}",
+  "ut.warn.zeroShear": "At 0° the wedge sends no shear wave into the part. Choose the longitudinal wave or a larger angle."
 }

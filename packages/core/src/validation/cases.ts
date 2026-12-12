@@ -90,7 +90,7 @@ export const CASES: ValidationCase[] = [
     run: () => {
       const setup: TofdSetup = { pcs: 70 * mm, xc: 0.1, thickness: 40 * mm, cL: CL, cS: CS, angle: 60 * deg, frequency: F5 };
       const G = tofdGeometry(setup), flaws: Flaw[] = [{ kind: 'crack', x: 0.1, z: 15 * mm, size: 6 * mm, y0: 0, y1: 0.1 }];
-      const tr = tofdAScan({ setup, geometry: G, y: 0.05, flaws, grain: [], grainLevel: 0, blockLength: 0.2, attenuationDbPerM: 0 });
+      const tr = tofdAScan({ setup, geometry: G, y: 0.05, flaws, grain: [], grainLevel: 0, scanLength: 0.1, attenuationDbPerM: 0 });
       const te = tipTime(15 * mm, G.S, CL), p = peakIndex(tr, te - 0.15 * us, te + 0.15 * us);
       const d = depthFromTime(p.time, G.S, CL), step = depthFromTime(p.time + tr.dt, G.S, CL) - d;
       return res(Math.abs(d - 15 * mm) <= step, `${f(toMm(d))} mm`, `15.000 mm (one sample = ${f(toMm(step))} mm)`);
@@ -105,7 +105,7 @@ export const CASES: ValidationCase[] = [
     run: () => {
       const setup: TofdSetup = { pcs: 70 * mm, xc: 0.1, thickness: 40 * mm, cL: CL, cS: CS, angle: 60 * deg, frequency: F5 };
       const G = tofdGeometry(setup), flaws: Flaw[] = [{ kind: 'crack', x: 0.1, z: 15 * mm, size: 10 * mm, y0: 0, y1: 0.1 }];
-      const tr = tofdAScan({ setup, geometry: G, y: 0.05, flaws, grain: [], grainLevel: 0, blockLength: 0.2, attenuationDbPerM: 0 });
+      const tr = tofdAScan({ setup, geometry: G, y: 0.05, flaws, grain: [], grainLevel: 0, scanLength: 0.1, attenuationDbPerM: 0 });
       const at = (t: number): number => Math.sign(tr.data[Math.round((t - tr.t0) / tr.dt)] as number);
       const lw = at(G.tLateral), up = at(tipTime(15 * mm, G.S, CL)), lo = at(tipTime(25 * mm, G.S, CL));
       return res(up === -lw && lo === lw, `lateral ${lw}, upper ${up}, lower ${lo}`, 'lateral +, upper −, lower +');

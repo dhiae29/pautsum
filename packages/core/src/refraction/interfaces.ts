@@ -66,5 +66,3 @@ export function freeSurfaceSV(thetaS: number, cL: number, cS: number): C {
   return div(sub(a, b), add(a, b));
 }
 
-/** |R| of a longitudinal wave at normal incidence on a free surface: 1 (phase inverted). */
-export const freeSurfaceNormal = (): C => c(-1);

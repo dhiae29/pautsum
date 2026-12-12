@@ -14,7 +14,7 @@ const f = (v: number, d = 3): string => v.toFixed(d);
 const gate: TofdSetup = { pcs: optimalPcs(25 * mm, 60 * deg), xc: 0.1, thickness: 25 * mm, cL: CL, cS: CS, angle: 60 * deg, frequency: F5, bandwidth: 0.6 };
 const scan = (setup: TofdSetup, flaws: Flaw[], y: number): ReturnType<typeof tofdAScan> => {
   const geometry = tofdGeometry(setup);
-  return tofdAScan({ setup, geometry, y, flaws, grain: [], grainLevel: 0, blockLength: 0.2, attenuationDbPerM: 0 });
+  return tofdAScan({ setup, geometry, y, flaws, grain: [], grainLevel: 0, scanLength: 0.1, attenuationDbPerM: 0 });
 };
 const ampAt = (tr: ReturnType<typeof tofdAScan>, t: number): number => Math.abs(peakIndex(tr, t - 0.1 * us, t + 0.1 * us).value);
 
@@ -47,7 +47,7 @@ export const PHASE2_CASES: ValidationCase[] = [
     id: 'tofd-dscan-arc', model: 'tofd', title: 'D-scan: a point diffractor is earliest at its own scan position (apex of the arc)', reference: 'Hyperbola minimum at dy = 0', tolerance: 'one scan step',
     run: () => {
       const s: TofdSetup = { ...gate, pcs: 70 * mm, thickness: 40 * mm }, geometry = tofdGeometry(s);
-      const p: Omit<TofdScanParams, 'y'> = { setup: s, geometry, flaws: [{ kind: 'pore', x: 0.1, z: 15 * mm, size: 1 * mm, y0: 0.042, y1: 0.042 }], grain: [], grainLevel: 0, blockLength: 0.2, attenuationDbPerM: 0 };
+      const p: Omit<TofdScanParams, 'y'> = { setup: s, geometry, flaws: [{ kind: 'pore', x: 0.1, z: 15 * mm, size: 1 * mm, y0: 0.042, y1: 0.042 }], grain: [], grainLevel: 0, scanLength: 0.1, attenuationDbPerM: 0 };
       const ys = Array.from({ length: 41 }, (_, i) => 0.022 + i * 1e-3), d = tofdDScan(p, ys);
       let best = -1, bt = Infinity;
       const te = hyperbolaTime(15 * mm, 35 * mm, 0, CL), dyMax = 12 * mm;

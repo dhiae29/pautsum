@@ -110,7 +110,8 @@ export interface TofdScanParams {
   flaws: Flaw[];
   grain: GrainSeed[];
   grainLevel: number;
-  blockLength: number;
+  /** Scan length along the weld (m); grain is spread over it. */
+  scanLength: number;
   attenuationDbPerM: number;
 }
 
@@ -183,9 +184,9 @@ export function tofdAScan(p: TofdScanParams): Trace {
     }
   }
   if (p.grainLevel > 0) for (const q of p.grain) {
-    const dy = p.y - q.w * 0.1;
+    const dy = p.y - q.w * p.scanLength;
     if (Math.abs(dy) > 4e-3) continue;
-    one(q.u * p.blockLength, 0.4e-3 + q.v * (s.thickness - 0.8e-3), 0, q.a * p.grainLevel * Math.exp(-((dy / 1.6e-3) ** 2)));
+    one(G.xe + q.u * s.pcs, 0.4e-3 + q.v * (s.thickness - 0.8e-3), 0, q.a * p.grainLevel * Math.exp(-((dy / 1.6e-3) ** 2)));
   }
   return { data: v, dt, t0: G.windowStart };
 }

@@ -28,7 +28,7 @@ function App() {
     <>
       <header class="top">
         <div><h1>{t('app.name')}</h1><p>{t('app.tagline')}</p></div>
-        <nav class="tabs" aria-label="Workspaces">
+        <nav class="tabs" aria-label={t('nav.main')}>
           {ws('ut', 'ws.ut.sub')}{ws('tofd', 'ws.tofd.sub')}{ws('paut', 'ws.paut.sub')}{ws('tfm', 'ws.tfm.sub')}
         </nav>
         <nav class="aux">{ws('validation')}{ws('settings')}</nav>

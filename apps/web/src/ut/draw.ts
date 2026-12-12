@@ -20,6 +20,12 @@ export function prepare(cv: HTMLCanvasElement): { ctx: CanvasRenderingContext2D;
   return { ctx, w, h };
 }
 
+/** Empty plot: shown when there is no result, so an old image never passes for the current set-up. */
+export function blank(cv: HTMLCanvasElement, P: Palette): void {
+  const p = prepare(cv); if (!p) return;
+  p.ctx.fillStyle = P.bg; p.ctx.fillRect(0, 0, p.w, p.h);
+}
+
 export interface SectionView {
   thickness: number; blockLength: number; indexX: number; beta: number; range: number;
   spread6: number | null; nearField: number; reflectors: Reflector[];

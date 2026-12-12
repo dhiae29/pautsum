@@ -2,7 +2,8 @@ import { defineConfig } from 'vite';
 import preact from '@preact/preset-vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
-// Static site, relative base so the build also works from a USB stick or a sub-path (ROADMAP.md 9).
+// Static site, relative base so the build also works from a sub-path. Opening index.html straight from disk does not work:
+// browsers block module scripts on file:// (a single-file build for USB sticks is open, ROADMAP.md 9).
 export default defineConfig({
   base: './',
   plugins: [

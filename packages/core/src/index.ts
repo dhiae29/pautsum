@@ -20,6 +20,4 @@ export * from './library/index.ts';
 export * from './library/blocks.ts';
 export * from './validation/cases.ts';
 
-/** Shown on the first screen and in every export (ROADMAP.md 1). */
-export const PLANNING_AID_ONLY = true;
 export const CORE_VERSION = '0.1.0';

@@ -134,13 +134,13 @@ export const PHASE1_CASES: ValidationCase[] = [
     },
   },
   {
-    id: 'gate-reading', model: 'ascan', title: 'Gate A on a hole at 30 mm reads 30 mm sound path', reference: 's = c t / 2', tolerance: 'one sample',
+    id: 'gate-reading', model: 'ascan', title: 'Gate A on a Ø2 mm hole centred at 30 mm reads 29 mm: the echo comes from the near edge', reference: 's = c t / 2; s = z − d/2 (specular reflection at the hole surface); hand value', tolerance: 'one sample',
     run: () => {
       const r = conventionalAScan(straight([{ kind: 'sdh', x: 0, z: 30 * mm, d: 2 * mm }], 60 * mm, 60 * mm));
       const disp = Float32Array.from(r.trace.data, (v) => Math.abs(v) * 10);
       const g = readGate(disp, r.trace.dt, CL, { start: 25 * mm, width: 10 * mm, threshold: 0.05 }, 0, 60 * mm, 'peak');
       const step = (CL * r.trace.dt) / 2;
-      return res(g !== null && Math.abs((g.s - 30 * mm)) <= step, g ? `${f(toMm(g.s))} mm` : 'no signal', `30.000 mm (sample ${f(toMm(step), 3)} mm)`);
+      return res(g !== null && Math.abs((g.s - 29 * mm)) <= step, g ? `${f(toMm(g.s))} mm` : 'no signal', `29.000 mm (sample ${f(toMm(step), 3)} mm)`);
     },
   },
   {

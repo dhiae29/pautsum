@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.5.0 (unreleased): fixes from the full audit (2026-12-12)
+
+- Fix: number fields no longer change the number while you type (25 became 55 when the minimum was 5). Values inside the
+  limits apply at once; leaving the field applies the nearest allowed value. The limits are translated and not rounded.
+- Fix: the echo of a side-drilled hole is timed to its near edge, not its centre (Ø3 mm hole: 73.5 mm, was 75.0 mm).
+- Fix: a setup file with a value the app cannot use is refused with a message. It could freeze the UT page.
+- Fix: UT and TOFD settings survive a change of tab.
+- Fix: the A-scan and D-scan are cleared when the set-up is impossible, instead of keeping the previous image.
+- Fix: clicking the same example twice gives the same gain, and later edits no longer change the gain.
+- Fix: holes and flaws stay inside a plate made thinner, and return to their depth when it is made thicker again.
+- Fix: the TOFD dead-zone warning uses the depth read from time, so it also covers off-centre flaws.
+- Fix: TOFD needs no block length: any PCS up to 1000 mm works, so walls up to 200 mm can be set up.
+- Fix: TOFD grain noise covers the whole scan with the same density at every PCS and scan length.
+- Fix: an angle probe at 0° shows the back wall with longitudinal waves, and warns that shear waves do not exist at 0°.
+- Faster: the D-scan image is rebuilt only when the data or the gain changes; the DAC is sorted once, not per sample;
+  workers compute only the newest request while a slider moves.
+- README: the built site needs a web server. Opening the file directly shows a blank page.
+- Removed unused code: `Limits`, `WEDGE_DENSITY_FALLBACK`, `freeSurfaceNormal`, `PLANNING_AID_ONLY`. UT and TOFD now
+  share one worker hook (`useWorker.ts`).
+
 ## 0.4.0 (unreleased): Phase 2, TOFD
 
 - Core: TOFD timing with wedge delay t0 throughout; pulse duration from the Gaussian pulse model (−20 dB

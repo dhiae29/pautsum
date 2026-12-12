@@ -3,16 +3,15 @@ import { depthFromTime, hyperbolaTime, type Flaw, type TofdGeometry, type DeadZo
 import { prepare, type Palette } from '../ut/draw.ts';
 
 export interface TofdSectionView {
-  thickness: number; blockLength: number; G: TofdGeometry; dz: DeadZones; angle: number; wedgeAngle: number | null;
+  thickness: number; G: TofdGeometry; dz: DeadZones; angle: number; wedgeAngle: number | null;
   crystalHeight: number; flaws: Flaw[]; y: number; crossDepth: number;
   fmt: (m: number) => string;
   labels: { lateral: string; backwall: string; deadZone: string };
 }
 
 export function drawTofdSection(cv: HTMLCanvasElement, v: TofdSectionView, P: Palette): void {
-  // View window: the probe pair with margins (at least four wall thicknesses wide), inside the block.
-  const xm = (v.G.xe + v.G.xr) / 2, W = Math.min(v.blockLength, Math.max(1.7 * (v.G.xr - v.G.xe), 4 * v.thickness));
-  const vx0 = Math.max(0, Math.min(v.blockLength - W, xm - W / 2)), vx1 = vx0 + W;
+  // View window: the probe pair with margins, at least four wall thicknesses wide. The plate goes on past both sides.
+  const W = Math.max(1.7 * (v.G.xr - v.G.xe), 4 * v.thickness), vx0 = (v.G.xe + v.G.xr - W) / 2, vx1 = vx0 + W;
   const cw = cv.getBoundingClientRect().width;
   cv.style.height = `${Math.round(Math.min(320, Math.max(150, ((cw - 28) * v.thickness) / W + 70)))}px`;
   const p = prepare(cv); if (!p) return;
@@ -23,8 +22,6 @@ export function drawTofdSection(cv: HTMLCanvasElement, v: TofdSectionView, P: Pa
   ctx.fillStyle = P.bg; ctx.strokeStyle = P.ink; ctx.lineWidth = 1.5;
   ctx.fillRect(X(vx0), Z(0), W * sc, T * sc);
   ctx.beginPath(); ctx.moveTo(X(vx0), Z(0)); ctx.lineTo(X(vx1), Z(0)); ctx.moveTo(X(vx0), Z(T)); ctx.lineTo(X(vx1), Z(T)); ctx.stroke();
-  if (vx0 <= 0) { ctx.beginPath(); ctx.moveTo(X(0), Z(0)); ctx.lineTo(X(0), Z(T)); ctx.stroke(); }
-  if (vx1 >= v.blockLength) { ctx.beginPath(); ctx.moveTo(X(v.blockLength), Z(0)); ctx.lineTo(X(v.blockLength), Z(T)); ctx.stroke(); }
   // dead zones between the probes
   ctx.fillStyle = P.warn; ctx.globalAlpha = 0.16;
   ctx.fillRect(X(G.xe), Z(0), (G.xr - G.xe) * sc, v.dz.lateral * sc);
@@ -116,8 +113,27 @@ export function niceTimeStep(span: number): number {
   return (m < 1.5 ? 1 : m < 3.5 ? 2 : m < 7.5 ? 5 : 10) * p;
 }
 
+/** Grey D-scan pixels: one column per scan position, at most 1024 time bins, each showing its largest signed sample. */
+export function dscanImage(rows: Float32Array, samples: number, gainLin: number): HTMLCanvasElement {
+  const nY = Math.round(rows.length / samples), nT = Math.min(1024, samples), cv = document.createElement('canvas');
+  cv.width = nY; cv.height = nT;
+  const ctx = cv.getContext('2d'); if (!ctx) return cv;
+  const img = ctx.createImageData(nY, nT);
+  for (let j = 0; j < nY; j++) for (let b = 0; b < nT; b++) {
+    let v = 0;
+    for (let i = Math.floor((b * samples) / nT), e = Math.floor(((b + 1) * samples) / nT); i < e; i++) { const a = rows[j * samples + i] as number; if (Math.abs(a) > Math.abs(v)) v = a; }
+    const k = (b * nY + j) * 4;
+    img.data[k] = img.data[k + 1] = img.data[k + 2] = Math.max(0, Math.min(255, Math.round(128 + 127 * v * gainLin))); img.data[k + 3] = 255;
+  }
+  ctx.putImageData(img, 0, 0);
+  return cv;
+}
+
 export interface DscanView {
-  rows: Float32Array; samples: number; dt: number; t0: number; ys: number[]; gainLin: number;
+  /** From dscanImage. */
+  image: HTMLCanvasElement;
+  /** Time window (s) and scan length (m). */
+  span: number; t0: number; yMax: number;
   y: number; cursor: { y: number; t: number } | null;
   /** For the hyperbola cursor and depth labels. */
   S: number; c: number; wedgeT0: number; thickness: number;
@@ -130,18 +146,9 @@ export interface DscanLayout { L: number; T: number; pw: number; ph: number; spa
 export function drawDscan(cv: HTMLCanvasElement, v: DscanView, P: Palette): DscanLayout | null {
   const p = prepare(cv); if (!p) return null;
   const { ctx, w, h } = p, L = 44, R = 46, T = 8, B = 24, pw = w - L - R, ph = h - T - B;
-  const nY = v.ys.length, n = v.samples, span = n * v.dt, yMax = v.ys[nY - 1] ?? 0;
+  const { span, yMax } = v;
   ctx.fillStyle = P.bg; ctx.fillRect(0, 0, w, h);
-  const off = document.createElement('canvas'); off.width = nY; off.height = n;
-  const octx = off.getContext('2d');
-  if (!octx) return null;
-  const img = octx.createImageData(nY, n);
-  for (let j = 0; j < nY; j++) for (let i = 0; i < n; i++) {
-    const g = Math.max(0, Math.min(255, Math.round(128 + 127 * (v.rows[j * n + i] as number) * v.gainLin))), k = (i * nY + j) * 4;
-    img.data[k] = g; img.data[k + 1] = g; img.data[k + 2] = g; img.data[k + 3] = 255;
-  }
-  octx.putImageData(img, 0, 0);
-  ctx.imageSmoothingEnabled = true; ctx.drawImage(off, L, T, pw, ph);
+  ctx.imageSmoothingEnabled = true; ctx.drawImage(v.image, L, T, pw, ph);
   const X = (y: number): number => L + (y / (yMax || 1)) * pw, Yt = (t: number): number => T + ((t - v.t0) / span) * ph;
   ctx.strokeStyle = P.line; ctx.strokeRect(L, T, pw, ph);
   ctx.fillStyle = P.mut; ctx.font = '11px system-ui,sans-serif';

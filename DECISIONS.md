@@ -108,3 +108,10 @@
 - **Shadowing.** The back-wall echo is averaged over 41 reflection points across the first Fresnel radius √(λL/2). A point is blocked if a crack crosses either leg, weighted by the crack's overlap with the beam along the scan. A surface-breaking crack between the probes reduces the lateral wave by (1 − z/λ). This is geometric, not a diffraction solution.
 - **Cursor depth** assumes the flaw sits on the pair centre, which is the usual TOFD assumption. The flaw table shows the error for an off-centre flaw (for example 13.00 mm reads 13.69 mm at 10 mm offset), so users learn why lateral position matters.
 - **Cross-section view** zooms to the probe pair (at least four wall thicknesses wide), not the whole block, so the beams and dead zones can be seen.
+
+## 2026-12-12: Audit fixes
+
+- **Side-drilled holes read at the near edge.** The echo path is the path to the centre minus d/2, because a cylinder reflects specularly at the point facing the probe. The amplitude law uses the same path. The `gate-reading` case now expects 29 mm for a Ø2 mm hole centred at 30 mm (hand value). No tolerance was changed.
+- **Setup files are refused when any known value is unusable.** This replaces the earlier rule that wrong types fall back to the defaults (2026-12-11 Phase 1b): a silent default gives a set-up that differs from the file. Unknown keys are still dropped and missing ones still take the defaults. The limits allow 0.2 % slack, because fields typed in inches are rounded to 0.001 in.
+- **TOFD positions are measured from the pair centre** and the plate has no ends. The block length did nothing except place the grain and trigger a warning the user could not act on.
+- **Flaw depths are limited when they are used, not when they are stored.** Typing 150 passes through 15, and limiting the stored depths there would lose them.

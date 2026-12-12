@@ -1,7 +1,7 @@
 // UT workspace state and the derived setup. Everything here is SI; display conversion happens in the views.
 import {
   getMaterial, velocity, wedgeAngleFor, wedgeOnPart, fluidSolidEnergy, attenuationDbPerM, grainLevel, generateGrain,
-  beamHalfAngle, beamHalfAngleRect, BLOCKS, LIBRARY, type LibraryRecord, type Profile, type BlockRecord, type ConventionalSetup, type Reflector, type WedgeResult, type DacPoint, type Material, mm, MHz, deg,
+  beamHalfAngle, beamHalfAngleRect, sortDac, BLOCKS, LIBRARY, PART_MATERIALS, type LibraryRecord, type Profile, type BlockRecord, type ConventionalSetup, type Reflector, type WedgeResult, type DacPoint, type Material, mm, MHz, deg,
 } from '@ultrasim/core';
 
 export interface UtState {
@@ -86,6 +86,8 @@ export interface Derived {
   profile: Profile | null;
   thickness: number;
   blockLength: number;
+  /** The user's holes, moved where needed to stay inside the plate. */
+  reflectors: Reflector[];
   /** Problems the user must see, as i18n keys. */
   warnings: string[];
   setup: ConventionalSetup | null;
@@ -93,7 +95,11 @@ export interface Derived {
 
 const PLATE = BLOCKS.find((b) => b.id === 'plate-generic') as BlockRecord;
 
-const WEDGE_DENSITY_FALLBACK = null;
+/** A hole moved just enough to lie inside a plate of thickness T. */
+const inPlate = (r: Reflector, T: number): Reflector => {
+  const m = r.kind === 'sdh' ? Math.min(r.d, T) / 2 : 0, z = Math.min(T - m, Math.max(m, r.z));
+  return z === r.z ? r : { ...r, z };
+};
 
 export function derive(s: UtState): Derived {
   const material = getMaterial(s.materialId);
@@ -114,10 +120,11 @@ export function derive(s: UtState): Derived {
       wedge = wedgeOnPart({ angle: wedgeAngle, c: cW, height: s.crystalHeight }, cL, cS);
       beta = s.nominalAngle;
       if (mode === 'S' && wedge.regime === 'mixed') warnings.push('ut.warn.mixed');
-      const rw = wedgeMaterial.density_kg_m3 ?? WEDGE_DENSITY_FALLBACK, rp = material.density_kg_m3;
+      const rw = wedgeMaterial.density_kg_m3, rp = material.density_kg_m3;
       if (rw !== null && rp !== null && cS !== null) {
         const e = fluidSolidEnergy(wedgeAngle, rw, cW, rp, cL, cS);
         transmission = mode === 'S' ? e.TS : e.TL;
+        if (transmission < 1e-9) warnings.push('ut.warn.zeroShear');
       } else { transmissionKnown = false; warnings.push('ut.warn.noDensity'); }
     }
   }
@@ -131,18 +138,19 @@ export function derive(s: UtState): Derived {
   const profile = block.id === PLATE.id || !block.profile ? null : block.profile();
   if (block.status === 'partial') warnings.push('ut.warn.blockPartial');
   const thickness = profile ? profile.height : s.thickness, blockLength = profile ? profile.width : s.blockLength;
+  const reflectors = profile ? [] : s.reflectors.map((r) => inPlate(r, thickness));
   const ok = !(angle && wedge === null) && !(mode === 'S' && cS === null);
   const setup: ConventionalSetup | null = ok ? {
     frequency: s.frequency, bandwidth: s.bandwidth, crystalD: s.crystalD, cPart, cL, cS, mode, beta,
     wedge: wedge && wedgeAngle !== null && wedgeMaterial ? { path: wedge.wedgePath, c: wedgeMaterial.longitudinal_m_s, angle: wedgeAngle } : null,
     transmission, indexX: s.indexX, thickness,
     attenuationDbPerM: s.attenuation ? attenuationDbPerM(material, s.frequency) : 0,
-    reflectors: profile ? [] : s.reflectors, range: s.range, backwall: !angle, legs: s.legs,
+    reflectors, range: s.range, backwall: true, legs: s.legs,
     ...(rect ? { crystal: { shape: 'rect' as const, a: s.crystalD, b: s.crystalB } } : {}),
     ...(profile ? { profile } : {}),
     ...(s.grain && !profile ? { grain: { seeds: generateGrain(s.seed, 400), level: Math.max(grainLevel(material, s.frequency), 0.02), blockLength } } : {}),
   } : null;
-  return { material, cL, cS, cPart, wedgeMaterial, wedgeAngle, wedge, beta, transmission, transmissionKnown, spread6, spread20, block, profile, thickness, blockLength, warnings, setup };
+  return { material, cL, cS, cPart, wedgeMaterial, wedgeAngle, wedge, beta, transmission, transmissionKnown, spread6, spread20, block, profile, thickness, blockLength, reflectors, warnings, setup };
 }
 
 // ---------- library records → workspace state ----------
@@ -173,18 +181,51 @@ export function setupToJson(s: UtState): string {
   return JSON.stringify({ format: SETUP_FORMAT, version: SETUP_VERSION, units: 'SI', state: s }, null, 2);
 }
 
-/** Parse a setup file; unknown keys are dropped, wrong types fall back to the defaults. Throws on a foreign file. */
+/** Allowed numbers (SI) in a setup file; the fields of the page use the same limits. */
+export const LIMITS = {
+  cL: [1000, 12000], cS: [500, 8000], frequency: [0.5 * MHz, 20 * MHz], crystal: [3 * mm, 40 * mm], bandwidth: [0.2, 1.2], angle: [0, 85 * deg],
+  crystalHeight: [2 * mm, 40 * mm], thickness: [2 * mm, 400 * mm], legs: [1, 4], seed: [1, 99999], gain: [0, 110], range: [10 * mm, 1000 * mm],
+  gateWidth: [0.5 * mm, 1000 * mm], threshold: [0.01, 1], holeD: [0.5 * mm, 10 * mm],
+} as const satisfies Record<string, readonly [number, number]>;
+
+type Check = (v: unknown) => boolean;
+// 0.2 % slack: a limit typed in inches is rounded to 0.001 in.
+const between = ([lo, hi]: readonly [number, number]): Check => (v) => typeof v === 'number' && v >= lo * 0.998 && v <= hi * 1.002;
+const oneOf = (...a: unknown[]): Check => (v) => a.includes(v);
+const bool: Check = (v) => typeof v === 'boolean';
+const orNull = (c: Check): Check => (v) => v === null || c(v);
+const shape = (c: Record<string, Check>): Check => (v) => typeof v === 'object' && v !== null && Object.entries(c).every(([k, f]) => f((v as Record<string, unknown>)[k]));
+const listOf = (c: Check): Check => (v) => Array.isArray(v) && v.length <= 100 && v.every(c);
+const along = between([0, 2]); // positions and sound paths (m)
+const gate = shape({ start: along, width: between(LIMITS.gateWidth), threshold: between(LIMITS.threshold) });
+
+const CHECKS: Record<keyof UtState, Check> = {
+  materialId: oneOf(...PART_MATERIALS.map((m) => m.id)), cLOverride: orNull(between(LIMITS.cL)), cSOverride: orNull(between(LIMITS.cS)), attenuation: bool,
+  probeKind: oneOf('straight', 'angle'), frequency: between(LIMITS.frequency), crystalD: between(LIMITS.crystal), crystalShape: oneOf('circular', 'rect'),
+  crystalB: between(LIMITS.crystal), libraryId: orNull(oneOf(...LIBRARY.map((r) => r.id))), blockId: oneOf(...BLOCKS.map((b) => b.id)), bandwidth: between(LIMITS.bandwidth),
+  wedgeMaterialId: oneOf('acrylic', 'rexolite'), nominalAngle: between(LIMITS.angle), waveMode: oneOf('S', 'L'), crystalHeight: between(LIMITS.crystalHeight),
+  thickness: between(LIMITS.thickness), blockLength: between([0.01, 2]), indexX: along,
+  reflectors: listOf(shape({ kind: oneOf('sdh', 'fbh'), x: along, z: along, d: between(LIMITS.holeD) })),
+  legs: between(LIMITS.legs), grain: bool, seed: between(LIMITS.seed), gain: between(LIMITS.gain), range: between(LIMITS.range), rf: bool,
+  gateA: gate, gateB: gate, gateMode: oneOf('peak', 'flank'), dac: listOf(shape({ s: along, amp: between([1e-12, 1e6]) })), tcg: bool,
+};
+
+/**
+ * Parse a setup file. Unknown keys are dropped and missing ones take the defaults. Throws on a foreign file or on any
+ * value the app cannot use, so the user never gets a set-up that silently differs from the file.
+ */
 export function setupFromJson(text: string): UtState {
   const o = JSON.parse(text) as { format?: unknown; version?: unknown; state?: Record<string, unknown> };
   if (o.format !== SETUP_FORMAT || typeof o.version !== 'number' || o.version > SETUP_VERSION || typeof o.state !== 'object' || o.state === null) throw new Error('not a setup');
   const out: Record<string, unknown> = { ...DEFAULT_STATE };
-  for (const [k, def] of Object.entries(DEFAULT_STATE)) {
+  for (const [k, ok] of Object.entries(CHECKS)) {
     const v = o.state[k];
     if (v === undefined) continue;
-    const same = def === null ? v === null || typeof v === 'number' || typeof v === 'string' : Array.isArray(def) ? Array.isArray(v) : typeof v === typeof def;
-    if (same && (typeof v !== 'number' || Number.isFinite(v))) out[k] = v;
+    if (!ok(v)) throw new Error(`bad value: ${k}`);
+    out[k] = v;
   }
-  return out as unknown as UtState;
+  const s = out as unknown as UtState;
+  return { ...s, dac: sortDac(s.dac) };
 }
 
 /** Fold a point at sound path s along direction φ from the index point into the plate. */

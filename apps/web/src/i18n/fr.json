@@ -128,7 +128,7 @@
   "ut.th.snell": "La loi de Snell donne l'angle réfracté de chaque mode. Au-delà du premier angle critique, plus d'onde longitudinale dans la pièce ; au-delà du second, plus d'onde transversale.",
   "ut.th.nearField": "Champ proche d'un cristal circulaire. Sur sabot, le trajet dans le sabot raccourcit le champ proche dans la pièce, et le cristal paraît plus étroit (D cos β / cos α) dans le plan du faisceau.",
   "ut.th.beam": "Directivité en champ lointain d'un piston circulaire, appliquée deux fois (émission et réception). La constante à −6 dB vaut 0,514, proche de la valeur usuelle 0,51.",
-  "ut.th.laws": "Lois en champ lointain : le fond perd 6 dB, un trou génératrice 9 dB et un trou à fond plat 12 dB quand le parcours double.",
+  "ut.th.laws": "Lois en champ lointain : le fond perd 6 dB, un trou génératrice 9 dB et un trou à fond plat 12 dB quand le parcours double. Un trou se lit à son bord le plus proche, là où l'onde se réfléchit, pas à son centre.",
   "ut.th.transmission": "Perte à l'interface : énergie transmise du sabot dans la pièce (le couplant ne transmet pas les ondes transversales), et perte de réflexion transversale à chaque bond.",
   "ut.th.limits": "2D, tôle plane, formules de faisceau en régime continu. Amplitudes dans le champ proche maintenues constantes, non modélisées. Ondes longitudinales d'angle limitées au premier bond. Atténuation du sabot, épaisseur de couplant, rugosité, courbure et réflecteurs plans pas encore modélisés. Bruit de structure illustratif. Les blocs (V1, cale à gradins) sont traités par tracé de rayons : les temps d'écho sont exacts, mais la focalisation par les faces courbes et la conversion de mode aux parois ne sont pas modélisées. Les cristaux rectangulaires utilisent le facteur de forme k publié pour le champ proche.",
   "ut.th.validation": "Chaque formule a sa vérification sur la page Validation.",
@@ -160,7 +160,7 @@
   "ut.file": "Fichier de réglage",
   "ut.save": "Enregistrer le réglage",
   "ut.load": "Charger un réglage",
-  "ut.loadError": "Ce fichier n'est pas un réglage UT UltraSim.",
+  "ut.loadError": "Ce fichier n'est pas un réglage UT UltraSim valide. Rien n'a été modifié.",
   "ut.preset.v1-r100": "Bloc V1 : écho R100",
   "tofd.pair": "Paire de traducteurs",
   "tofd.pcsOptimal": "Faisceaux croisés aux 2/3 de l'épaisseur",
@@ -212,10 +212,12 @@
   "tofd.warn.noWedge": "Aucun angle de sabot ne donne cet angle longitudinal avec ce matériau.",
   "tofd.warn.noShear": "Vitesse transversale absente : le fond converti utilise la moitié de la vitesse longitudinale.",
   "tofd.warn.crossBelow": "Les faisceaux se croisent sous le fond : réduisez l'écartement.",
-  "tofd.warn.offBlock": "Les traducteurs sont près des bords du bloc ou au-delà : allongez le bloc ou réduisez l'écartement.",
   "tofd.atPosition": "Signaux à cette position",
   "tofd.lwAmp": "Onde latérale (hauteur écran)",
   "tofd.bwAmp": "Fond (hauteur écran)",
   "tofd.shadowNote": "Une fissure débouchante interrompt l'onde latérale ; une fissure atteignant le fond masque l'écho de fond. Déplacez la position sur une fissure pour le voir.",
-  "tofd.belowBackwall": "au-delà du fond"
+  "tofd.belowBackwall": "au-delà du fond",
+  "nav.main": "Espaces de travail",
+  "field.range": "{min} à {max} {unit}",
+  "ut.warn.zeroShear": "À 0°, le sabot n'envoie aucune onde transversale dans la pièce. Choisir les ondes longitudinales ou un angle plus grand."
 }

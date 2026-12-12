@@ -29,9 +29,10 @@ test('UT angle beam: 60° shear from acrylic, hole read on the second leg', asyn
   await expect(page.getByTestId('ut-wedge-angle')).toHaveText('47.5°');
   await expect(page.getByTestId('ut-crit1')).toHaveText('27.8°');
   await expect(page.getByTestId('ut-crit2')).toHaveText('58.4°');
-  await expect(page.getByTestId('ut-a-s')).toHaveText('75.00 mm');
-  await expect(page.getByTestId('ut-a-depth')).toHaveText('12.50 mm');
-  await expect(page.getByTestId('ut-a-surface')).toHaveText('64.95 mm');
+  // 75 mm to the hole centre minus its 1.5 mm radius; depth 2·25 − 73.5·cos 60°; surface 73.5·sin 60°.
+  await expect(page.getByTestId('ut-a-s')).toHaveText('73.50 mm');
+  await expect(page.getByTestId('ut-a-depth')).toHaveText('13.25 mm');
+  await expect(page.getByTestId('ut-a-surface')).toHaveText(/^63\.6[56] mm$/);
 });
 
 test('UT DAC and TCG: two holes recorded, TCG brings the deeper one to the DAC level', async ({ page }) => {
@@ -40,7 +41,7 @@ test('UT DAC and TCG: two holes recorded, TCG brings the deeper one to the DAC l
   await expect(page.getByTestId('ut-a-amp')).toHaveText(/^(7[5-9]|8[0-5]) %$/);
   await page.getByTestId('ut-dac-record').click();
   await page.getByTestId('gateA-start').fill('30');
-  await expect(page.getByTestId('ut-a-s')).toHaveText(/^35\.0\d mm$/);
+  await expect(page.getByTestId('ut-a-s')).toHaveText(/^34\.0\d mm$/);
   await page.getByTestId('ut-dac-record').click();
   await expect(page.getByTestId('ut-a-dac')).toHaveText(/^[+-]0\.0 dB$/);
   const before = await page.getByTestId('ut-a-amp').textContent();
@@ -77,10 +78,88 @@ test('UT setup file: save, change, load back', async ({ page }) => {
   const buffer = await readFile(await dl.path());
   expect(JSON.parse(buffer.toString('utf8')).format).toBe('ultrasim-ut-setup');
   await page.getByTestId('preset-angle-60').click();
-  await expect(page.getByTestId('ut-a-s')).toHaveText('75.00 mm');
+  await expect(page.getByTestId('ut-a-s')).toHaveText('73.50 mm');
   await page.getByTestId('ut-load').setInputFiles({ name: 'setup.json', mimeType: 'application/json', buffer });
   await expect(page.getByTestId('ut-a-s')).toHaveText(/^100\.0\d mm$/);
   await expect(page.getByTestId('ut-kind')).toHaveValue('straight');
+});
+
+test('typing digit by digit gives the typed number; leaving the field applies the limits', async ({ page }) => {
+  await page.goto('./#tofd');
+  const type = async (id: string, text: string): Promise<void> => { const f = page.getByTestId(id); await f.click(); await f.press('ControlOrMeta+a'); await f.pressSequentially(text); };
+  await type('tofd-angle', '45');
+  await expect(page.getByTestId('tofd-angle')).toHaveValue('45');
+  await type('tofd-thickness', '25');
+  await expect(page.getByTestId('tofd-thickness')).toHaveValue('25');
+  await expect(page.getByTestId('pcs-out')).toHaveText('33.33 mm'); // 2 · (2/3) · 25 · tan 45°
+  await type('tofd-thickness', '2'); // below the 5 mm limit
+  await expect(page.getByTestId('pcs-out')).toHaveText('33.33 mm');
+  await page.getByTestId('tofd-thickness').blur();
+  await expect(page.getByTestId('tofd-thickness')).toHaveValue('5');
+  await expect(page.getByTestId('pcs-out')).toHaveText('6.67 mm');
+});
+
+test('a setup file with bad values is refused with a message and changes nothing', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto('./#ut');
+  await page.getByTestId('ut-thickness').fill('40');
+  const buffer = Buffer.from(JSON.stringify({ format: 'ultrasim-ut-setup', version: 1, state: { materialId: 'steel' } }));
+  await page.getByTestId('ut-load').setInputFiles({ name: 'bad.json', mimeType: 'application/json', buffer });
+  await expect(page.getByTestId('ut-load-error')).toBeVisible();
+  await expect(page.getByTestId('ut-thickness')).toHaveValue('40');
+  await page.getByTestId('preset-angle-60').click();
+  await expect(page.getByTestId('ut-a-s')).toHaveText('73.50 mm');
+  expect(errors).toEqual([]);
+});
+
+test('settings survive a change of tab', async ({ page }) => {
+  await page.goto('./#ut');
+  await page.getByTestId('ut-thickness').fill('40');
+  await page.getByTestId('nav-tofd').click();
+  await page.getByTestId('tofd-thickness').fill('30');
+  await page.getByTestId('nav-ut').click();
+  await expect(page.getByTestId('ut-thickness')).toHaveValue('40');
+  await page.getByTestId('nav-tofd').click();
+  await expect(page.getByTestId('tofd-thickness')).toHaveValue('30');
+});
+
+test('an impossible wedge clears the A-scan instead of keeping the old one', async ({ page }) => {
+  await page.goto('./#ut');
+  await expect(page.getByTestId('ut-a-s')).toHaveText('73.50 mm');
+  const colours = (): Promise<number> => page.getByTestId('ut-ascan').evaluate((c: HTMLCanvasElement) => new Set(new Uint32Array(c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data.buffer)).size);
+  expect(await colours()).toBeGreaterThan(1);
+  await page.getByTestId('ut-material').selectOption('copper');
+  await page.getByTestId('ut-angle').fill('85');
+  await expect(page.getByTestId('ut-a-none')).toBeVisible();
+  await expect.poll(colours).toBe(1);
+});
+
+test('clicking the same example twice gives the same gain, and a later edit leaves the gain alone', async ({ page }) => {
+  await page.goto('./#ut');
+  const gain = page.getByTestId('ut-gain'), preset = page.getByTestId('preset-straight-bw');
+  await preset.click();
+  await expect(page.getByTestId('ut-a-amp')).toHaveText(/^(7[5-9]|8[0-5]) %$/);
+  const first = await gain.inputValue();
+  await preset.click();
+  await expect(gain).toHaveValue(first);
+  await page.getByTestId('ut-frequency').fill('4');
+  await expect(page.getByTestId('ut-near-field')).toHaveText('16.95 mm'); // D² f / 4c
+  await expect(gain).toHaveValue(first);
+});
+
+test('TOFD on a 100 mm wall: PCS 230.94 mm, no block to lengthen', async ({ page }) => {
+  await page.goto('./#tofd');
+  await page.getByTestId('tofd-thickness').fill('100');
+  await expect(page.getByTestId('pcs-out')).toHaveText('230.94 mm');
+  await expect(page.getByRole('alert')).toHaveCount(0);
+});
+
+test('French: field limits are translated and not rounded', async ({ page }) => {
+  await page.goto('./#settings');
+  await page.getByTestId('language').selectOption('fr');
+  await page.getByTestId('nav-ut').click();
+  await expect(page.locator('label', { has: page.getByTestId('ut-frequency') })).toContainText('0,5 à 20 MHz');
 });
 
 test('units toggle converts at the UI edge', async ({ page }) => {

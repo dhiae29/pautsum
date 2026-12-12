@@ -1,56 +1,42 @@
 // TOFD workspace: probe pair, part and flaws on the left; cross-section, A-scan and D-scan in the centre; readouts on the right.
-import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { signal } from '@preact/signals';
+import { useEffect, useMemo, useRef } from 'preact/hooks';
 import { MATERIALS, depthFromTime, optimalPcs, mm, MHz, deg, toDeg, toUs, type Flaw } from '@ultrasim/core';
 import type { TofdReply, TofdRequest } from '../workers/tofd.worker.ts';
+import { useWorker } from '../useWorker.ts';
 import { t, num, lang } from '../i18n/index.ts';
 import { toLen, lenUnit, fmtLen, units, theme } from '../state.ts';
-import { NumberField, LengthField, Readout, Panel, LegacyLink } from '../components.tsx';
-import { palette } from '../ut/draw.ts';
+import { NumberField, LengthField, MaterialField, Readout, Panel, LegacyLink, useResizeRedraw } from '../components.tsx';
+import { blank, palette } from '../ut/draw.ts';
 import { DEFAULT_TOFD, SCAN_STEP, deriveTofd, readFlaw, sampleDepthStep, type TofdState } from './model.ts';
-import { drawTofdSection, drawTofdAscan, drawDscan, type DscanLayout } from './draw.ts';
-
-/** Latest worker reply, and whether a newer request is still running. */
-function useTofdWorker(req: Omit<TofdRequest, 'id'> | null): { res: TofdReply | null; pending: boolean } {
-  const [res, setRes] = useState<TofdReply | null>(null);
-  const [sent, setSent] = useState(0);
-  const ref = useRef<{ w: Worker; id: number } | null>(null);
-  const key = req ? JSON.stringify(req) : '';
-  useEffect(() => {
-    const w = new Worker(new URL('../workers/tofd.worker.ts', import.meta.url), { type: 'module' });
-    ref.current = { w, id: 0 };
-    w.onmessage = (e: MessageEvent<TofdReply>) => { if (ref.current && e.data.id === ref.current.id) setRes(e.data); };
-    return () => { w.terminate(); ref.current = null; };
-  }, []);
-  useEffect(() => {
-    const r = ref.current;
-    if (!r) return;
-    if (!req) { setRes(null); return; }
-    r.id++;
-    setSent(r.id);
-    r.w.postMessage({ ...req, id: r.id } satisfies TofdRequest);
-  }, [key]);
-  return { res, pending: req !== null && (res === null || res.id !== sent) };
-}
+import { drawTofdSection, drawTofdAscan, drawDscan, dscanImage, type DscanLayout } from './draw.ts';
 
 const fmtUs = (s: number, d = 2): string => `${num(toUs(s), d)} µs`;
 
+/** Lives outside the page so that changing tab keeps the user's work. */
+const tofdState = signal<TofdState>(DEFAULT_TOFD);
+
 export function TofdWorkspace() {
-  const [s, setS] = useState<TofdState>(DEFAULT_TOFD);
-  const set = (p: Partial<TofdState>): void => setS((o) => ({ ...o, ...p }));
+  const s = tofdState.value;
+  const set = (p: Partial<TofdState>): void => { tofdState.value = { ...tofdState.value, ...p }; };
   const d = useMemo(() => deriveTofd(s), [s]);
-  const { res } = useTofdWorker(d.request);
+  const { res } = useWorker<TofdRequest, TofdReply>(() => new Worker(new URL('../workers/tofd.worker.ts', import.meta.url), { type: 'module' }), d.request);
   const sectionRef = useRef<HTMLCanvasElement>(null), ascanRef = useRef<HTMLCanvasElement>(null), dscanRef = useRef<HTMLCanvasElement>(null);
   const layout = useRef<DscanLayout | null>(null);
   const gainLin = 10 ** (s.gain / 20), G = d.geometry;
   const row = res ? Math.max(0, Math.min(d.ys.length - 1, Math.round(s.y / SCAN_STEP))) : 0;
 
+  // Rebuilt only when the data or the gain changes, not while the scan position or the cursor moves.
+  const image = useMemo(() => (res ? dscanImage(res.rows, res.samples, gainLin) : null), [res, gainLin]);
+
   useEffect(() => {
     const P = palette(document.documentElement);
     if (sectionRef.current) drawTofdSection(sectionRef.current, {
-      thickness: s.thickness, blockLength: s.blockLength, G, dz: d.dz, angle: s.angle, wedgeAngle: d.wedgeAngle, crystalHeight: s.crystalHeight,
-      flaws: s.flaws, y: s.y, crossDepth: d.crossDepth, fmt: fmtLen,
+      thickness: s.thickness, G, dz: d.dz, angle: s.angle, wedgeAngle: d.wedgeAngle, crystalHeight: s.crystalHeight,
+      flaws: d.flaws, y: s.y, crossDepth: d.crossDepth, fmt: fmtLen,
       labels: { lateral: t('tofd.lateral'), backwall: t('tofd.backwall'), deadZone: t('tofd.deadZones') },
     }, P);
+    if (!res) for (const c of [ascanRef.current, dscanRef.current]) if (c) blank(c, P);
     if (res && res.rows.length === res.samples * d.ys.length) {
       if (ascanRef.current) drawTofdAscan(ascanRef.current, {
         data: res.rows.subarray(row * res.samples, (row + 1) * res.samples), dt: res.dt, t0: res.t0, gainLin,
@@ -59,14 +45,14 @@ export function TofdWorkspace() {
         ],
         phaseMarks: s.phaseMarks, cursorT: s.cursor?.t ?? null, fmtT: (x) => num(toUs(x), 1),
       }, P);
-      if (dscanRef.current) layout.current = drawDscan(dscanRef.current, {
-        rows: res.rows, samples: res.samples, dt: res.dt, t0: res.t0, ys: d.ys, gainLin, y: s.y, cursor: s.cursor,
+      if (dscanRef.current && image) layout.current = drawDscan(dscanRef.current, {
+        image, span: res.samples * res.dt, t0: res.t0, yMax: s.scanLength, y: s.y, cursor: s.cursor,
         S: G.S, c: d.cL, wedgeT0: d.t0, thickness: s.thickness,
         fmtY: (m) => num(toLen(m), units.value === 'mm' ? 0 : 1), fmtT: (x) => num(toUs(x), 1), fmtD: (m) => num(toLen(m), units.value === 'mm' ? 0 : 2),
       }, P);
     }
   });
-  useEffect(() => { const f = (): void => setS((o) => ({ ...o })); addEventListener('resize', f); return () => removeEventListener('resize', f); }, []);
+  useResizeRedraw();
   void theme.value; void lang.value;
 
   const onDscan = (e: MouseEvent): void => {
@@ -87,7 +73,6 @@ export function TofdWorkspace() {
   };
   const pct = (v: number | null): string => (v === null ? '…' : `${num(v, 0)} %`);
   const cursorDepth = s.cursor ? depthFromTime(s.cursor.t, G.S, d.cL, d.t0) : NaN;
-  const xc = s.blockLength / 2;
 
   return (
     <div class="ut">
@@ -102,28 +87,25 @@ export function TofdWorkspace() {
               <option value="acrylic">{MATERIALS.find((m) => m.id === 'acrylic')?.name}</option><option value="rexolite">{MATERIALS.find((m) => m.id === 'rexolite')?.name}</option>
             </select></label>
           <LengthField label={t('ut.crystalHeight')} metres={s.crystalHeight} minM={2 * mm} maxM={30 * mm} onChange={(v) => set({ crystalHeight: v })} />
-          <LengthField label={t('tofd.pcs')} metres={d.pcs} minM={5 * mm} maxM={Math.max(10 * mm, s.blockLength - 20 * mm)} onChange={(v) => set({ pcs: v })} testId="pcs" />
+          <LengthField label={t('tofd.pcs')} metres={d.pcs} minM={5 * mm} maxM={1000 * mm} onChange={(v) => set({ pcs: v })} testId="pcs" />
           <button type="button" onClick={() => set({ pcs: null })} disabled={s.pcs === null} data-testid="pcs-optimal">{t('tofd.pcsOptimal')}</button>
         </Panel>
         <Panel title={t('ut.part')}>
-          <label class="field"><span>{t('probe.material')}</span>
-            <select value={s.materialId} onChange={(e) => set({ materialId: (e.target as HTMLSelectElement).value })} data-testid="tofd-material">
-              {MATERIALS.filter((m) => m.shear_m_s !== null && !['acrylic', 'rexolite'].includes(m.id)).map((m) => <option value={m.id}>{m.name}</option>)}
-            </select></label>
-          <LengthField label={t('tofd.thickness')} metres={s.thickness} minM={5 * mm} maxM={200 * mm} onChange={(v) => set({ thickness: v, flaws: s.flaws.map((f) => ({ ...f, z: Math.min(f.z, v - 0.5 * mm) })) })} testId="tofd-thickness" />
+          <MaterialField value={s.materialId} onChange={(id) => set({ materialId: id })} testId="tofd-material" />
+          <LengthField label={t('tofd.thickness')} metres={s.thickness} minM={5 * mm} maxM={200 * mm} onChange={(v) => set({ thickness: v })} testId="tofd-thickness" />
           <LengthField label={t('tofd.scanLength')} metres={s.scanLength} minM={20 * mm} maxM={400 * mm} onChange={(v) => set({ scanLength: v, y: Math.min(s.y, v) })} />
           <label class="check"><input type="checkbox" checked={s.attenuation} onChange={(e) => set({ attenuation: (e.target as HTMLInputElement).checked })} /> {t('ut.attenuation')}</label>
           <label class="check"><input type="checkbox" checked={s.grain} onChange={(e) => set({ grain: (e.target as HTMLInputElement).checked })} /> {t('ut.grain')}</label>
         </Panel>
         <Panel title={t('tofd.flaws')}>
-          {s.flaws.map((f, i) => (
+          {d.flaws.map((f, i) => (
             <fieldset class="refl">
               <legend>{`${i + 1}`}</legend>
               <label class="field"><span>{t('ut.reflKind')}</span>
                 <select value={f.kind} onChange={(e) => setFlaw(i, { kind: (e.target as HTMLSelectElement).value as Flaw['kind'] })} data-testid={`flaw-${i}-kind`}>
                   <option value="crack">{t('tofd.crack')}</option><option value="pore">{t('tofd.pore')}</option><option value="sdh">{t('ut.sdh')}</option>
                 </select></label>
-              <LengthField label={t('tofd.offset')} metres={f.x - xc} minM={-s.blockLength / 2 + 1 * mm} maxM={s.blockLength / 2 - 1 * mm} onChange={(v) => setFlaw(i, { x: xc + v })} testId={`flaw-${i}-offset`} />
+              <LengthField label={t('tofd.offset')} metres={f.x} minM={-d.pcs / 2} maxM={d.pcs / 2} onChange={(v) => setFlaw(i, { x: v })} testId={`flaw-${i}-offset`} />
               <LengthField label={f.kind === 'crack' ? t('tofd.topDepth') : t('ut.depth')} metres={f.z} minM={0} maxM={s.thickness} onChange={(v) => setFlaw(i, { z: v })} testId={`flaw-${i}-depth`} />
               <LengthField label={f.kind === 'crack' ? t('tofd.height') : t('ut.diameter')} metres={f.size} minM={0.5 * mm} maxM={s.thickness} onChange={(v) => setFlaw(i, { size: v })} testId={`flaw-${i}-size`} />
               <LengthField label={t('tofd.start')} metres={f.y0} minM={0} maxM={s.scanLength} onChange={(v) => setFlaw(i, { y0: v, y1: Math.max(v, f.y1) })} />
@@ -131,7 +113,7 @@ export function TofdWorkspace() {
               <button type="button" onClick={() => set({ flaws: s.flaws.filter((_, j) => j !== i) })}>{t('ut.remove')}</button>
             </fieldset>
           ))}
-          <button type="button" onClick={() => set({ flaws: [...s.flaws, { kind: 'crack', x: xc, z: s.thickness / 2, size: Math.min(4 * mm, s.thickness / 4), y0: s.scanLength / 3, y1: s.scanLength / 2 }] })} data-testid="tofd-add-flaw">{t('ut.add')}</button>
+          <button type="button" onClick={() => set({ flaws: [...s.flaws, { kind: 'crack', x: 0, z: s.thickness / 2, size: Math.min(4 * mm, s.thickness / 4), y0: s.scanLength / 3, y1: s.scanLength / 2 }] })} data-testid="tofd-add-flaw">{t('ut.add')}</button>
         </Panel>
       </div>
 
@@ -189,7 +171,7 @@ export function TofdWorkspace() {
           <p class="hint">{t('tofd.timesNote')}</p>
         </Panel>
         <Panel title={t('tofd.flawReadings')}>
-          {s.flaws.map((f, i) => {
+          {d.flaws.map((f, i) => {
             const r = readFlaw(f, d);
             return <div class="flawread">
               <Readout label={`${i + 1}: ${t('tofd.trueDepth')}`} value={fmtLen(r.trueTop)} />

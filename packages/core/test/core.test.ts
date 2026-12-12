@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   MATERIALS, getMaterial, velocity, impedance, normalIncidence, generateGrain, buildScatterers,
-  firingDelays, focalLaw, elementPositions, depthFromTime, gratingLobeAngle, mm, MHz, deg, toDeg, generateFMC, synthesizeBeam,
+  firingDelays, focalLaw, elementPositions, depthFromTime, gratingLobeAngle, mm, MHz, deg, toDeg, generateFMC, synthesizeBeam, tofdGeometry, tofdAScan, conventionalAScan,
 } from '../src/index.ts';
 
 describe('materials', () => {
@@ -34,6 +34,19 @@ describe('grain', () => {
   });
 });
 
+describe('conventional A-scan', () => {
+  it('a Ø3 mm hole on the second leg of a 60° shear beam reads 73.5 mm (75 mm to the centre, minus the radius)', () => {
+    const r = conventionalAScan({
+      frequency: 4 * MHz, bandwidth: 0.6, crystalD: 10 * mm, cPart: 3230, cL: 5900, cS: 3230, mode: 'S', beta: 60 * deg, wedge: null, transmission: 1,
+      indexX: 0, thickness: 25 * mm, attenuationDbPerM: 0, reflectors: [{ kind: 'sdh', x: 37.5 * mm * Math.tan(60 * deg), z: 12.5 * mm, d: 3 * mm }],
+      range: 125 * mm, backwall: false, legs: 2,
+    });
+    const strongest = r.echoes.reduce((a, b) => (b.amp > a.amp ? b : a));
+    expect(strongest.leg).toBe(2);
+    expect(strongest.s / mm).toBeCloseTo(73.5, 6);
+  });
+});
+
 describe('focal laws', () => {
   it('firing delays start at zero', () => {
     const d = firingDelays(focalLaw(elementPositions(16, 0.6 * mm, 0.1), 0.1, 25 * deg, 0, 5900));
@@ -46,6 +59,12 @@ describe('focal laws', () => {
 });
 
 describe('tofd', () => {
+  it('grain noise covers the whole scan, also past 100 mm', () => {
+    const setup = { pcs: 0.058, xc: 0.1, thickness: 0.025, cL: 5900, cS: 3230, angle: 60 * deg, frequency: 5 * MHz };
+    const base = { setup, geometry: tofdGeometry(setup), flaws: [], grain: generateGrain(7, 480), scanLength: 0.12, attenuationDbPerM: 0 };
+    const at = (y: number, grainLevel: number) => tofdAScan({ ...base, y, grainLevel }).data;
+    for (const y of [0.02, 0.06, 0.106, 0.115]) expect(at(y, 0.1), `y = ${y}`).not.toEqual(at(y, 0));
+  });
   it('times before the lateral wave have no depth', () => {
     expect(depthFromTime(1e-6, 0.035, 5900)).toBeNaN();
   });

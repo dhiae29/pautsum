@@ -19,6 +19,9 @@ export interface Material {
 
 export const MATERIALS: readonly Material[] = data.materials as Material[];
 
+/** Materials a part can be made of: solids with a known shear velocity, without the wedge plastics. */
+export const PART_MATERIALS: readonly Material[] = MATERIALS.filter((m) => m.shear_m_s !== null && m.id !== 'acrylic' && m.id !== 'rexolite');
+
 export function getMaterial(id: string): Material {
   const m = MATERIALS.find((x) => x.id === id);
   if (!m) throw new Error(`Unknown material: ${id}`);

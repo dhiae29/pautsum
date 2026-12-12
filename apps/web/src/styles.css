@@ -32,7 +32,6 @@ input:focus-visible,select:focus-visible,a:focus-visible,summary:focus-visible{o
 .readout b{font-variant-numeric:tabular-nums;white-space:nowrap;font-size:18px}
 .warn{color:var(--warn);font-size:14px}
 .src{color:var(--mut);font-size:13px;overflow-wrap:anywhere}
-.limits summary{cursor:pointer;min-height:44px;display:flex;align-items:center}
 .phase{grid-column:1/-1;color:var(--mut)}
 .legacy{display:inline-block;margin-inline-start:6px}
 .scroll{overflow-x:auto}

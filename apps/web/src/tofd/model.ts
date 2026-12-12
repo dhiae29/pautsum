@@ -9,7 +9,6 @@ import type { TofdRequest } from '../workers/tofd.worker.ts';
 export interface TofdState {
   materialId: string;
   thickness: number;
-  blockLength: number;
   /** Scan length along the weld (D-scan width). */
   scanLength: number;
   frequency: number;
@@ -21,6 +20,7 @@ export interface TofdState {
   crystalHeight: number;
   /** null = beams cross at 2T/3. */
   pcs: number | null;
+  /** x is the offset from the centre of the probe pair. */
   flaws: Flaw[];
   /** Scan position of the A-scan (m). */
   y: number;
@@ -36,12 +36,12 @@ export interface TofdState {
 export const SCAN_STEP = 0.5 * mm;
 
 export const DEFAULT_TOFD: TofdState = {
-  materialId: 'carbon-steel', thickness: 25 * mm, blockLength: 200 * mm, scanLength: 120 * mm,
+  materialId: 'carbon-steel', thickness: 25 * mm, scanLength: 120 * mm,
   frequency: 5 * MHz, crystalD: 6 * mm, bandwidth: 0.6, angle: 60 * deg, wedgeMaterialId: 'acrylic', crystalHeight: 8 * mm,
   pcs: null,
   flaws: [
-    { kind: 'crack', x: 100 * mm, z: 13 * mm, size: 5 * mm, y0: 25 * mm, y1: 60 * mm },
-    { kind: 'pore', x: 100 * mm, z: 17 * mm, size: 1.5 * mm, y0: 90 * mm, y1: 90 * mm },
+    { kind: 'crack', x: 0, z: 13 * mm, size: 5 * mm, y0: 25 * mm, y1: 60 * mm },
+    { kind: 'pore', x: 0, z: 17 * mm, size: 1.5 * mm, y0: 90 * mm, y1: 90 * mm },
   ],
   y: 40 * mm, gain: 0, attenuation: true, grain: false, seed: 7, phaseMarks: true, cursor: null,
 };
@@ -61,8 +61,10 @@ export interface TofdDerived {
   geometry: TofdGeometry;
   dz: DeadZones;
   ys: number[];
+  /** The user's flaws, moved up where needed to stay inside the wall. */
+  flaws: Flaw[];
   warnings: string[];
-  request: Omit<TofdRequest, 'id'> | null;
+  request: TofdRequest | null;
 }
 
 export function deriveTofd(s: TofdState): TofdDerived {
@@ -80,16 +82,18 @@ export function deriveTofd(s: TofdState): TofdDerived {
   if (material.shear_m_s === null) warnings.push('tofd.warn.noShear');
   const pcs = s.pcs ?? optimalPcs(s.thickness, s.angle), crossDepth = pcs / 2 / Math.tan(s.angle);
   if (crossDepth > s.thickness) warnings.push('tofd.warn.crossBelow');
-  if (pcs / 2 + 5 * mm > s.blockLength / 2) warnings.push('tofd.warn.offBlock');
-  const setup: TofdSetup = { pcs, xc: s.blockLength / 2, thickness: s.thickness, cL, cS, angle: s.angle, frequency: s.frequency, t0, bandwidth: s.bandwidth, dEff };
+  const setup: TofdSetup = { pcs, xc: 0, thickness: s.thickness, cL, cS, angle: s.angle, frequency: s.frequency, t0, bandwidth: s.bandwidth, dEff };
   const geometry = tofdGeometry(setup), dz = deadZones(setup);
   const n = Math.round(s.scanLength / SCAN_STEP) + 1, ys = Array.from({ length: n }, (_, i) => i * SCAN_STEP);
-  const request: Omit<TofdRequest, 'id'> | null = wedgeAngle === null ? null : {
-    setup, flaws: s.flaws, ys, blockLength: s.blockLength,
-    grain: s.grain ? generateGrain(s.seed, 400) : [], grainLevel: s.grain ? Math.max(grainLevel(material, s.frequency), 0.02) : 0,
+  const zMax = s.thickness - 0.5 * mm, flaws = s.flaws.map((f) => (f.z > zMax ? { ...f, z: zMax } : f));
+  // Same grain density whatever the probe separation and scan length.
+  const seeds = Math.round(400 * (pcs / 0.2) * (s.scanLength / 0.1));
+  const request: TofdRequest | null = wedgeAngle === null ? null : {
+    setup, flaws, ys, scanLength: s.scanLength,
+    grain: s.grain ? generateGrain(s.seed, seeds) : [], grainLevel: s.grain ? Math.max(grainLevel(material, s.frequency), 0.02) : 0,
     attenuationDbPerM: s.attenuation ? attenuationDbPerM(material, s.frequency) : 0,
   };
-  return { material, cL, cS, wedgeAngle, t0, dEff, pcs, crossDepth, setup, geometry, dz, ys, warnings, request };
+  return { material, cL, cS, wedgeAngle, t0, dEff, pcs, crossDepth, setup, geometry, dz, ys, flaws, warnings, request };
 }
 
 export interface FlawReading {
@@ -99,7 +103,7 @@ export interface FlawReading {
   measuredTop: number;
   trueBottom: number | null;
   measuredBottom: number | null;
-  /** In the lateral-wave or back-wall dead zone. */
+  /** Its signal falls in the lateral-wave or back-wall dead zone (judged on the depth read from time, as the pair sees it). */
   hidden: boolean;
 }
 
@@ -108,8 +112,9 @@ export function readFlaw(fl: Flaw, d: TofdDerived): FlawReading {
   const G = d.geometry, T = d.setup.thickness;
   const m = (z: number): number => depthFromTime(pointTime(fl.x, z, 0, G, d.cL, d.t0), G.S, d.cL, d.t0);
   const crack = fl.kind === 'crack', bottom = crack ? Math.min(fl.z + fl.size, T) : null;
-  const top = crack ? fl.z : fl.z;
-  const hidden = top < d.dz.lateral || (bottom ?? top) > T - d.dz.backwall;
+  const top = fl.z;
+  // Written so that NaN (a surface-breaking tip arriving with the lateral wave) counts as hidden.
+  const hidden = !(m(top) >= d.dz.lateral && m(bottom ?? top) <= T - d.dz.backwall);
   return { trueTop: top, measuredTop: crack && top < 0.05 * mm ? NaN : m(top), trueBottom: bottom, measuredBottom: bottom !== null && bottom < T - 0.05 * mm ? m(bottom) : null, hidden };
 }
 

@@ -10,6 +10,8 @@
 //   flat-bottom hole, d  H = π² D² d² / (16 λ² s²)                  (−12 dB per doubling)
 //   side-drilled hole, d H = (π D² / (4 λ s)) · √(d / (8 s))        (−9 dB per doubling;
 //                         geometric-optics reflection from a cylinder, valid for k d/2 ≫ 1)
+// For a side-drilled hole s is the path to its near edge (path to the centre − d/2): the cylinder reflects
+// specularly at the point facing the probe.
 // Off-axis: pulse-echo directivity (2J1(x)/x)², x = π D sin θ / λ. A flat-bottom hole re-radiates with its
 // own piston pattern about its face normal. Attenuation 10^(−α·2s/20). Skip legs by mirror images in the
 // plate surfaces, each shear bounce scaled by |R_SS(β)| (refraction/interfaces.ts).
@@ -146,14 +148,14 @@ export function conventionalAScan(p: ConventionalSetup): ConventionalResult {
 
   const point = (x: number, z: number, d: number, kind: 'sdh' | 'fbh' | 'grain', gainLin: number): void => {
     for (let n = 1; n <= legs; n++) {
-      const zi = imageDepth(z, n, T), dx = x - p.indexX, s = Math.hypot(dx, zi);
+      const zi = imageDepth(z, n, T), dx = x - p.indexX, r = Math.hypot(dx, zi), s = kind === 'sdh' ? r - d / 2 : r;
       if (s < 1e-4) continue;
-      const cs = (dx * ux + zi * uz) / s;
+      const cs = (dx * ux + zi * uz) / r;
       if (cs <= 0) continue;
       const dir = dirPE(Math.acos(Math.min(1, cs)));
       if (dir < 1e-4) continue;
       let A: number;
-      if (kind === 'fbh') A = fbhLaw(s, d) * jinc(k * (d / 2) * (Math.abs(dx) / s)) ** 2;
+      if (kind === 'fbh') A = fbhLaw(s, d) * jinc(k * (d / 2) * (Math.abs(dx) / r)) ** 2;
       else if (kind === 'sdh') A = sdhLaw(s, d);
       else A = sdhLaw(s, 1e-3) * (1e-3 / far(s)) * 10;
       add(s, gainLin * A * dir * att(s) * p.transmission * bounce ** (2 * (n - 1)), kind, n);
