@@ -28,11 +28,19 @@ export interface Scatterer {
   corner?: boolean;
   grain?: boolean;
   y?: number;
+  /** Radius of a side-drilled hole: the echo path is shorter by `holeShortcut`. */
+  r?: number;
 }
+
+/**
+ * How much shorter the path to a hole of radius r is than the path to its centre: the sound reflects at the surface point
+ * between the two directions, 2 r cos((β1 − β2)/2) to first order in r/d (exactly 2r for pulse-echo).
+ */
+export const holeShortcut = (r: number, beta1: number, beta2: number): number => 2 * r * Math.cos((beta1 - beta2) / 2);
 
 /** Scatterer points for one flaw in a plate of thickness T. */
 export function flawPoints(f: Flaw, T: number): Scatterer[] {
-  if (f.kind === 'sdh') return [{ x: f.x, z: f.z, a: 1, ph: -1 }];
+  if (f.kind === 'sdh') return [{ x: f.x, z: f.z, a: 1, ph: -1, r: f.size / 2 }];
   if (f.kind === 'pore') return [{ x: f.x, z: f.z, a: 0.45, ph: -1 }];
   const b = Math.min(f.z + f.size, T);
   const pts: Scatterer[] = [{ x: f.x, z: f.z, a: 0.35, ph: -1, tip: true }];

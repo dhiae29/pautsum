@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   MATERIALS, getMaterial, velocity, impedance, normalIncidence, generateGrain, buildScatterers,
-  firingDelays, focalLaw, elementPositions, depthFromTime, gratingLobeAngle, mm, MHz, deg, toDeg, generateFMC, synthesizeBeam, tofdGeometry, tofdAScan, conventionalAScan,
+  focusPath, spotSize, pairCount, slot, firingDelays, focalLaw, elementPositions, depthFromTime, gratingLobes, mm, MHz, deg, toDeg, generateFMC, synthesizeBeam, tofdGeometry, tofdAScan, conventionalAScan,
 } from '../src/index.ts';
 
 describe('materials', () => {
@@ -53,8 +53,9 @@ describe('focal laws', () => {
     expect(Math.min(...d)).toBe(0);
   });
   it('grating lobe formula: none at 0.5λ pitch, asin(λ/p) at 0° steer for 1.5 mm pitch', () => {
-    expect(gratingLobeAngle(30 * deg, 0.59 * mm, 5 * MHz, 5900)).toBeNull();
-    expect(toDeg(Math.abs(gratingLobeAngle(0, 1.5 * mm, 5 * MHz, 5900) as number))).toBeCloseTo(toDeg(Math.asin(1.18 / 1.5)), 9);
+    const contact = { width: 0.5 * mm, frequency: 5 * MHz, c1: 5900, c2: 5900, tilt: 0 };
+    expect(gratingLobes(30 * deg, { ...contact, pitch: 0.59 * mm })).toEqual([]);
+    expect(gratingLobes(0, { ...contact, pitch: 1.5 * mm }).map((g) => toDeg(g.angle))).toEqual([-1, 1].map((s) => expect.closeTo(s * toDeg(Math.asin(1.18 / 1.5)), 9)));
   });
 });
 
@@ -77,5 +78,30 @@ describe('beam synthesis', () => {
     const idx = [...Array(8).keys()], law = new Float64Array(8), K2 = F.K;
     const peak = (env: Float32Array): number => env.indexOf(Math.max(...env));
     expect(peak(synthesizeBeam(F, idx, law, K2, 'linear').env)).toBe(peak(synthesizeBeam(F, idx, law, K2, 'nearest').env));
+  });
+});
+
+describe('array helpers', () => {
+  it('focus modes give the sound path to a depth or a vertical line', () => {
+    expect(focusPath('depth', 10, 60 * deg, 0)).toBe(0); // 20 m: too far to matter
+    expect(focusPath('depth', 10 * mm, 60 * deg, 0) / mm).toBeCloseTo(20, 9);
+    expect(focusPath('projection', 30 * mm, 30 * deg, 10 * mm) / mm).toBeCloseTo(40, 9);
+    expect(focusPath('projection', 5 * mm, 30 * deg, 10 * mm)).toBe(0); // line behind the exit point
+    expect(focusPath('none', 5 * mm, 0, 0)).toBe(0);
+  });
+  it('every stored pair has its own place, with no gaps', () => {
+    for (const [n, band] of [[5, 5], [6, 3], [4, 1]] as const) {
+      const F = { re: new Float32Array(), im: new Float32Array(), K: 1, dt: 1, n, band }, seen: number[] = [];
+      for (let i = 0; i < n; i++) for (let j = i; j < Math.min(n, i + band); j++) { seen.push(slot(F, i, j)); expect(slot(F, j, i)).toBe(slot(F, i, j)); }
+      expect(seen).toEqual(Array.from({ length: pairCount(n, band) }, (_, k) => k));
+    }
+  });
+  it('−6 dB size of a Gaussian spot is 2σ√(2 ln 2) = 2.355 σ', () => {
+    const g = { x0: 0, z0: 0, dx: 0.1, nx: 101, nz: 101 }, img = new Float32Array(101 * 101);
+    for (let j = 0; j < 101; j++) for (let i = 0; i < 101; i++) img[j * 101 + i] = Math.exp(-(((i - 50) * 0.1) ** 2) / 2 - (((j - 50) * 0.1) ** 2) / 0.5);
+    const p = spotSize(img, g, 5, 5, 1);
+    expect(p?.width).toBeCloseTo(2.355, 2);
+    expect(p?.height).toBeCloseTo(1.177, 2);
+    expect(spotSize(img, g, 50, 50, 1)).toBeNull();
   });
 });

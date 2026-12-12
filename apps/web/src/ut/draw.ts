@@ -98,7 +98,7 @@ export function drawSection(cv: HTMLCanvasElement, v: SectionView, P: Palette): 
     const cx = ix - ox, cy = sy - hc, a = v.wedgeAngle, half = 10;
     ctx.beginPath(); ctx.moveTo(cx - 26 - half, sy); ctx.lineTo(ix + 16, sy); ctx.lineTo(ix + 16, cy - 6); ctx.lineTo(cx - 26 - half, cy - 6); ctx.closePath(); ctx.fill(); ctx.stroke();
     ctx.strokeStyle = P.acc; ctx.lineWidth = 3; ctx.beginPath();
-    ctx.moveTo(cx - half * Math.cos(a), cy - half * Math.sin(a)); ctx.lineTo(cx + half * Math.cos(a), cy + half * Math.sin(a)); ctx.stroke();
+    ctx.moveTo(cx - half * Math.cos(a), cy + half * Math.sin(a)); ctx.lineTo(cx + half * Math.cos(a), cy - half * Math.sin(a)); ctx.stroke();
     ctx.strokeStyle = P.acc; ctx.lineWidth = 1; ctx.setLineDash([2, 2]); ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(ix, sy); ctx.stroke(); ctx.setLineDash([]);
   } else {
     ctx.fillRect(ix - 14, sy - 26, 28, 26); ctx.strokeRect(ix - 14, sy - 26, 28, 26);

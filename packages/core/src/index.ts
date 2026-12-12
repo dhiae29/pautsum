@@ -7,6 +7,8 @@ export * from './focal-laws/index.ts';
 export * from './ascan/index.ts';
 export * from './tofd/index.ts';
 export * from './fmc-tfm/index.ts';
+export * from './fmc-tfm/rays.ts';
+export * from './fmc-tfm/array.ts';
 export * from './refraction/index.ts';
 export * from './refraction/interfaces.ts';
 export * from './probe/piston.ts';

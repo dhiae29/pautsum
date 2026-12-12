@@ -4,16 +4,10 @@ import { MATERIALS, BLOCKS, LIBRARY, missingFields, readGate, dacAt, sortDac, tc
 import type { UtReply } from '../workers/ut.worker.ts';
 import { useWorker } from '../useWorker.ts';
 import { t, num, lang } from '../i18n/index.ts';
-import { units, toLen, fromLen, lenUnit, fmtLen, theme } from '../state.ts';
+import { units, toLen, lenUnit, fmtLen, theme, niceStep } from '../state.ts';
 import { NumberField, LengthField, MaterialField, Readout, Panel, LegacyLink, useResizeRedraw } from '../components.tsx';
 import { DEFAULT_STATE, LIMITS, PRESETS, PROBE_RECORDS, derive, fromRecord, setupToJson, setupFromJson, type UtState } from './model.ts';
 import { drawSection, drawAscan, blank, palette } from './draw.ts';
-
-/** A tick step of 1, 2 or 5 × 10^n display units giving about five ticks. */
-function niceStep(rangeM: number): number {
-  const r = toLen(rangeM) / 5, p = 10 ** Math.floor(Math.log10(r)), m = r / p;
-  return fromLen((m < 1.5 ? 1 : m < 3.5 ? 2 : 5) * p);
-}
 
 const db = (x: number): number => 20 * Math.log10(x);
 /** Screen saturation level, as on most flaw detectors (fraction of full screen height). */

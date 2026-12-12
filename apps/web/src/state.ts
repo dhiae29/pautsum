@@ -18,3 +18,9 @@ export const toLen = (m: number): number => m / PER[units.value];
 export const fromLen = (v: number): number => v * PER[units.value];
 export const lenUnit = (): string => (units.value === 'mm' ? 'mm' : 'in');
 export const fmtLen = (m: number): string => `${num(toLen(m), units.value === 'mm' ? 2 : 3)} ${lenUnit()}`;
+
+/** A tick step of 1, 2 or 5 × 10^n display units giving about five ticks. */
+export function niceStep(rangeM: number): number {
+  const r = toLen(rangeM) / 5, p = 10 ** Math.floor(Math.log10(r)), m = r / p;
+  return fromLen((m < 1.5 ? 1 : m < 3.5 ? 2 : 5) * p);
+}

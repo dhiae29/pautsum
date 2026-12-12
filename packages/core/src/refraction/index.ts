@@ -59,3 +59,22 @@ export function wedgeOnPart(w: WedgeSpec, cL: number, cS: number | null): WedgeR
 
 /** Full skip distance on a flat plate: 2 T tan β. */
 export const skipDistance = (T: number, beta: number): number => 2 * T * Math.tan(beta);
+
+/**
+ * Where the fastest ray from a point at height h above the surface crosses it on its way to a point dx further along at
+ * depth z (Fermat's principle; the result obeys Snell's law). Newton's method kept inside a shrinking bracket: the
+ * derivative of the travel time u/(c1 d1) − (dx − u)/(c2 d2) only ever rises with u, so there is one root.
+ */
+export function interfaceCrossing(dx: number, h: number, z: number, c1: number, c2: number): number {
+  const D = Math.abs(dx);
+  let lo = 0, hi = D, u = (D * h) / (h + z);
+  for (let i = 0; i < 60; i++) {
+    const v = D - u, d1 = Math.hypot(u, h), d2 = Math.hypot(v, z), g = u / (c1 * d1) - v / (c2 * d2);
+    if (g > 0) hi = u; else lo = u;
+    const next = u - g / ((h * h) / (c1 * d1 ** 3) + (z * z) / (c2 * d2 ** 3)), step = next > lo && next < hi ? next : (lo + hi) / 2;
+    // 1 nm: the travel time is flat around its minimum, so the timing error is far below a femtosecond.
+    if (Math.abs(step - u) < 1e-9) { u = step; break; }
+    u = step;
+  }
+  return dx < 0 ? -u : u;
+}

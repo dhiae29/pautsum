@@ -21,10 +21,23 @@ export function elementPositions(n: number, p: number, xc: number): Float64Array
 export const nearFieldAperture = (A: number, f: number, c: number): number => (A * A) / (4 * wavelength(c, f));
 
 /**
- * Angle (rad) of the first grating lobe for a beam steered to θs, or null when none exists.
- * sin θg = sin θs − sign(θs)·λ/p (array theory; ROADMAP.md 3.4).
+ * Grating lobes of an array steered to β in the part, as angles in the part (rad).
+ * In the medium under the elements, measured from the array normal: sin ψg = sin ψs + m λ1/p, m = ±1, ±2, … (array theory;
+ * ROADMAP.md 3.4). Each lobe is then refracted into the part by Snell's law; lobes that cannot enter are left out.
+ * `level` is the two-way level against the main beam from the element factor sinc(π w sin ψ/λ1)·cos ψ (amplitude ratio).
+ * Contact array: c1 = c2 and tilt = 0.
  */
-export function gratingLobeAngle(steer: number, p: number, f: number, c: number): number | null {
-  const s = Math.sin(steer) - Math.sign(Math.sin(steer) || 1) * (wavelength(c, f) / p);
-  return Math.abs(s) <= 1 ? Math.asin(s) : null;
+export function gratingLobes(steer: number, o: { pitch: number; width: number; frequency: number; c1: number; c2: number; tilt: number }): Array<{ angle: number; level: number }> {
+  const sa = (Math.sin(steer) * o.c1) / o.c2, lam = o.c1 / o.frequency, out: Array<{ angle: number; level: number }> = [];
+  if (Math.abs(sa) >= 1) return out;
+  const psi = Math.asin(sa) - o.tilt, element = (q: number): number => { const x = (Math.PI * o.width * Math.sin(q)) / lam; return Math.cos(q) * (Math.abs(x) < 1e-9 ? 1 : Math.sin(x) / x); };
+  const M = Math.ceil((2 * o.pitch) / lam);
+  for (let m = -M; m <= M; m++) {
+    const g = Math.sin(psi) + (m * lam) / o.pitch;
+    if (m === 0 || Math.abs(g) >= 1) continue;
+    const q = Math.asin(g), wedge = q + o.tilt, sb = (Math.sin(wedge) * o.c2) / o.c1;
+    if (Math.abs(wedge) >= Math.PI / 2 || Math.abs(sb) >= 1) continue;
+    out.push({ angle: Math.asin(sb), level: (element(q) / element(psi)) ** 2 });
+  }
+  return out;
 }

@@ -231,6 +231,54 @@ test('TOFD in Arabic: right-to-left with no horizontal scrolling', async ({ page
   expect(overflow).toBeLessThanOrEqual(0);
 });
 
+test('PAUT: sector scan reads the hole at its near edge; a click and the button choose the beam', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto('./#paut');
+  await expect(page.getByTestId('paut-scan-image')).toHaveAttribute('data-ready', 'yes', { timeout: 20_000 });
+  await expect(page.getByTestId('paut-field')).toHaveAttribute('data-ready', 'yes', { timeout: 20_000 });
+  await expect(page.getByTestId('paut-natural')).toHaveText('54.6°'); // asin(sin 36° · 3230/2330)
+  // hole centre (28, 15) mm, exit point 7.00 mm: hypot(21, 15) − 1 = 24.81 mm
+  await expect(page.getByTestId('paut-a-s')).toHaveText(/^24\.[789]\d mm$/);
+  await page.getByTestId('paut-scan-image').click({ position: { x: 60, y: 120 } });
+  await expect(page.getByTestId('paut-beam-name')).not.toHaveText('55.0°');
+  await page.getByTestId('paut-strongest').click();
+  await expect(page.getByTestId('paut-a-amp')).toHaveText(/^(79|80|81) %$/);
+  expect(errors).toEqual([]);
+});
+
+test('PAUT: a coarse array warns about grating lobes; the second leg is read as leg 2', async ({ page }) => {
+  await page.goto('./#paut');
+  await page.getByTestId('arr-preset-grating').click();
+  await expect(page.getByRole('alert')).toContainText('Grating lobes');
+  await page.getByTestId('arr-preset-leg2').click();
+  await expect(page.getByRole('alert')).toHaveCount(0);
+  await expect(page.getByTestId('paut-scan-image')).toHaveAttribute('data-ready', 'yes', { timeout: 20_000 });
+  await page.getByTestId('paut-strongest').click();
+  await expect(page.getByTestId('paut-a-leg')).toHaveText('2');
+});
+
+test('TFM: same set-up as PAUT, the hole is imaged at its near edge, cost is shown', async ({ page }) => {
+  await page.goto('./#paut');
+  await page.getByTestId('arr-elements').fill('24');
+  await page.getByTestId('nav-tfm').click();
+  await expect(page.getByTestId('arr-elements')).toHaveValue('24');
+  await expect(page.getByTestId('tfm-signals')).toHaveText('576');
+  await expect(page.getByTestId('tfm-image')).toHaveAttribute('data-ready', 'yes', { timeout: 30_000 });
+  await expect(page.getByTestId('tfm-spot-0-z')).toHaveText(/^14\.\d\d mm$/);
+  await expect(page.getByTestId('tfm-time')).toHaveText(/ s$/);
+});
+
+test('PAUT and TFM in Arabic: right-to-left with no horizontal scrolling', async ({ page }) => {
+  await page.goto('./#settings');
+  await page.getByTestId('language').selectOption('ar');
+  for (const r of ['paut', 'tfm']) {
+    await page.getByTestId(`nav-${r}`).click();
+    await expect(page.getByTestId('arr-elements')).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), r).toBeLessThanOrEqual(0);
+  }
+});
+
 test('Arabic switches the page to right-to-left', async ({ page }) => {
   await page.goto('./#settings');
   await page.getByTestId('language').selectOption('ar');
@@ -249,11 +297,11 @@ test('Validation page runs the cases in a worker with no failures', async ({ pag
   const summary = page.getByTestId('val-summary');
   await expect(summary).toBeVisible({ timeout: 30_000 });
   await expect(summary).toHaveAttribute('data-fail', '0');
-  await expect(summary).toContainText('51 pass');
+  await expect(summary).toContainText('61 pass');
 });
 
 test('no horizontal scrolling on the main screens', async ({ page }) => {
-  for (const r of ['ut', 'tofd', 'validation', 'settings']) {
+  for (const r of ['ut', 'tofd', 'paut', 'tfm', 'validation', 'settings']) {
     await page.goto(`./#${r}`);
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(overflow, r).toBeLessThanOrEqual(0);
@@ -276,7 +324,7 @@ test('works offline after the service worker installs', async ({ page, context }
 test('no requests leave the site (no fonts, analytics or third-party scripts)', async ({ page }) => {
   const external: string[] = [];
   page.on('request', (r) => { const u = new URL(r.url()); if (!['localhost', '127.0.0.1'].includes(u.hostname) && u.protocol.startsWith('http')) external.push(r.url()); });
-  for (const r of ['ut', 'tofd', 'validation']) await page.goto(`./#${r}`);
+  for (const r of ['ut', 'tofd', 'paut', 'tfm', 'validation']) await page.goto(`./#${r}`);
   await page.goto('./legacy/index.html');
   await page.waitForLoadState('networkidle');
   expect(external).toEqual([]);

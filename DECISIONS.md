@@ -115,3 +115,11 @@
 - **Setup files are refused when any known value is unusable.** This replaces the earlier rule that wrong types fall back to the defaults (2026-12-11 Phase 1b): a silent default gives a set-up that differs from the file. Unknown keys are still dropped and missing ones still take the defaults. The limits allow 0.2 % slack, because fields typed in inches are rounded to 0.001 in.
 - **TOFD positions are measured from the pair centre** and the plate has no ends. The block length did nothing except place the grain and trigger a warning the user could not act on.
 - **Flaw depths are limited when they are used, not when they are stored.** Typing 150 passes through 15, and limiting the stored depths there would lose them.
+
+## 2026-12-12: PAUT and TFM pages (first delivery of Phases 3 and 4)
+
+- **One array set-up for both pages**, so the same probe and flaws can be compared as a scan and as a TFM image. x = 0 is the middle of the array.
+- **Scan images use one hue from the background colour outwards**, not the prototype's rainbow: equal steps look equal, and it works for colour-blind users.
+- **Work limits:** 200 MB of signals and 1.5 billion additions. Above that the page warns and does not compute.
+- **Two old cases now use a true point scatterer** instead of a hole, because holes now reflect at their near edge. Tolerances are unchanged.
+- **The FMC reciprocity case compares two separate computations** (the array numbered from each end), because each pair is now stored once.

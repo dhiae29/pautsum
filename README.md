@@ -11,7 +11,7 @@ Not affiliated with or endorsed by any probe, wedge or instrument manufacturer.
 
 ## Status
 
-Phase 0 (foundations). See [ROADMAP.md](ROADMAP.md) for the plan, [AUDIT.md](AUDIT.md) for the review
+UT, TOFD, PAUT and TFM pages work; some Phase 3 and 4 parts are open. See [ROADMAP.md](ROADMAP.md) for the plan, [AUDIT.md](AUDIT.md) for the review
 of the v0 prototype, [DECISIONS.md](DECISIONS.md) for decisions, and
 [docs/validation-report.md](docs/validation-report.md) for the current validation results.
 

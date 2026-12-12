@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.6.0 (unreleased): PAUT and TFM pages (2026-12-12)
+
+- New PAUT page: linear array in contact, on a wedge or through water; sector and linear scans; focusing at a sound path, a
+  depth or a vertical line; scan image in the cross-section, A-scan and gate for one beam, beam map, grating-lobe warning,
+  second leg.
+- New TFM page on the same set-up: image, position and −6 dB size of each flaw's spot, cost and time on this device.
+- Core: Fermat rays through the wedge, focal laws through the wedge, transmission and skip losses, and ten new validation cases.
+- The full matrix takes half the memory, and the TFM sum is about 3 times faster (64 elements, 200 × 200 pixels: 1.8 s here).
+- Side-drilled holes read at their near edge in TOFD, PAUT and TFM too.
+
 ## 0.5.0 (unreleased): fixes from the full audit (2026-12-12)
 
 - Fix: number fields no longer change the number while you type (25 became 55 when the minimum was 5). Values inside the

@@ -97,7 +97,7 @@ export function deriveTofd(s: TofdState): TofdDerived {
 }
 
 export interface FlawReading {
-  /** True depth of the upper tip (crack) or centre (point flaw). */
+  /** True depth of the upper tip (crack), upper edge (side-drilled hole) or centre (pore). */
   trueTop: number;
   /** Depth from the arrival time at the flaw's nearest scan position, assuming it sits on the pair centre. */
   measuredTop: number;
@@ -112,7 +112,7 @@ export function readFlaw(fl: Flaw, d: TofdDerived): FlawReading {
   const G = d.geometry, T = d.setup.thickness;
   const m = (z: number): number => depthFromTime(pointTime(fl.x, z, 0, G, d.cL, d.t0), G.S, d.cL, d.t0);
   const crack = fl.kind === 'crack', bottom = crack ? Math.min(fl.z + fl.size, T) : null;
-  const top = fl.z;
+  const top = fl.kind === 'sdh' ? Math.max(0, fl.z - fl.size / 2) : fl.z;
   // Written so that NaN (a surface-breaking tip arriving with the lateral wave) counts as hidden.
   const hidden = !(m(top) >= d.dz.lateral && m(bottom ?? top) <= T - d.dz.backwall);
   return { trueTop: top, measuredTop: crack && top < 0.05 * mm ? NaN : m(top), trueBottom: bottom, measuredBottom: bottom !== null && bottom < T - 0.05 * mm ? m(bottom) : null, hidden };

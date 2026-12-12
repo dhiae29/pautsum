@@ -19,7 +19,7 @@ import { addBurst, type Trace } from '../ascan/index.ts';
 import { pulseSigma } from '../ascan/conventional.ts';
 import { jinc } from '../probe/piston.ts';
 import type { Flaw } from '../geometry/flaws.ts';
-import { flawPoints } from '../geometry/flaws.ts';
+import { flawPoints, holeShortcut } from '../geometry/flaws.ts';
 import type { GrainSeed } from '../geometry/flaws.ts';
 
 export interface TofdSetup {
@@ -172,15 +172,16 @@ export function tofdAScan(p: TofdScanParams): Trace {
   add(G.tLateral, 0.5 * (1 - lateralShadow(s, G, p.y, p.flaws)));
   add(G.tBackwall, -1.1 * bw * att((G.tBackwall - t0) * s.cL) * (1 - backwallShadow(s, G, p.y, p.flaws)));
   add(G.tModeConverted, -0.3 * Math.sqrt(bw));
-  const one = (px: number, pz: number, dy: number, A: number): void => {
+  const one = (px: number, pz: number, dy: number, A: number, r = 0): void => {
     const de = Math.hypot(px - G.xe, pz, dy), dr = Math.hypot(px - G.xr, pz, dy);
-    add((de + dr) / s.cL + t0, ((A * both(px, pz, dy) * 0.1) / (de + dr)) * att(de + dr));
+    const near = r ? holeShortcut(r, Math.atan2(px - G.xe, pz), Math.atan2(px - G.xr, pz)) : 0;
+    add((de + dr - near) / s.cL + t0, ((A * both(px, pz, dy) * 0.1) / (de + dr)) * att(de + dr));
   };
   for (const fl of p.flaws) {
     const dy = p.y - Math.min(Math.max(p.y, fl.y0), fl.y1);
     for (const q of flawPoints(fl, s.thickness)) {
       if (fl.kind === 'crack' && (!q.tip || q.corner || q.z < 0.05e-3)) continue; // surface- or back-wall-breaking ends have no tip
-      one(q.x, q.z, dy, q.a * q.ph);
+      one(q.x, q.z, dy, q.a * q.ph, q.r);
     }
   }
   if (p.grainLevel > 0) for (const q of p.grain) {

@@ -28,11 +28,11 @@ input,select{font:inherit;font-size:16px;min-height:44px;padding:6px 10px;backgr
 .input-unit input{max-width:12em}
 .unit{color:var(--mut);white-space:nowrap}
 input:focus-visible,select:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
-.readout{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-block-end:1px solid var(--line)}
+.readout{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;padding:8px 0;border-block-end:1px solid var(--line)}
+.readout span{flex:1 1 7em}
 .readout b{font-variant-numeric:tabular-nums;white-space:nowrap;font-size:18px}
 .warn{color:var(--warn);font-size:14px}
 .src{color:var(--mut);font-size:13px;overflow-wrap:anywhere}
-.phase{grid-column:1/-1;color:var(--mut)}
 .legacy{display:inline-block;margin-inline-start:6px}
 .scroll{overflow-x:auto}
 table{border-collapse:collapse;width:100%;font-size:14px}
@@ -49,6 +49,7 @@ tr.planned td:first-child{color:var(--mut)}
 .plot figcaption{color:var(--mut);font-size:13px;padding:2px 4px}
 canvas{display:block;width:100%}
 canvas.ascan{height:clamp(220px,36vh,380px)}
+canvas.pick{cursor:crosshair}
 canvas.dscan{height:clamp(260px,44vh,460px);cursor:crosshair}
 .flawread{border-block-end:1px solid var(--line);padding-block-end:6px;margin-block-end:6px}
 .slider input{min-height:44px;padding:0}

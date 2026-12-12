@@ -4,9 +4,11 @@ import { registerSW } from 'virtual:pwa-register';
 import { CORE_VERSION } from '@ultrasim/core';
 import { t, lang, dir } from './i18n/index.ts';
 import { theme } from './state.ts';
-import { LaterPage, ValidationPage, SettingsPage } from './pages.tsx';
+import { ValidationPage, SettingsPage } from './pages.tsx';
 import { TofdWorkspace } from './tofd/TofdWorkspace.tsx';
 import { UtWorkspace } from './ut/UtWorkspace.tsx';
+import { PautWorkspace } from './array/PautWorkspace.tsx';
+import { TfmWorkspace } from './array/TfmWorkspace.tsx';
 import './styles.css';
 
 const ROUTES = ['ut', 'tofd', 'paut', 'tfm', 'validation', 'settings'] as const;
@@ -37,8 +39,8 @@ function App() {
       <main>
         {route === 'ut' && <UtWorkspace />}
         {route === 'tofd' && <TofdWorkspace />}
-        {route === 'paut' && <LaterPage phase={3} />}
-        {route === 'tfm' && <LaterPage phase={4} />}
+        {route === 'paut' && <PautWorkspace />}
+        {route === 'tfm' && <TfmWorkspace />}
         {route === 'validation' && <ValidationPage />}
         {route === 'settings' && <SettingsPage />}
       </main>

@@ -4,13 +4,14 @@
 import { getMaterial } from '../materials/index.ts';
 import { wavelength, nearFieldCircular, beamSpread6dB, elementPositions, nearFieldAperture } from '../probe/index.ts';
 import { pulseEchoAScan, peakIndex } from '../ascan/index.ts';
-import { flawPoints, type Flaw } from '../geometry/flaws.ts';
+import { flawPoints, type Flaw, type Scatterer } from '../geometry/flaws.ts';
 import { optimalPcs, tofdGeometry, tofdAScan, depthFromTime, tipTime, type TofdSetup } from '../tofd/index.ts';
 import { focalLaw } from '../focal-laws/index.ts';
 import { generateFMC, slot, sectorScan, tfm, imagePeak } from '../fmc-tfm/index.ts';
 import { mm, us, MHz, deg, toMm, toUs, toDeg } from '../units.ts';
 import { PHASE1_CASES } from './phase1.ts';
 import { PHASE2_CASES } from './phase2.ts';
+import { ARRAY_CASES } from './arrays.ts';
 
 export type Status = 'pass' | 'fail' | 'planned';
 export interface CaseResult { status: Status; measured: string; expected: string }
@@ -30,6 +31,7 @@ const res = (ok: boolean, measured: string, expected: string): CaseResult => ({ 
 const planned = (): CaseResult => ({ status: 'planned', measured: 'not implemented yet', expected: '' });
 const f = (v: number, d = 3): string => v.toFixed(d);
 const sdh = (x: number, z: number): Flaw => ({ kind: 'sdh', x: x * mm, z: z * mm, size: 2 * mm, y0: 0, y1: 0.1 });
+const point = (x: number, z: number): Scatterer[] => [{ x: x * mm, z: z * mm, a: 1, ph: -1 }];
 
 export const CASES: ValidationCase[] = [
   {
@@ -157,14 +159,16 @@ export const CASES: ValidationCase[] = [
     id: 'fmc-reciprocity', model: 'fmc-tfm', title: 'FMC reciprocity: h(i,j) = h(j,i)', reference: 'Holmes et al. 2005; ROADMAP.md 2', tolerance: 'bit-exact',
     run: () => {
       const xs = elementPositions(8, 0.8 * mm, 0.1), F = generateFMC({ xs, pitch: 0.8 * mm, band: 8, tMax: 40 * us, c: CL, frequency: F5, thickness: 40 * mm, attenuationDbPerM: 0, scatterers: flawPoints(sdh(104, 15), 40 * mm) });
-      let e = 0; for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) { const a = slot(F, i, j), b = slot(F, j, i); for (let k = 0; k < F.K; k++) e = Math.max(e, Math.abs((F.re[a + k] as number) - (F.re[b + k] as number))); }
+      // Only j ≥ i is stored, so compare with the same array numbered from the other end: transmitter and receiver swap.
+      const R = generateFMC({ xs: xs.slice().reverse(), pitch: 0.8 * mm, band: 8, tMax: 40 * us, c: CL, frequency: F5, thickness: 40 * mm, attenuationDbPerM: 0, scatterers: flawPoints(sdh(104, 15), 40 * mm) });
+      let e = 0; for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) { const a = slot(F, i, j), b = slot(R, 7 - j, 7 - i); for (let k = 0; k < F.K; k++) e = Math.max(e, Math.abs((F.re[a + k] as number) - (R.re[b + k] as number))); }
       return res(e === 0, `max difference ${e}`, '0');
     },
   },
   {
     id: 'fmc-echo-time', model: 'fmc-tfm', title: 'FMC pair (0, 7) echo at (d0 + d7)/c', reference: 'Forward model', tolerance: 'one sample',
     run: () => {
-      const xs = elementPositions(8, 0.8 * mm, 0.1), F = generateFMC({ xs, pitch: 0.8 * mm, band: 8, tMax: 30 * us, c: CL, frequency: F5, thickness: 60 * mm, attenuationDbPerM: 0, scatterers: flawPoints(sdh(104, 15), 60 * mm) });
+      const xs = elementPositions(8, 0.8 * mm, 0.1), F = generateFMC({ xs, pitch: 0.8 * mm, band: 8, tMax: 30 * us, c: CL, frequency: F5, thickness: 60 * mm, attenuationDbPerM: 0, scatterers: point(104, 15) });
       const e = (Math.hypot(0.104 - (xs[0] as number), 0.015) + Math.hypot(0.104 - (xs[7] as number), 0.015)) / CL, o = slot(F, 0, 7);
       let m = -1, k = 0; for (let i = Math.round((e - 1 * us) / F.dt); i < Math.round((e + 1 * us) / F.dt); i++) { const v = Math.hypot(F.re[o + i] as number, F.im[o + i] as number); if (v > m) { m = v; k = i; } }
       return res(Math.abs(k * F.dt - e) <= F.dt, `${f(toUs(k * F.dt))} µs`, `${f(toUs(e))} µs`);
@@ -174,7 +178,7 @@ export const CASES: ValidationCase[] = [
     id: 'tfm-point', model: 'fmc-tfm', title: 'TFM images a point scatterer within one pixel', reference: 'ROADMAP.md Phase 4 gate', tolerance: 'one pixel (0.5 mm)',
     run: () => {
       const xs = elementPositions(16, 0.8 * mm, 0.1), T = 40 * mm, g = { x0: 65 * mm, z0: 0.5 * mm, dx: 0.5 * mm, nx: 140, nz: 87 };
-      const F = generateFMC({ xs, pitch: 0.8 * mm, band: 16, tMax: 2 * Math.hypot(41.5 * mm, 44 * mm) / CL + 1 * us, c: CL, frequency: F5, thickness: T, attenuationDbPerM: 0, scatterers: flawPoints(sdh(103.2, 17.7), T) });
+      const F = generateFMC({ xs, pitch: 0.8 * mm, band: 16, tMax: 2 * Math.hypot(41.5 * mm, 44 * mm) / CL + 1 * us, c: CL, frequency: F5, thickness: T, attenuationDbPerM: 0, scatterers: point(103.2, 17.7) });
       const p = imagePeak(tfm(F, xs, CL, g), g, T - 4 * mm);
       return res(Math.abs(p.x - 103.2 * mm) <= g.dx && Math.abs(p.z - 17.7 * mm) <= g.dx, `(${f(toMm(p.x), 2)}, ${f(toMm(p.z), 2)}) mm`, '(103.20, 17.70) mm');
     },
@@ -188,7 +192,7 @@ export const CASES: ValidationCase[] = [
     },
   },
   { id: 'tfm-arim', model: 'fmc-tfm', title: 'TFM agrees with arim on the same inputs', reference: 'arim (MIT), ROADMAP.md Phase 4 gate', tolerance: 'one pixel, stated dB', phase: 4, run: planned },
-  ...PHASE1_CASES, ...PHASE2_CASES,
+  ...PHASE1_CASES, ...PHASE2_CASES, ...ARRAY_CASES,
 ];
 
 export function runAll(): Array<ValidationCase & { result: CaseResult; ms: number }> {

@@ -57,7 +57,7 @@ export function drawTofdSection(cv: HTMLCanvasElement, v: TofdSectionView, P: Pa
     if (v.wedgeAngle !== null) {
       const a = sx * v.wedgeAngle, cx = ix - sx * hc * Math.tan(v.wedgeAngle), cy = sy - hc;
       ctx.strokeStyle = P.acc; ctx.lineWidth = 3; ctx.beginPath();
-      ctx.moveTo(cx - 8 * Math.cos(a), cy - 8 * Math.sin(a)); ctx.lineTo(cx + 8 * Math.cos(a), cy + 8 * Math.sin(a)); ctx.stroke();
+      ctx.moveTo(cx - 8 * Math.cos(a), cy + 8 * Math.sin(a)); ctx.lineTo(cx + 8 * Math.cos(a), cy - 8 * Math.sin(a)); ctx.stroke();
     }
     ctx.fillStyle = P.ink; ctx.beginPath(); ctx.moveTo(ix, sy + 1); ctx.lineTo(ix - 5, sy + 9); ctx.lineTo(ix + 5, sy + 9); ctx.closePath(); ctx.fill();
   }

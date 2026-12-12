@@ -297,11 +297,13 @@ Work in this order. A phase is finished only when its gate passes in CI. Do not 
 
 - **Deliver:** array editor (elements, pitch, width, frequency, bandwidth), seeded phased array probes and wedges from the three priority manufacturers in section 5, wedge, focal law engine with Fermat refraction, field map of the beam, linear and sectorial scans, S-scan image, grating-lobe warnings, coverage map over a weld bevel, the butt weld, T-joint, pipe and nozzle generators with curvature corrections (section 3.8).
 - **Gate:** delays are symmetric for a 0 degree unsteered law, increase monotonically for steered laws, and match an independent brute-force travel-time search. Grating lobes appear exactly where the grating-lobe formula predicts them.
+- **Progress (2026-12-12):** delivered the array editor, wedge and water path, focal laws with Fermat refraction, beam map, sector and linear scans, S-scan image, grating-lobe warnings and the second leg. The gate cases pass on the Validation page. **Not done:** coverage map over a weld, weld, T-joint, pipe and nozzle shapes, L↔S mode conversion, library wedges (their dimensions are not published; one array probe is in the library), setup files for PAUT and TFM.
 
 ### Phase 4: FMC and TFM
 
 - **Deliver:** the forward model, TFM for single medium, wedge and immersion paths, multi-mode views, point-spread function view, performance meter, WebGPU path with a Worker fallback.
 - **Gate:** a point scatterer is imaged within one pixel of its true position. Results agree with the open-source arim library on the same inputs (see section 8). A 64-element TFM at a moderate image size finishes in a few seconds on a mid-range phone; measure it and record the number in the validation report.
+- **Progress (2026-12-12):** delivered the forward model, TFM in contact, through a wedge and through water, the full-skip view, spot size at −6 dB and the cost meter. Position gates pass; 64 elements and 200 × 200 pixels take 1.8 s on the development PC. **Not done:** the arim cross-check, half-skip and mode-converted views, WebGPU, and the timing on a real phone.
 
 ### Phase 5: planner and reports
 

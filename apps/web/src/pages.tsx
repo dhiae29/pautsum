@@ -2,11 +2,6 @@ import { useEffect, useState } from 'preact/hooks';
 import type { Status } from '@ultrasim/core';
 import { t, lang, LANGUAGES, setLang } from './i18n/index.ts';
 import { units, setUnits, theme, setTheme } from './state.ts';
-import { LegacyLink } from './components.tsx';
-
-export function LaterPage(p: { phase: number }) {
-  return <div class="grid"><p class="phase">{t('ws.phase', { phase: p.phase })} <LegacyLink /></p></div>;
-}
 
 interface Row { id: string; model: string; title: string; reference: string; tolerance: string; phase?: number; result: { status: Status; measured: string; expected: string } }
 
