@@ -8,3 +8,7 @@ tests/characterize.html
 *.log
 apps/web/public/legacy/
 .claude/
+
+# Screenshots of commercial tools are for private study only
+docs/reference-screens/*
+!docs/reference-screens/README.md
