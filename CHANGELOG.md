@@ -1,5 +1,11 @@
 # Changelog
 
+## Rebuild, Phase 0: audit (2026-12-14)
+
+- The old version is tagged `legacy-v1`.
+- New: the rebuild brief (`docs/REBUILD_BRIEF.md`), the audit (`docs/AUDIT.md`) and screenshots of every screen.
+- No change to the app.
+
 ## 0.7.0 (unreleased): one-file version (2026-12-13)
 
 - `npm run build` also writes `release/UltraSim-NDT.html`: the whole tool in one file that opens with a double-click.
