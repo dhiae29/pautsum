@@ -91,7 +91,7 @@ export function TfmWorkspace() {
           <p>{t('tfm.th.spot')}</p><p>{t('tfm.th.legs')}</p>
           <p class="src">Holmes, Drinkwater, Wilcox, NDT&amp;E International 38(8), 2005</p>
           <h3>{t('ws.limits')}</h3><p>{t('arr.th.limits')}</p>
-          <p>{t('ut.th.validation')} <a href="#validation">{t('nav.validation')}</a> · <LegacyLink /></p>
+          <p>{t('ut.th.validation')} <a href="#validation">{t('nav.validation')}</a><LegacyLink /></p>
         </details>
       </div>
     </div>

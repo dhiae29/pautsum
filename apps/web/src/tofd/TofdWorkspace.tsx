@@ -123,7 +123,7 @@ export function TofdWorkspace() {
           <canvas ref={sectionRef} class="section" role="img" aria-label={t('tofd.sectionLabel')} />
         </figure>
         <figure class="plot">
-          <canvas ref={ascanRef} class="ascan" role="img" aria-label={t('tofd.ascanLabel')} data-testid="tofd-ascan" />
+          <canvas ref={ascanRef} class="ascan" role="img" aria-label={t('tofd.ascanLabel')} data-testid="tofd-ascan" data-ready={res ? 'yes' : 'no'} />
           <figcaption>{t('tofd.ascanAxis')}</figcaption>
         </figure>
         <figure class="plot">
@@ -190,7 +190,7 @@ export function TofdWorkspace() {
           <p dir="ltr" class="eq">τ = 2σ√(2 ln 10) · d_LW = √((S + cτ/2)² − S²)</p><p>{t('tofd.th.deadZone')}</p>
           <p>{t('tofd.th.phase')} <a href="https://www.ndt.net/?id=28269" target="_blank" rel="noopener noreferrer">ndt.net/?id=28269</a></p>
           <h3>{t('ws.limits')}</h3><p>{t('tofd.th.limits')}</p>
-          <p>{t('ut.th.validation')} <a href="#validation">{t('nav.validation')}</a> · <LegacyLink /></p>
+          <p>{t('ut.th.validation')} <a href="#validation">{t('nav.validation')}</a><LegacyLink /></p>
         </details>
       </div>
     </div>

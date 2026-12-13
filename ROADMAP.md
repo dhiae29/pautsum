@@ -623,6 +623,7 @@ The goal is a tool that stays free and stays alive after the first release. That
 
 - Host the static site on a free service (GitHub Pages or Cloudflare Pages) and mirror the repository on a second host.
 - Publish a release zip of the whole site. A user with poor internet can receive it by USB stick or a messaging app and open it from the file system or a local server.
+- **Progress (2026-12-13):** one-file version for opening from disk delivered (`release/UltraSim-NDT.html`). Public hosting is open.
 - Installable PWA for phones and laptops. No app store account is needed.
 - Versioned releases (semantic versioning) with a public changelog, and a stable link to every old version so a procedure can be reproduced later.
 

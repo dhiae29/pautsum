@@ -9,6 +9,11 @@ import { NumberField, LengthField, MaterialField, Readout, Panel, LegacyLink, us
 import { DEFAULT_STATE, LIMITS, PRESETS, PROBE_RECORDS, derive, fromRecord, setupToJson, setupFromJson, type UtState } from './model.ts';
 import { drawSection, drawAscan, blank, palette } from './draw.ts';
 
+// A page hosted on claude.ai may not start downloads itself: it has to ask the host, and the viewer confirms.
+type Host = { use(name: 'downloads'): Promise<{ save(f: { filename: string; data: string }): Promise<unknown> } | null> };
+const host = (window as { claude?: Host }).claude;
+const FILE = 'ultrasim-ut-setup.json';
+
 const db = (x: number): number => 20 * Math.log10(x);
 /** Screen saturation level, as on most flaw detectors (fraction of full screen height). */
 const SATURATION = 1.1;
@@ -72,9 +77,16 @@ export function UtWorkspace() {
   const rec = s.libraryId ? LIBRARY.find((r) => r.id === s.libraryId) : undefined;
   const libMissing = rec ? missingFields(rec) : [];
   const [fileError, setFileError] = useState(false);
+  const [saveError, setSaveError] = useState(false);
   const saveSetup = (): void => {
+    setSaveError(false);
+    if (host) {
+      void host.use('downloads').then((d) => (d ? d.save({ filename: FILE, data: setupToJson(s) }) : Promise.reject(new Error('unavailable'))))
+        .catch((e: { code?: string }) => setSaveError(e.code !== 'declined'));
+      return;
+    }
     const url = URL.createObjectURL(new Blob([setupToJson(s)], { type: 'application/json' }));
-    const a = document.createElement('a'); a.href = url; a.download = 'ultrasim-ut-setup.json'; a.click();
+    const a = document.createElement('a'); a.href = url; a.download = FILE; a.click();
     // Revoking too early cancels the download on slow devices (seen under load in e2e).
     setTimeout(() => URL.revokeObjectURL(url), 60_000);
   };
@@ -165,6 +177,7 @@ export function UtWorkspace() {
             <button type="button" onClick={saveSetup} data-testid="ut-save">{t('ut.save')}</button>
             <label class="button">{t('ut.load')}<input type="file" accept="application/json,.json" class="visually-hidden" onChange={loadSetup} data-testid="ut-load" /></label>
           </div>
+          {saveError && <p class="warn" role="alert">{t('ut.saveError')}</p>}
           {fileError && <p class="warn" role="alert" data-testid="ut-load-error">{t('ut.loadError')}</p>}
         </Panel>
       </div>
@@ -253,7 +266,7 @@ export function UtWorkspace() {
           <p dir="ltr" class="eq">BW ∝ 1/s · SDH ∝ s^−1.5 · FBH ∝ 1/s²</p><p>{t('ut.th.laws')}</p>
           <p>{t('ut.th.transmission')}</p>
           <h3>{t('ws.limits')}</h3><p>{t('ut.th.limits')}</p>
-          <p>{t('ut.th.validation')} <a href="#validation">{t('nav.validation')}</a> · <LegacyLink /></p>
+          <p>{t('ut.th.validation')} <a href="#validation">{t('nav.validation')}</a><LegacyLink /></p>
         </details>
       </div>
     </div>

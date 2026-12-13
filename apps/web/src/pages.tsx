@@ -2,6 +2,7 @@ import { useEffect, useState } from 'preact/hooks';
 import type { Status } from '@ultrasim/core';
 import { t, lang, LANGUAGES, setLang } from './i18n/index.ts';
 import { units, setUnits, theme, setTheme } from './state.ts';
+import { SINGLE } from './components.tsx';
 
 interface Row { id: string; model: string; title: string; reference: string; tolerance: string; phase?: number; result: { status: Status; measured: string; expected: string } }
 
@@ -48,7 +49,7 @@ export function SettingsPage() {
         <select value={theme.value} onChange={(e) => setTheme((e.target as HTMLSelectElement).value as 'dark' | 'light')}>
           <option value="dark">{t('set.theme.dark')}</option><option value="light">{t('set.theme.light')}</option>
         </select></label>
-      <p>{t('set.offline')}</p>
+      <p>{t(SINGLE ? 'set.single' : 'set.offline')}</p>
     </section>
   );
 }

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.0 (unreleased): one-file version (2026-12-13)
+
+- `npm run build` also writes `release/UltraSim-NDT.html`: the whole tool in one file that opens with a double-click.
+- The same file runs as a page on claude.ai; saving a UT setup there goes through the host.
+- The settings page address is now `#options` (`#settings` is reserved on claude.ai).
+
 ## 0.6.0 (unreleased): PAUT and TFM pages (2026-12-12)
 
 - New PAUT page: linear array in contact, on a wedge or through water; sector and linear scans; focusing at a sound path, a

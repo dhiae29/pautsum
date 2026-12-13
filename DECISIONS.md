@@ -123,3 +123,9 @@
 - **Work limits:** 200 MB of signals and 1.5 billion additions. Above that the page warns and does not compute.
 - **Two old cases now use a true point scatterer** instead of a hole, because holes now reflect at their near edge. Tolerances are unchanged.
 - **The FMC reciprocity case compares two separate computations** (the array numbered from each end), because each pair is now stored once.
+
+## 2026-12-13: One-file version and first online copy
+
+- **`scripts/single-file.mjs` packs the normal build**, without a new dependency. It stops with an error if the bundler output no longer has the expected shape.
+- **Workers run as classic workers in the one-file version.** Chromium browsers refuse module workers on `file://`.
+- **First online copy: a claude.ai page, private to the owner.** It needs no new account and the owner decides who sees it. A permanent public address (GitHub Pages or Cloudflare Pages, ROADMAP.md 2) is still open: it needs the owner's account and the final product name.

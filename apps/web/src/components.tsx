@@ -65,6 +65,9 @@ export function useResizeRedraw(): void {
   useEffect(() => { const f = (): void => again((n) => n + 1); addEventListener('resize', f); return () => removeEventListener('resize', f); }, []);
 }
 
+/** True in the one-file build (scripts/single-file.mjs): no service worker, no separate prototype page. */
+export const SINGLE = 'single' in document.documentElement.dataset;
+
 export function LegacyLink() {
-  return <a class="legacy" href="./legacy/index.html">{t('ws.legacy')}</a>;
+  return SINGLE ? null : <> · <a class="legacy" href="./legacy/index.html">{t('ws.legacy')}</a></>;
 }

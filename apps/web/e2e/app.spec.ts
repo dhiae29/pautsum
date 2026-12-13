@@ -156,14 +156,14 @@ test('TOFD on a 100 mm wall: PCS 230.94 mm, no block to lengthen', async ({ page
 });
 
 test('French: field limits are translated and not rounded', async ({ page }) => {
-  await page.goto('./#settings');
+  await page.goto('./#options');
   await page.getByTestId('language').selectOption('fr');
   await page.getByTestId('nav-ut').click();
   await expect(page.locator('label', { has: page.getByTestId('ut-frequency') })).toContainText('0,5 à 20 MHz');
 });
 
 test('units toggle converts at the UI edge', async ({ page }) => {
-  await page.goto('./#settings');
+  await page.goto('./#options');
   await page.getByTestId('units').selectOption('inch');
   await page.getByTestId('nav-ut').click();
   await page.getByTestId('preset-straight-bw').click();
@@ -222,7 +222,7 @@ test('TOFD shadowing: a crack reaching the back wall hides the back-wall echo un
 });
 
 test('TOFD in Arabic: right-to-left with no horizontal scrolling', async ({ page }) => {
-  await page.goto('./#settings');
+  await page.goto('./#options');
   await page.getByTestId('language').selectOption('ar');
   await page.getByTestId('nav-tofd').click();
   await expect(page.getByTestId('pcs-out')).toBeVisible();
@@ -270,7 +270,7 @@ test('TFM: same set-up as PAUT, the hole is imaged at its near edge, cost is sho
 });
 
 test('PAUT and TFM in Arabic: right-to-left with no horizontal scrolling', async ({ page }) => {
-  await page.goto('./#settings');
+  await page.goto('./#options');
   await page.getByTestId('language').selectOption('ar');
   for (const r of ['paut', 'tfm']) {
     await page.getByTestId(`nav-${r}`).click();
@@ -280,7 +280,7 @@ test('PAUT and TFM in Arabic: right-to-left with no horizontal scrolling', async
 });
 
 test('Arabic switches the page to right-to-left', async ({ page }) => {
-  await page.goto('./#settings');
+  await page.goto('./#options');
   await page.getByTestId('language').selectOption('ar');
   await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
   await expect(page.locator('html')).toHaveAttribute('lang', 'ar');
@@ -301,7 +301,7 @@ test('Validation page runs the cases in a worker with no failures', async ({ pag
 });
 
 test('no horizontal scrolling on the main screens', async ({ page }) => {
-  for (const r of ['ut', 'tofd', 'paut', 'tfm', 'validation', 'settings']) {
+  for (const r of ['ut', 'tofd', 'paut', 'tfm', 'validation', 'options']) {
     await page.goto(`./#${r}`);
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(overflow, r).toBeLessThanOrEqual(0);

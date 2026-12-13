@@ -4,6 +4,7 @@ import { registerSW } from 'virtual:pwa-register';
 import { CORE_VERSION } from '@ultrasim/core';
 import { t, lang, dir } from './i18n/index.ts';
 import { theme } from './state.ts';
+import { SINGLE } from './components.tsx';
 import { ValidationPage, SettingsPage } from './pages.tsx';
 import { TofdWorkspace } from './tofd/TofdWorkspace.tsx';
 import { UtWorkspace } from './ut/UtWorkspace.tsx';
@@ -11,7 +12,7 @@ import { PautWorkspace } from './array/PautWorkspace.tsx';
 import { TfmWorkspace } from './array/TfmWorkspace.tsx';
 import './styles.css';
 
-const ROUTES = ['ut', 'tofd', 'paut', 'tfm', 'validation', 'settings'] as const;
+const ROUTES = ['ut', 'tofd', 'paut', 'tfm', 'validation', 'options'] as const; // not 'settings': claude.ai reserves that address
 type Route = (typeof ROUTES)[number];
 const fromHash = (): Route => { const h = location.hash.slice(1) as Route; return ROUTES.includes(h) ? h : 'ut'; };
 
@@ -33,7 +34,7 @@ function App() {
         <nav class="tabs" aria-label={t('nav.main')}>
           {ws('ut', 'ws.ut.sub')}{ws('tofd', 'ws.tofd.sub')}{ws('paut', 'ws.paut.sub')}{ws('tfm', 'ws.tfm.sub')}
         </nav>
-        <nav class="aux">{ws('validation')}{ws('settings')}</nav>
+        <nav class="aux">{ws('validation')}{ws('options')}</nav>
       </header>
       <p class="disclaimer" role="note" data-testid="disclaimer">{t('disclaimer')}</p>
       <main>
@@ -42,7 +43,7 @@ function App() {
         {route === 'paut' && <PautWorkspace />}
         {route === 'tfm' && <TfmWorkspace />}
         {route === 'validation' && <ValidationPage />}
-        {route === 'settings' && <SettingsPage />}
+        {route === 'options' && <SettingsPage />}
       </main>
       <footer>
         <a href="#validation">{t('footer.version', { version: CORE_VERSION })}</a> · {t('footer.affiliation')} · {t('footer.licence')}
@@ -52,4 +53,4 @@ function App() {
 }
 
 render(<App />, document.getElementById('app') as HTMLElement);
-registerSW({ immediate: true });
+if (!SINGLE) registerSW({ immediate: true });

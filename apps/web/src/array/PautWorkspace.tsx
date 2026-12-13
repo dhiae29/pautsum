@@ -151,7 +151,7 @@ export function PautWorkspace() {
           <p dir="ltr" class="eq">N = A²/4λ − d₁ c₁/c₂</p><p>{t('paut.th.focus')}</p>
           <p>{t('paut.th.field')}</p>
           <h3>{t('ws.limits')}</h3><p>{t('arr.th.limits')}</p>
-          <p>{t('ut.th.validation')} <a href="#validation">{t('nav.validation')}</a> · <LegacyLink /></p>
+          <p>{t('ut.th.validation')} <a href="#validation">{t('nav.validation')}</a><LegacyLink /></p>
         </details>
       </div>
     </div>
