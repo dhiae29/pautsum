@@ -1,5 +1,16 @@
 # Changelog
 
+## Rebuild, Phase 2: plan, waiting for approval (2026-12-14)
+
+- New: `docs/SPEC.md`, `docs/ARCHITECTURE.md`, `docs/DESIGN_SYSTEM.md`, `docs/PLAN.md`, `docs/DECISIONS.md` and a short `CLAUDE.md`.
+- New: three clickable designs in `docs/design/mockups.html`, dark and light, tested in Edge.
+- No change to the app.
+
+## Rebuild, Phase 1: research (2026-12-14)
+
+- New in `docs/research/`: competitors, videos, physics with 69 test cases, standards, probe data sources.
+- 32 values from the physics file were recomputed with separate code; all agree.
+
 ## Rebuild, Phase 0: audit (2026-12-14)
 
 - The old version is tagged `legacy-v1`.
