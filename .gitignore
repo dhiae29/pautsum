@@ -1,12 +1,12 @@
-﻿node_modules/
+node_modules/
 dist/
 release/
 coverage/
 test-results/
 playwright-report/
-tests/characterize.html
+legacy/tests/characterize.html
 *.log
-apps/web/public/legacy/
+legacy/apps/web/public/legacy/
 .claude/
 
 # Screenshots of commercial tools are for private study only

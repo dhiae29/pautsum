@@ -1,4 +1,6 @@
-# UltraSim NDT
+# UltraSim NDT, old version
+
+> Kept for reference. It is no longer developed. Open `UltraSim-NDT.html` (last build) or `index.html` (first prototype) with a double-click. To build it, run the commands below inside this folder.
 
 A free, open-source ultrasonic testing simulator that runs in the browser: conventional UT, TOFD,
 phased array (PAUT) and full matrix capture with the total focusing method (FMC/TFM).
@@ -56,4 +58,4 @@ never a guess. Do not copy from commercial software, manuals, standards or copyr
 
 ## Licence
 
-Code: Apache-2.0 ([LICENSE](LICENSE)). Library data: CC BY 4.0 ([LICENSE-DATA.md](LICENSE-DATA.md)).
+Code: Apache-2.0 ([LICENSE](../LICENSE)). Library data: CC BY 4.0 ([LICENSE-DATA.md](../LICENSE-DATA.md)).
