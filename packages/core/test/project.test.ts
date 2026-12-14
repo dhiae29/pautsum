@@ -132,3 +132,9 @@ test('checks name an empty weld and a missing HAZ', () => {
     { code: 'noHaz', step: 'weld' },
   ]);
 });
+
+test('a scan has at most 1000 steps', () => {
+  const scan = (length: number, step: number) => ({ ...plate, signal: { ...plate.signal, length, step } });
+  expect(findProblem(scan(1, 0.001))).toBeNull();
+  expect(findProblem(scan(1.001, 0.001))).toEqual({ code: 'tooManyPlaces', field: 'signal.step' });
+});

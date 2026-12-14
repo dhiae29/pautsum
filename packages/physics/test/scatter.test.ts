@@ -31,6 +31,24 @@ describe('hole', () => {
   });
 });
 
+describe('hole of any size', () => {
+  it('gives a number at every frequency and size that can be typed', () => {
+    for (const wave of ['L', 'T'] as const)
+      for (const f of [0.1e6, 5e6, 15e6, 50e6, 100e6])
+        for (const r of [0.15e-3, 1.5e-3, 5e-3, 25e-3])
+          for (const turned of [0, 1, Math.PI])
+            expect(holeScatter(wave, turned, f, r, steel).every(Number.isFinite), `${wave} ${f} ${r}`).toBe(
+              true,
+            );
+  });
+  it('a hole far wider than the wave is a mirror: S goes to sqrt(r / 2 / wavelength)', () => {
+    for (const wave of ['L', 'T'] as const) {
+      const c = wave === 'L' ? steel.cL : steel.cT;
+      near(size(holeScatter(wave, 0, 50e6, 25e-3, steel)), Math.sqrt((25e-3 * 50e6) / c / 2), 0.01);
+    }
+  });
+});
+
 describe('crack tip', () => {
   it('W01 surface wave speed', () => {
     expect(surfaceSpeed(steel)).toBeCloseTo(2997.78, 1);

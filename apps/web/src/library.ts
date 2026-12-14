@@ -1,4 +1,5 @@
 import {
+  asOwn,
   fits,
   LIBRARY,
   missing,
@@ -42,10 +43,7 @@ export async function loadOwn() {
 }
 
 async function add(entries: Entry[]): Promise<boolean> {
-  const own = entries.map((e): Entry => {
-    const id = e.record.id.startsWith('own:') ? e.record.id : `own:${e.record.id}`.slice(0, 80);
-    return { ...e, record: { ...e.record, id } } as Entry;
-  });
+  const own = asOwn(entries);
   try {
     for (const entry of own) await ask('library', 'readwrite', (s) => s.put({ id: entry.record.id, entry }));
   } catch {
@@ -66,7 +64,7 @@ export async function removeOwn(id: string) {
 export async function keepRecord(type: RecordType) {
   const record = recordOf(useProject.getState().project, type);
   if (!record) return;
-  const id = `own:${type}:${record.name}`.slice(0, 80);
+  const id = `own:${type}:${record.name}`;
   if (await add([{ type, record: { ...record, id } } as Entry]))
     say(t('library.kept', { name: record.name }));
 }

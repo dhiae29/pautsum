@@ -1,5 +1,15 @@
 # Changelog
 
+## Fixes after the review of phase 6 (2026-12-14)
+
+- The echo of a round hole has a number at every size and frequency. Before, 54 library probes of 7.5 MHz and more gave no signals.
+- A beam that misses the part no longer stops the sound field. After any crash the page says so, and the next change starts again.
+- The same project changed in two tabs: both versions are kept.
+- 6 dB drop measures one flaw, not everything between two flaws.
+- Own library records with the same name in one file are all kept.
+- The place slider and the axis of the pictures show the same number, also when no step lies in the middle.
+- C-scan and D-scan of a long weld take about half the time.
+
 ## Rebuild, Phase 6: beam and signals (2026-12-14)
 
 - Flaws: crack, lack of fusion, lack of penetration, notch, porosity, slag, side-drilled hole, flat-bottom hole. Type their numbers or drag them on the drawing.

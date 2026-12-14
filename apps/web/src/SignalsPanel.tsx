@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { Explain } from './Explain.tsx';
 import { button } from './form.tsx';
 import { AScan, ScanPlot, whereIs, type Look, type Scan } from './scanPlots.tsx';
-import { middleOf, placeNow, shownOf, useSignals, wantSignals, type Shown } from './signals.ts';
+import { alongOf, placeNow, shownOf, useSignals, wantSignals, type Shown } from './signals.ts';
 import { activeIndex, useProject } from './store.ts';
 import { usePrefs, useUi } from './ui.ts';
 import { factText } from './words.ts';
@@ -130,7 +130,7 @@ function Panel({ shown, stale }: { shown: Shown; stale: boolean }) {
   const { t, i18n } = useTranslation();
   const { beam: wantedBeam, place: wantedPlace, scan: wantedScan } = useUi();
   const unit = usePrefs((s) => s.unit);
-  const { group, plan, screen, places, project } = shown;
+  const { group, plan, screen, places } = shown;
   const { beams, filled, lateral } = screen.signals;
   const beam = Math.min(wantedBeam, beams - 1);
   const place = placeNow(shown, wantedPlace);
@@ -178,7 +178,7 @@ function Panel({ shown, stale }: { shown: Shown; stale: boolean }) {
         </label>
         <label className="flex items-center gap-2">
           <span className="num min-w-40">
-            {t('signals.place', { at: text((place - middleOf(shown)) * project.signal.step, 'length') })}
+            {t('signals.place', { at: text(alongOf(shown, place), 'length') })}
           </span>
           <input
             type="range"

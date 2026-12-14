@@ -1,4 +1,4 @@
-import { div, mul, plus, rootOf, sub, times, turn, type Complex } from './complex.ts';
+import { conj, div, mul, plus, rootOf, sub, times, turn, type Complex } from './complex.ts';
 import { atInterface } from './interface.ts';
 import { DEG, type Wave } from './waves.ts';
 
@@ -9,9 +9,9 @@ export interface Solid {
 }
 const speed = (m: Solid, w: Wave) => (w === 'L' ? m.cL : m.cT);
 
-/** Bessel functions J and Y of order 0 to n. J from the top down, which is stable; Y from the bottom up. */
-function bessel(n: number, x: number): { J: Float64Array; Y: Float64Array } {
-  const top = 2 * Math.ceil((Math.max(n, x) + 40) / 2);
+/** J + iY of order 0 and 1 (Bessel functions). J from a high order down, which is stable, and Y0 from the sum of J. */
+function firstTwo(x: number): [Complex, Complex] {
+  const top = 2 * Math.ceil((x + 40) / 2);
   const J = new Float64Array(top + 2);
   const at = (k: number) => J[k] as number;
   J[top] = 1e-300;
@@ -25,13 +25,13 @@ function bessel(n: number, x: number): { J: Float64Array; Y: Float64Array } {
   const euler = 0.5772156649015329;
   let t = 0;
   for (let k = 1; 2 * k <= top; k++) t += ((k % 2 ? -1 : 1) * at(2 * k)) / k;
-  const Y = new Float64Array(n + 2);
-  Y[0] = (2 / Math.PI) * (Math.log(x / 2) + euler) * at(0) - (4 / Math.PI) * t;
-  Y[1] = (at(1) * (Y[0] as number) - 2 / (Math.PI * x)) / at(0);
-  for (let k = 1; k <= n; k++) Y[k + 1] = ((2 * k) / x) * (Y[k] as number) - (Y[k - 1] as number);
-  return { J, Y };
+  const Y0 = (2 / Math.PI) * (Math.log(x / 2) + euler) * at(0) - (4 / Math.PI) * t;
+  const Y1 = (at(1) * Y0 - 2 / (Math.PI * x)) / at(0);
+  return [
+    [at(0), Y0],
+    [at(1), Y1],
+  ];
 }
-
 /**
  * Echo of a round hole across the beam, exact (PHYSICS.md 6.1: Lopez-Sanchez et al. 2005, Brind et al. 1984, as coded
  * in arim). The same wave comes back. `turned` is the angle in radians between the way back to the source and the way
@@ -42,20 +42,31 @@ export function holeScatter(wave: Wave, turned: number, f: number, radius: numbe
   const be = ((2 * Math.PI * f) / solid.cT) * radius;
   // The wave that arrives first, the other one second: the two series have the same form.
   const [x, y] = wave === 'L' ? [al, be] : [be, al];
-  const terms = Math.max(10, Math.ceil(4 * be));
-  const [A, B] = [bessel(terms + 1, x), bessel(terms + 1, y)];
-  type Set = typeof A;
-  const H = ({ J, Y }: Set, n: number, s: number): Complex =>
-    n < 0 ? [-(J[1] as number), -s * (Y[1] as number)] : [J[n] as number, s * (Y[n] as number)];
-  const c = (b: Set, v: number, n: number, s: number) =>
-    sub(times(H(b, n, s), n * n + n - (be * be) / 2), times(H(b, n - 1, s), v));
-  const d = (b: Set, v: number, n: number, s: number) =>
-    sub(times(H(b, n, s), n * n + n), times(H(b, n - 1, s), n * v));
+  // The functions grow without limit with the order n, but only two things of them are needed: H(n-1) / H(n), which
+  // follows from H(n+1) = 2n/x H(n) - H(n-1), and the turn conj(H(n)) / H(n). So nothing overflows at any size.
+  const ratios = (v: number) => {
+    const [h0, h1] = firstTwo(v);
+    return { q: div(times(h1, -1), h0), next: div(h0, h1), turned: div(conj(h0), h0) };
+  };
+  const [A, B] = [ratios(x), ratios(y)];
+  const step = (r: typeof A, v: number, n: number) => {
+    r.q = n === 1 ? r.next : div([1, 0], sub([(2 * (n - 1)) / v, 0], r.q));
+    r.turned = mul(r.turned, div(r.q, conj(r.q)));
+  };
+  const c = (q: Complex, v: number, n: number) => sub([n * n + n - (be * be) / 2, 0], times(q, v));
+  const d = (q: Complex, v: number, n: number) => sub([n * n + n, 0], times(q, n * v));
   let sum: Complex = [0, 0];
+  // Orders over the number of waves round the hole add nothing.
+  const terms = Math.ceil(be + 4 * Math.cbrt(be) + 10);
   for (let n = 0; n <= terms; n++) {
-    const [c1, d1] = [c(B, y, n, 1), d(B, y, n, 1)];
-    const over = sub(mul(c(A, x, n, 1), c1), mul(d(A, x, n, 1), d1));
-    const under = sub(mul(c(A, x, n, -1), c1), mul(d(A, x, n, -1), d1));
+    if (n) {
+      step(A, x, n);
+      step(B, y, n);
+    }
+    const [c1, d1] = [c(B.q, y, n), d(B.q, y, n)];
+    const back = conj(A.q);
+    const over = sub(mul(c(A.q, x, n), c1), mul(d(A.q, x, n), d1));
+    const under = mul(A.turned, sub(mul(c(back, x, n), c1), mul(d(back, x, n), d1)));
     const term = mul([0, 1 / (2 * x)], plus([1, 0], div(under, over)));
     sum = plus(sum, times(term, (n ? 2 : 1) * Math.cos(n * (turned + Math.PI))));
   }

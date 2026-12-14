@@ -1,41 +1,36 @@
 import type { Group, Project } from '@ultrasim/core';
 import {
   beamField,
-  cScan,
-  dScan,
   groupSignals,
   placesOf,
   prepareGroup,
   readyKey,
+  scansOf,
   screenOf,
   type BeamField,
   type GroupSignals,
   type Mute,
   type Ready,
+  type Scans,
 } from '@ultrasim/physics';
 
 export type Ask =
   | { what: 'signals'; project: Project; index: number }
   | { what: 'field'; project: Project; index: number; beam: number };
 
-export interface Scans {
+export interface Answered extends Scans {
   signals: GroupSignals;
-  /** Highest point in gate A, place after place. */
-  top: Float32Array;
-  /** Highest point at each depth, place after place. */
-  side: Float32Array;
-  depths: { from: number; to: number; rows: number };
 }
 export type Answer =
   | { what: 'progress'; share: number }
-  | { what: 'signals'; result: Scans | Mute }
+  | { what: 'signals'; result: Answered | Mute }
   | { what: 'field'; result: BeamField | Mute };
 
 /** What was prepared for each group: a changed flaw, gate or gain then takes a moment only. */
 const kept = new Map<number, { key: string; ready: Ready | Mute }>();
 const ROWS = 160;
 
-function signalsOf(project: Project, index: number): Scans | Mute {
+function signalsOf(project: Project, index: number): Answered | Mute {
   const key = readyKey(project, index);
   let now = kept.get(index);
   if (now?.key !== key) {
@@ -48,15 +43,7 @@ function signalsOf(project: Project, index: number): Scans | Mute {
   if (typeof signals === 'string' || typeof ready === 'string') return signals as Mute;
   const group = project.groups[index] as Group;
   const screen = screenOf(project, group, signals);
-  const places = placesOf(project);
-  const ends = ready.plan.beams.flatMap((b) => b.legs.flatMap((l) => [l.a[1], l.b[1]]));
-  const [from, to] = [Math.min(...ends), Math.max(...ends)];
-  return {
-    signals,
-    top: cScan(screen, group, 'A', places),
-    side: dScan(screen, ready.plan, places, from, to, ROWS),
-    depths: { from, to, rows: ROWS },
-  };
+  return { signals, ...scansOf(screen, group, ready.plan, placesOf(project), ROWS) };
 }
 
 const send = (a: Answer) => postMessage(a);

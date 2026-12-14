@@ -47,7 +47,6 @@
     "template": "New from a template",
     "picture": "Save the drawing as a picture (PNG)",
     "print": "Print the report, or save it as PDF",
-    "laws": "Save the focal laws as CSV",
     "selectGroup": "Edit the groups",
     "selectCoverage": "Show the coverage",
     "selectReport": "Show the report",
@@ -361,7 +360,8 @@
       "noDensity": "No signals: the density or a speed of the material is not known. Fill it in under Material.",
       "noSize": "No signals: the frequency or the size of the probe is not known. Fill it in under Probe and wedge.",
       "kind": "No signals: curved and annular arrays are not in this model yet.",
-      "noBeams": "No signals: this group has no beams. See Checks."
+      "noBeams": "No signals: there is no beam in the part here. See Checks.",
+      "failed": "No signals: the app made a mistake while working them out. Change a value to try again."
     },
     "filled": {
       "bandwidth": "Bandwidth not known: 60 % is used.",
@@ -448,14 +448,14 @@
     "linkFailed": "The link could not be copied. Save a project file instead",
     "opened": "Opened: {{name}}",
     "storage": "Changes cannot be saved on this device. Save a project file before you leave",
+    "failed": "Something went wrong in the app while working this out. Your project is safe. Change a value to try again",
+    "otherTab": "This project was also changed in another tab. Both are kept: the version on this screen is now a second project with the same name",
     "dismiss": "Close message"
   },
   "compact": {
     "readOnly": "Phone view: read only. Use a tablet or a computer to change the plan"
   },
   "newName": "New project",
-  "on": "on",
-  "off": "off",
   "choice": {
     "part.taperOn": {
       "back": "far side",
@@ -794,7 +794,7 @@
     },
     "halfDrop": {
       "name": "Length by 6 dB drop",
-      "what": "The probe moves along the weld. Both ends are where the highest echo has fallen to half. It is right only for flaws that are longer than the beam is wide.",
+      "what": "The probe moves along the weld. Both ends are where the highest echo has fallen to half. Where the echo falls under a quarter, the flaw is over and another one may start. It is right only for flaws that are longer than the beam is wide.",
       "formula": "length = y₂ − y₁ at half height",
       "source": "Common practice. The rule for waves on top of the echo is ours: DECISIONS.md",
       "test": "signals.test.ts, 40 mm flaw within 1 mm"
@@ -824,7 +824,6 @@
     "shaftText": "Straight beam from the end"
   },
   "report": {
-    "title": "Report",
     "text": "A report with the drawing, the groups, the coverage and the warnings. Your browser prints it, or saves it as PDF.",
     "print": "Print or save as PDF",
     "picture": "Save drawing (PNG)",

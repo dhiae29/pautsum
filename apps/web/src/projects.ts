@@ -32,11 +32,13 @@ export const deleteProject = (id: string) => ask('projects', 'readwrite', (s) =>
 let timer = 0;
 let warned = false;
 let latest: Saved | null = null;
+/** When each project was changed, as far as this tab knows. A later time in the storage comes from another tab. */
+const seen = new Map<string, number>();
 
 /** Writes the open project at once, so closing the page never loses the last change. */
-function keepOpen() {
+function keepOpen(changed = Date.now()) {
   const { id, project } = useProject.getState();
-  latest = { id, project, changed: Date.now() };
+  latest = { id, project, changed };
   try {
     localStorage.setItem(OPEN, JSON.stringify(latest));
   } catch {
@@ -51,7 +53,23 @@ async function saveNow() {
   if (!latest) return;
   const entry = latest;
   try {
-    await ask('projects', 'readwrite', (s) => s.put(entry));
+    let other = false;
+    await ask('projects', 'readwrite', (s) => {
+      const stored = s.get(entry.id) as IDBRequest<Saved | undefined>;
+      // Reading and writing are one step here, so no other tab can come in between.
+      stored.onsuccess = () => {
+        other = (stored.result?.changed ?? 0) > (seen.get(entry.id) ?? 0);
+        const id = other ? crypto.randomUUID() : entry.id;
+        seen.set(id, entry.changed);
+        s.put({ ...entry, id });
+        if (other && useProject.getState().id === entry.id) {
+          useProject.setState({ id });
+          keepOpen();
+        }
+      };
+      return stored;
+    });
+    if (other) say(i18n.t('message.otherTab'), true);
     warned = false;
   } catch {
     // Private windows and full disks. Say it once, not at every change.
@@ -71,10 +89,12 @@ export function startAutosave() {
 
 // ---- open ----
 
-async function switchTo(project: Project, id?: string) {
+async function switchTo(project: Project, saved?: Saved) {
   if (timer) await saveNow();
-  useProject.getState().open(project, id);
-  keepOpen();
+  useProject.getState().open(project, saved?.id);
+  if (saved) seen.set(saved.id, saved.changed);
+  // Opening is no change. With a new time, another tab would take it for one.
+  keepOpen(saved?.changed);
   await saveNow();
 }
 
@@ -93,9 +113,9 @@ export function openFile() {
 }
 
 /** A project from the list may be from an older version of the app, so it is read like a file. */
-export async function openSaved({ id, project }: Saved) {
-  const result = readProject(JSON.stringify(project));
-  if (result.ok) await switchTo(result.project, id);
+export async function openSaved(saved: Saved) {
+  const result = readProject(JSON.stringify(saved.project));
+  if (result.ok) await switchTo(result.project, saved);
   else say(readText(i18n.t, result, usePrefs.getState().unit), true);
 }
 
@@ -119,6 +139,7 @@ export async function openAtStart() {
       useProject.getState().open(checked.project, saved.id);
       // The page may have closed before the list was written.
       latest = { ...saved, project: checked.project };
+      seen.set(saved.id, saved.changed);
       await saveNow();
     }
   } catch {

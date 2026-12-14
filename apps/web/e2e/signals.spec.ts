@@ -131,3 +131,57 @@ test('it says why there are no signals, and which flaw lies outside', async ({ p
   await page.getByRole('button', { name: /Flaw does not lie in the metal/ }).click();
   await expect(value(page, 'Depth of its middle')).toHaveValue('50');
 });
+
+test('a probe beside the part, and a crash of the worker, do not stop the views for good', async ({
+  page,
+}) => {
+  // The next job of the worker that is asked for this fails, like a mistake in the app.
+  await page.evaluate(() => {
+    const post = Worker.prototype.postMessage;
+    Worker.prototype.postMessage = function (this: Worker, job: { what?: string }) {
+      if (job.what !== (window as { failAt?: string }).failAt) return post.call(this, job);
+      (window as { failAt?: string }).failAt = undefined;
+      this.dispatchEvent(new ErrorEvent('error'));
+    };
+  });
+  const fail = (what: string) =>
+    page.evaluate((w) => void ((window as { failAt?: string }).failAt = w), what);
+  await template(page, /^Plate, single V/);
+  await ready(page);
+  await step(page, /^Signals/);
+  await page.getByLabel('Sound of the beam').check();
+  const none = page.getByText('there is no beam in the part here');
+  const offset = async (v: string) => {
+    await step(page, /^Groups/);
+    await value(page, 'Centre to probe front').fill(v);
+    await page.keyboard.press('Enter');
+    await step(page, /^Signals/);
+  };
+  await offset('80');
+  await expect(none).toBeVisible();
+  await offset('12');
+  await expect(none).toBeHidden();
+  await ready(page);
+
+  await fail('signals');
+  await value(page, 'Gain').fill('3');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#message')).toContainText('Something went wrong');
+  await expect(signals(page)).toContainText('the app made a mistake');
+  await value(page, 'Gain').fill('0');
+  await page.keyboard.press('Enter');
+  await ready(page);
+});
+
+test('the place under the slider is the place on the axis', async ({ page }) => {
+  await template(page, /^Plate, single V/);
+  await step(page, /^Signals/);
+  // 34 places: none of them is in the middle.
+  await value(page, 'Step of the scan').fill('3');
+  await page.keyboard.press('Enter');
+  await ready(page);
+  await signals(page).getByRole('slider').nth(1).fill('0');
+  await expect(signals(page)).toContainText('Along the weld -49.5 mm');
+  await signals(page).getByRole('slider').nth(1).fill('33');
+  await expect(signals(page)).toContainText('Along the weld 49.5 mm');
+});

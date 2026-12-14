@@ -47,6 +47,7 @@ Not validated, our own rules: the width of a beam in the coverage sum (near fiel
 | A skip is the mirror image of the direct way | Mirror | `field.test.ts` | within 0.01 ns |
 | Fresnel integrals | Abramowitz and Stegun, table 7.7 | `field.test.ts` | as printed |
 | Hole: exact series for L and T | Brind, Achenbach and Gubernatis 1984, PHYSICS.md 6.1 | S01 to S03. `scatter.test.ts` | within 0.00001 |
+| Hole far wider than the wave, 50 mm at 50 MHz | Mirror rule: S = √(radius / 2 wavelengths) | `scatter.test.ts`. Also: a number at every size and frequency that can be typed | within 1 % |
 | Flat face (Kirchhoff) | PHYSICS.md 6.2 | S09: factor 2 cos(angle), 0 to 60° | within 0.2 % |
 | Crack tip | Ogilvy and Temple 1983; Achenbach and Gautesen 1977, PHYSICS.md 6.3 | S10, S12, S13, S25; S11 also with its phase | S12 and S25 as printed in PHYSICS.md |
 | Crack tip against our full-wave solver | - | W07 | within 0.6 dB |
@@ -56,7 +57,7 @@ Not validated, our own rules: the width of a beam in the coverage sum (near fiel
 | TOFD tips against the back wall, 25 mm plate, whole chain | PHYSICS.md 8 | S15: -22.1 and -19.9 dB, opposite phase | within 0.2 dB |
 | Back wall echo of a round probe, near field to far away, whole chain | Rogers and Van Buren 1974 | 8 to 80 mm | within 0.5 dB (worst found: 0.26 dB) |
 | Reference hole at 80 %; TCG; gain | Definition | `signals.test.ts` | within 0.5 dB |
-| Length by 6 dB drop | Definition | Lack of fusion 40 mm long | within 1 mm |
+| Length by 6 dB drop | Definition | Lack of fusion 40 mm long. Two flaws in one scan are measured apart | within 1 mm |
 | Depth of two TOFD tips | PHYSICS.md 8 | 15 and 25 mm deep, from the signal | within 0.3 mm |
 | Near field and beam edges of the drawn field | PHYSICS.md 3.1 | `signals.test.ts` | within 10 % |
 

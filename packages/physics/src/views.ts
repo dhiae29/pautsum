@@ -208,62 +208,56 @@ export function placeOn(beam: Beam, path: number): { x: number; z: number; leg: 
   return null;
 }
 
-/** C-scan: the highest point in one gate, for each place of the scan and each beam, place after place. */
-export function cScan(screen: Screen, group: Group, name: GateName, places: number): Float32Array {
-  const { beams, dt, c } = screen.signals;
-  const map = new Float32Array(places * beams);
-  for (let p = 0; p < places; p++)
-    for (let b = 0; b < beams; b++) {
-      const h = heights(signalAt(screen, b, p));
-      const gate = gatesOf(group, h, dt, c).find((g) => g.name === name);
-      map[p * beams + b] = gate ? (readGate(gate, h, dt, c)?.height ?? 0) : 0;
-    }
-  return map;
+/** Highest points of a whole scan, for each place along the weld, place after place. */
+export interface Scans {
+  /** C-scan: in gate A, for each beam. */
+  top: Float32Array;
+  /** D-scan: at each depth, over all beams. */
+  side: Float32Array;
+  depths: { from: number; to: number; rows: number };
 }
 
 /**
- * D-scan: the highest point at each depth over all beams, for each place of the scan, place after place. Between two
- * neighbour beams the height follows a straight line, or there would be stripes where no beam passes.
+ * C-scan and D-scan together, because working out the signals takes nearly all of the time. In the D-scan the height
+ * between two neighbour beams follows a straight line, or there would be stripes where no beam passes.
  */
-export function dScan(
-  screen: Screen,
-  plan: GroupPlan,
-  places: number,
-  top: number,
-  bottom: number,
-  rows: number,
-): Float32Array {
+export function scansOf(screen: Screen, group: Group, plan: GroupPlan, places: number, rows: number): Scans {
   const { beams, samples, dt, c } = screen.signals;
+  const ends = plan.beams.flatMap((b) => b.legs.flatMap((l) => [l.a[1], l.b[1]]));
+  const [from, to] = [Math.min(...ends), Math.max(...ends)];
   const row = new Float32Array(beams * samples).fill(NaN);
   const leg = new Uint8Array(beams * samples);
   for (let b = 0; b < beams; b++)
     for (let k = 0; k < samples; k++) {
       const at = placeOn(plan.beams[b] as Beam, (k * dt * c) / 2);
       if (!at) continue;
-      row[b * samples + k] = ((at.z - top) / (bottom - top)) * rows;
+      row[b * samples + k] = ((at.z - from) / (to - from)) * rows;
       leg[b * samples + k] = at.leg;
     }
-  const map = new Float32Array(places * rows);
+  const top = new Float32Array(places * beams);
+  const side = new Float32Array(places * rows);
   for (let p = 0; p < places; p++) {
     const put = (r: number, h: number) => {
-      if (r >= 0 && r < rows && h > (map[p * rows + r] as number)) map[p * rows + r] = h;
+      if (r >= 0 && r < rows && h > (side[p * rows + r] as number)) side[p * rows + r] = h;
     };
     let last: Float32Array | null = null;
     for (let b = 0; b < beams; b++) {
       const now = heights(signalAt(screen, b, p));
+      const gate = gatesOf(group, now, dt, c).find((g) => g.name === 'A');
+      top[p * beams + b] = gate ? (readGate(gate, now, dt, c)?.height ?? 0) : 0;
       for (let k = 0; k < samples; k++) {
         const i = b * samples + k;
         const [r, h] = [row[i] as number, now[k] as number];
         put(Math.floor(r), h);
         if (!last || leg[i] !== leg[i - samples]) continue;
         const [r0, h0] = [row[i - samples] as number, last[k] as number];
-        const [from, to] = [Math.floor(Math.min(r, r0)) + 1, Math.floor(Math.max(r, r0))];
-        for (let j = from; j < to; j++) put(j, h0 + ((j + 0.5 - r0) / (r - r0)) * (h - h0));
+        const [low, high] = [Math.floor(Math.min(r, r0)) + 1, Math.floor(Math.max(r, r0))];
+        for (let j = low; j < high; j++) put(j, h0 + ((j + 0.5 - r0) / (r - r0)) * (h - h0));
       }
       last = now;
     }
   }
-  return map;
+  return { top, side, depths: { from, to, rows } };
 }
 
 /**
@@ -276,13 +270,14 @@ export function halfDrop(line: ArrayLike<number>, step: number, least: number) {
   const most = line[top] as number;
   if (!(most >= least)) return null;
   const half = most / 2;
-  // The last place on each side that is still over half. Waves on top of the flaw do not end it.
-  let [a, b] = [top, top];
-  for (let i = 0; i < line.length; i++)
-    if ((line[i] as number) >= half) {
-      a = Math.min(a, i);
-      b = Math.max(b, i);
-    }
+  // The last place on each side that is still over half. Waves on top of the flaw do not end it, but where the echo
+  // falls under a quarter (-12 dB) the flaw is over, and what comes after that is another one.
+  const last = (way: 1 | -1) => {
+    let end = top;
+    for (let i = top; (line[i] as number) >= half / 2; i += way) if ((line[i] as number) >= half) end = i;
+    return end;
+  };
+  const [a, b] = [last(-1), last(1)];
   if (a === 0 || b === line.length - 1) return null;
   const cross = (inside: number, outside: number) => {
     const [x, y] = [line[inside] as number, line[outside] as number];

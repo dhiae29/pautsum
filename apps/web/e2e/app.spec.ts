@@ -169,6 +169,33 @@ test('a link holds the project and leaves the address after opening', async ({ p
   await expect(other.locator('#message')).toContainText('Not opened');
 });
 
+test('the same project in two tabs: no change is lost', async ({ page, context }) => {
+  const names = async () =>
+    (await stored(page)).map(
+      ({ project }) => project as unknown as { weld: { haz: number; rootGap: number } },
+    );
+  await start(page);
+  await type(page, 'Root gap', '4');
+  await expect.poll(async () => (await names()).length).toBe(1);
+  const other = await context.newPage();
+  await start(other);
+  await expect(field(other, 'Root gap')).toHaveValue('4');
+  await type(page, 'Root gap', '5');
+  await expect.poll(async () => (await names())[0]?.weld.rootGap).toBe(0.005);
+  await type(other, 'HAZ width', '15');
+  await expect(other.locator('#message')).toContainText('in another tab');
+  await expect(page.locator('#message')).toBeEmpty();
+  // Both go on, each with its own project.
+  await type(page, 'Root gap', '6');
+  await type(other, 'HAZ width', '16');
+  await expect
+    .poll(async () => (await names()).map(({ weld }) => [weld.rootGap, weld.haz]).sort())
+    .toEqual([
+      [0.004, 0.016],
+      [0.006, 0.01],
+    ]);
+});
+
 test('projects on the device: open another, delete asks first', async ({ page }) => {
   await start(page);
   await type(page, 'HAZ width', '21');

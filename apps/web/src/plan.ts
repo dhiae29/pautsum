@@ -1,6 +1,7 @@
 import type { Group, Project } from '@ultrasim/core';
 import { planGroup, type Coverage, type GroupPlan } from '@ultrasim/physics';
 import { create } from 'zustand';
+import { runner } from './runner.ts';
 import { useProject } from './store.ts';
 
 const known = new WeakMap<Project, GroupPlan[]>();
@@ -32,20 +33,20 @@ export const useCoverage = create<Result>()(() => ({ coverage: null, of: null })
 
 /** Works out the coverage next to the screen, always for the newest project. */
 export function startCoverage() {
-  const worker = new Worker(new URL('./plan.worker.ts', import.meta.url), { type: 'module' });
-  let asked: Project | null = null;
-  const ask = () => {
-    const { project } = useProject.getState();
-    if (asked || useCoverage.getState().of === project) return;
-    if (!project.weld || !project.groups.length) return useCoverage.setState({ coverage: null, of: project });
-    asked = project;
-    worker.postMessage(project);
-  };
-  worker.onmessage = ({ data }: MessageEvent<Coverage | null>) => {
-    useCoverage.setState({ coverage: data, of: asked });
-    asked = null;
-    ask();
-  };
+  const ask = runner<Project, Coverage | null, Project>(
+    () => new Worker(new URL('./plan.worker.ts', import.meta.url), { type: 'module' }),
+    () => {
+      const { project } = useProject.getState();
+      if (project.weld && project.groups.length) return { ask: project, key: project };
+      if (useCoverage.getState().of !== project) useCoverage.setState({ coverage: null, of: project });
+      return null;
+    },
+    (project) => useCoverage.getState().of === project,
+    (a, project) => {
+      useCoverage.setState({ coverage: a === 'failed' ? null : a, of: project });
+      return true;
+    },
+  );
   useProject.subscribe(ask);
   ask();
 }

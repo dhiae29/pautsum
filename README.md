@@ -4,11 +4,11 @@ Free scan planner and simulator for ultrasonic testing of welds: UT, PAUT, TOFD 
 
 **For planning and training only. It does not replace a qualified procedure, a calibration on real blocks or a performance demonstration. It never says accept or reject.**
 
-![The window](docs/progress/phase-3-window-dark.png)
+![The window](docs/progress/phase-6-signals-light.png)
 
 ## State
 
-Being rebuilt. Now working: the window, the project, and a plate with a single-V weld. No beams or echoes yet. Order of work: [docs/PLAN.md](docs/PLAN.md).
+Being rebuilt. Now working: 15 components and 13 weld types, the probe library, beams and coverage, flaws, A-scans and scan pictures for UT, PAUT and TOFD, and a report. TFM and the full wave model come next. Nothing has been compared with real steel yet. Order of work: [docs/PLAN.md](docs/PLAN.md).
 
 The old version, with working UT, TOFD, PAUT and TFM pages, is in [legacy/](legacy/README.md). Open `legacy/UltraSim-NDT.html` with a double-click.
 

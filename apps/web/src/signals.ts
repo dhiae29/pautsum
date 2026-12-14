@@ -13,14 +13,15 @@ import {
 } from '@ultrasim/physics';
 import { layBeams, paint, type View } from '@ultrasim/render';
 import { create } from 'zustand';
-import type { Answer, Ask, Scans } from './signals.worker.ts';
 import { plansOf } from './plan.ts';
+import { runner } from './runner.ts';
+import type { Answer, Answered, Ask } from './signals.worker.ts';
 import { activeIndex, useProject } from './store.ts';
 import { useUi } from './ui.ts';
 
 interface Signals {
   /** The last answer. It can belong to an older project: compare `of`. */
-  result: Scans | Mute | null;
+  result: Answered | Mute | 'failed' | null;
   of: Project | null;
   index: number;
   /** 0 to 1 while something new is worked out. null: nothing is. */
@@ -37,7 +38,7 @@ export const useSignals = create<Signals>()(() => ({
 }));
 
 interface Field {
-  field: BeamField | Mute | null;
+  field: BeamField | Mute | 'failed' | null;
   of: Project | null;
   index: number;
   beam: number;
@@ -51,39 +52,12 @@ export function wantSignals() {
   return () => useSignals.setState((s) => ({ wanted: s.wanted - 1 }));
 }
 
-/** Works next to the screen, one thing at a time, and always goes on with the newest project. */
-function runner<Key>(
-  now: () => { ask: Ask; key: Key } | null,
-  isDone: (key: Key) => boolean,
-  done: (a: Answer, key: Key) => void,
-) {
-  let worker: Worker | null = null;
-  let asked: Key | null = null;
-  const next = () => {
-    if (asked) return;
-    const want = now();
-    if (!want || isDone(want.key)) return;
-    worker ??= start();
-    asked = want.key;
-    worker.postMessage(want.ask);
-  };
-  const start = () => {
-    const w = new Worker(new URL('./signals.worker.ts', import.meta.url), { type: 'module' });
-    w.onmessage = ({ data }: MessageEvent<Answer>) => {
-      const key = asked as Key;
-      if (data.what !== 'progress') asked = null;
-      done(data, key);
-      if (data.what !== 'progress') next();
-    };
-    return w;
-  };
-  return next;
-}
-
+const worker = () => new Worker(new URL('./signals.worker.ts', import.meta.url), { type: 'module' });
 type Key = { project: Project; index: number; beam: number };
 
 export function startSignals() {
-  const signals = runner<Key>(
+  const signals = runner<Ask, Answer, Key>(
+    worker,
     () => {
       const s = useProject.getState();
       const index = activeIndex(s);
@@ -97,12 +71,17 @@ export function startSignals() {
       return s.of === project && s.index === index;
     },
     (a, { project, index }) => {
-      if (a.what === 'progress') useSignals.setState({ progress: a.share });
-      else if (a.what === 'signals')
-        useSignals.setState({ result: a.result, of: project, index, progress: null });
+      if (a !== 'failed' && a.what === 'progress') {
+        useSignals.setState({ progress: a.share });
+        return false;
+      }
+      const result = a === 'failed' ? a : a.what === 'signals' ? a.result : null;
+      useSignals.setState({ result, of: project, index, progress: null });
+      return true;
     },
   );
-  const field = runner<Key>(
+  const field = runner<Ask, Answer, Key>(
+    worker,
     () => {
       const s = useProject.getState();
       const index = activeIndex(s);
@@ -116,7 +95,9 @@ export function startSignals() {
       return f.of === project && f.index === index && f.beam === beam;
     },
     (a, { project, index, beam }) => {
-      if (a.what === 'field') useField.setState({ field: a.result, of: project, index, beam });
+      const field = a === 'failed' ? a : a.what === 'field' ? a.result : null;
+      useField.setState({ field, of: project, index, beam });
+      return true;
     },
   );
   const both = () => {
@@ -133,14 +114,14 @@ export function startSignals() {
 
 /** One finished answer with everything it was made from, so that all pictures of it fit together. */
 export interface Shown {
-  scans: Scans;
+  scans: Answered;
   project: Project;
   group: Group;
   plan: GroupPlan;
   screen: Screen;
   places: number;
 }
-const ready = new WeakMap<Scans, Shown>();
+const ready = new WeakMap<Answered, Shown>();
 /** The answer for the group on the screen, also an old one while the new one is worked out. null: there is none. */
 export function shownOf({ result, of, index }: Signals, active: number): Shown | null {
   const group = of?.groups[index];
@@ -160,7 +141,9 @@ export function shownOf({ result, of, index }: Signals, active: number): Shown |
   return shown;
 }
 
-export const middleOf = (s: Shown) => (s.places - 1) >> 1;
+const middleOf = (s: Shown) => (s.places - 1) >> 1;
+/** Distance of a place from the middle of the scan, where the flaws count from. */
+export const alongOf = (s: Shown, place: number) => (place - (s.places - 1) / 2) * s.project.signal.step;
 /** The chosen place along the weld, as a step of this scan. */
 export const placeNow = (s: Shown, place: number | null) => Math.min(place ?? middleOf(s), s.places - 1);
 

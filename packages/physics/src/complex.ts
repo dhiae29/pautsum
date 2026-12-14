@@ -1,5 +1,6 @@
 export type Complex = readonly [re: number, im: number];
 
+export const conj = (a: Complex): Complex => [a[0], -a[1]];
 export const mul = (a: Complex, b: Complex): Complex => [
   a[0] * b[0] - a[1] * b[1],
   a[0] * b[1] + a[1] * b[0],

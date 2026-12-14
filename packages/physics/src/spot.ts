@@ -34,7 +34,8 @@ export function beamField(project: Project, index: number, beamIndex: number): B
   const made = stationsOf(project, group, plan);
   if (typeof made === 'string') return made;
   const beam = plan.beams[beamIndex] as Beam | undefined;
-  if (!beam) return 'noBeams';
+  // Beside the part a beam has no path.
+  if (!beam?.legs.length) return 'noBeams';
   // A pair has one station with both probes; its second beam is the receiver.
   const pair = made.stations[0]?.rx && plan.beams.length === 2 && made.stations[0].beams.length === 1;
   const station = pair ? made.stations[0] : made.stations.find((s) => s.beams.includes(beamIndex));

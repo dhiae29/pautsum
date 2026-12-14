@@ -68,7 +68,9 @@ Sensible defaults chosen without asking. Earlier decisions for the old version a
 | 62 | Grain noise is made by chance numbers that are always the same. The user types how far it lies under the reference | Two pictures of the same plan must be equal | New noise each time |
 | 63 | A probe that is turned sideways (skew), and curved or annular arrays, give beams but no signals | The field model works in the plane of the drawing | A wrong picture |
 | 64 | Along the weld, the height of a flaw is worked out for the middle frequency only | Twenty times quicker. Length by 6 dB drop stays within 1 mm | All frequencies |
-| 65 | 6 dB drop: the ends are the last places that are still over half of the highest echo | Waves on top of the echo do not cut the flaw in two | First place under half |
+| 65 | 6 dB drop: the ends are the last places that are still over half of the highest echo, going out from it until the echo falls under a quarter | Waves on top of the echo do not cut the flaw in two, and another flaw further along is not counted with it | First place under half; last place in the whole scan |
 | 66 | Coverage keeps the rule of decision 45 | The rule can be checked by hand. The real sound of a beam can be shown on the drawing | Coverage from the field |
 | 67 | At most 12 flaws and 1000 steps along the weld | Time and memory | No limit |
 | 68 | The echo colours are the same in both themes | An inspector learns them once | Two sets |
+| 69 | When a project was also changed in another tab, the second version is kept as a project of its own, with the same name | No change is lost, and nobody has to choose at once | Last one wins; locking the second tab |
+| 70 | When a worker crashes, the page says so, and the next change starts a new worker | One mistake must not stop a view until the page is loaded again | Try the same job again |

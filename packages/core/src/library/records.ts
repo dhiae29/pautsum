@@ -26,7 +26,8 @@ const link = z
   .regex(/^https?:\/\/\S+$/);
 
 const common = {
-  id: z.string().min(1).max(80),
+  /** Long enough for type, maker, name and a number. */
+  id: z.string().min(1).max(240),
   name: z.string().trim().min(1).max(120),
   maker: z.string().max(60).nullable(),
   /** Page the numbers come from, and the day somebody read it. null: own or example values. */
@@ -272,7 +273,19 @@ const fallback = (type: RecordType, key: string) => {
 };
 
 const idOf = (type: RecordType, r: Record<string, unknown>) =>
-  `${type}:${String(r.maker ?? 'own')}:${String(r.name)}`.slice(0, 80);
+  `${type}:${String(r.maker ?? 'own')}:${String(r.name)}`;
+
+/** Records for the own library. Two with the same maker and name in one file are two records, so the second gets a number. */
+export function asOwn(entries: readonly Entry[]): Entry[] {
+  const used = new Set<string>();
+  return entries.map((e): Entry => {
+    const id = e.record.id.startsWith('own:') ? e.record.id : `own:${e.record.id}`;
+    let free = id;
+    for (let n = 2; used.has(free); n++) free = `${id} ${n}`;
+    used.add(free);
+    return { ...e, record: { ...e.record, id: free } } as Entry;
+  });
+}
 
 function add(out: Imported, type: RecordType, record: unknown, line: number) {
   const checked = SCHEMAS[type].safeParse(record);

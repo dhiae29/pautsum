@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest';
 import {
+  asOwn,
   CHOICES,
   checkProject,
   defaultProject,
@@ -125,6 +126,22 @@ test('a wrong row is named and the others come in', () => {
   expect(readLibrary('hello')).toBeNull();
   expect(readLibrary('{"format":"other"}')).toBeNull();
   expect(fromCsv('probe', 'kind\nlinear').problems).toEqual([{ line: 1, column: 'name' }]);
+});
+
+test('no own record takes the place of another one from the same file', () => {
+  const long = 'Custom array for long seam inspection with wedge family two serial number ';
+  const rows = ['X,linear,5', 'X,linear,2', `${long}A,linear,5`, `${long}B,linear,5`];
+  const read = readLibrary(['name,kind,frequency_MHz', ...rows].join('\n'));
+  const own = asOwn(read?.entries ?? []);
+  expect(own.map((e) => e.record.id)).toEqual([
+    'own:probe:own:X',
+    'own:probe:own:X 2',
+    `own:probe:own:${long}A`,
+    `own:probe:own:${long}B`,
+  ]);
+  // The same file again replaces the same records.
+  expect(asOwn(own)).toEqual(own);
+  expect(readLibrary(toJson(own))?.problems).toEqual([]);
 });
 
 test('dangerous text does not come in or go out', () => {

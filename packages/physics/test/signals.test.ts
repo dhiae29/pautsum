@@ -14,7 +14,6 @@ import {
 import { describe, expect, it, vi } from 'vitest';
 import {
   beamField,
-  cScan,
   depthAt,
   gatesOf,
   groupSignals,
@@ -24,6 +23,8 @@ import {
   placeOn,
   placesOf,
   readGate,
+  reviewFlaws,
+  scansOf,
   screenOf,
   signalAt,
   type Beam,
@@ -105,7 +106,7 @@ it('6 dB drop finds the length of a flaw that is wider than the beam, within 1 m
   const s = signalsOf(p);
   const places = placesOf(p);
   const group = { ...(p.groups[0] as Group), gateAFrom: 0.05, gateATo: 0.066 };
-  const map = cScan(screen(p, s), group, 'A', places);
+  const { top: map } = scansOf(screen(p, s), group, planGroup(p, group), places, 160);
   const best = Array.from({ length: s.beams }, (_, b) =>
     highest(Array.from({ length: places }, (_, k) => map[k * s.beams + b] as number)),
   );
@@ -114,6 +115,34 @@ it('6 dB drop finds the length of a flaw that is wider than the beam, within 1 m
   const found = halfDrop(line, p.signal.step, 10);
   expect(Math.abs((found?.length ?? 0) - 0.04)).toBeLessThan(1e-3);
   expect(Math.abs(((found?.from ?? 0) + (found?.to ?? 0)) / 2 - 0.005)).toBeLessThan(0.5e-3);
+});
+
+it('6 dB drop measures one flaw, also when it waves or when there is another one', () => {
+  const step = 1e-3;
+  /** Heights at 101 places. Each flaw: first and last place, and its height. */
+  const line = (...flaws: [number, number, number][]) =>
+    Array.from({ length: 101 }, (_, i) => flaws.find(([a, b]) => i >= a && i <= b)?.[2] ?? 2);
+  const alone = halfDrop(line([20, 30, 90]), step, 40);
+  expect(alone?.length).toBeCloseTo(0.011, 3);
+  // Another flaw, 30 mm further.
+  expect(halfDrop(line([20, 30, 90], [60, 70, 80]), step, 40)).toEqual(alone);
+  // The echo falls to 40 % of its top in the middle of the flaw.
+  expect(halfDrop(line([20, 30, 90], [31, 33, 36], [34, 44, 80]), step, 40)?.length).toBeCloseTo(0.025, 3);
+  // It goes on past the end of the scan.
+  expect(halfDrop(line([0, 30, 90]), step, 40)).toBeNull();
+});
+
+it('D-scan shows a flaw at its own depth and place', () => {
+  const p = job('plate', 0, 0.02, [{ kind: 'fusion', z: 0.01, height: 0.004, length: 0.01, y: 0.02 }]);
+  const places = placesOf(p);
+  const group = p.groups[0] as Group;
+  const { side, depths } = scansOf(screen(p, signalsOf(p)), group, planGroup(p, group), places, 160);
+  expect(depths).toMatchObject({ from: expect.closeTo(0, 6), to: expect.closeTo(0.02, 6), rows: 160 });
+  // Away from the walls, where corners of the weld answer too.
+  const inside = side.map((h, i) => (i % 160 > 24 && i % 160 < 136 ? h : 0));
+  const i = inside.indexOf(highest(inside));
+  expect(Math.abs(((i % 160) / 160) * 0.02 - 0.01)).toBeLessThan(1.5e-3);
+  expect(Math.abs((Math.floor(i / 160) - (places - 1) / 2) * p.signal.step - 0.02)).toBeLessThan(5e-3);
 });
 
 it('TOFD: tips give the depth and have opposite phase, and the lateral wave comes first', () => {
@@ -165,6 +194,21 @@ it('gates A and B follow the echo in gate I', () => {
   });
 });
 
+it('warns about a flaw outside the part and about one that is too small for the model', () => {
+  const p = job('plate', 0, 0.02, [
+    { kind: 'crack', z: 0.05 },
+    { kind: 'crack', z: 0.01, height: 0.0005, length: 0.0005 },
+    { kind: 'crack', z: 0.01, height: 0.01, length: 0.01 },
+    // A hole has an exact answer for every size.
+    { kind: 'hole', z: 0.01, diameter: 0.0005 },
+  ]);
+  // k a = 10: 10 x 3240 m/s / (pi x 5 MHz) = 2.063 mm.
+  expect(reviewFlaws(p)).toEqual([
+    { flaw: 0, code: 'flawOutside' },
+    { flaw: 1, code: 'flawSmall', least: expect.closeTo(0.0020626, 6) },
+  ]);
+});
+
 it('says why there are no signals', () => {
   const p = job('plate', 0, 0.02, []);
   const g = p.groups[0] as Group;
@@ -172,7 +216,29 @@ it('says why there are no signals', () => {
   expect(groupSignals({ ...p, material: { ...p.material, density: null } }, 0)).toBe('noDensity');
 });
 
+it('no signal for a 5 MHz or 15 MHz probe is lost in numbers that are too large', () => {
+  for (const [frequency, hole] of [
+    [5e6, 6e-3],
+    [15e6, 3e-3],
+  ] as const) {
+    const p = job('plate', 0, 0.02, [{ kind: 'hole', z: 0.01, diameter: 5e-3 }]);
+    const g = p.groups[0] as Group;
+    const s = signalsOf({
+      ...p,
+      signal: { ...p.signal, hole },
+      groups: [{ ...g, probe: { ...(g.probe as Probe), frequency } }],
+    });
+    for (const values of [s.hole, s.walls.re, ...s.flaws.map((f) => f.sheet.re)])
+      expect(values.every(Number.isFinite)).toBe(true);
+  }
+});
+
 describe('beam field', () => {
+  it('a beam that does not enter the part has none', () => {
+    const p = job('plate', 0, 0.02, [], { offset: 0.2 });
+    expect(planGroup(p, p.groups[0] as Group).beams[0]?.legs).toEqual([]);
+    expect(beamField(p, 0, 0)).toBe('noBeams');
+  });
   const round = job('bolt', 0, 0, []);
   it('a round probe is strongest at the end of its near field', () => {
     const f = beamField(round, 0, 4);
