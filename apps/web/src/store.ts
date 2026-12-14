@@ -1,6 +1,8 @@
 import {
   defaultProject,
   findProblem,
+  FLAW_FIELDS,
+  GATE_FIELDS,
   groupFields,
   PARTS,
   PROBE_FIELDS,
@@ -9,6 +11,7 @@ import {
   withProbe,
   withValue,
   withWedge,
+  type Flaw,
   type Group,
   type GroupKind,
   type Material,
@@ -32,6 +35,8 @@ interface Store {
   dragging: boolean;
   /** The group on the screen. Not part of the project: undo leaves it alone. */
   active: number;
+  /** The flaw on the screen, in the same way. */
+  flaw: number;
   /** Applies a change, or refuses it and says why. Nothing invalid ever enters the store. */
   change: (next: Project) => Problem | null;
   beginDrag: () => void;
@@ -49,6 +54,7 @@ export const useProject = create<Store>()((set, get) => ({
   future: [],
   dragging: false,
   active: 0,
+  flaw: 0,
   change: (next) => {
     const problem = findProblem(next);
     if (problem) return problem;
@@ -76,10 +82,11 @@ export const useProject = create<Store>()((set, get) => ({
       return after && !dragging ? { project: after, past: [...past, project], future: rest } : {};
     }),
   open: (project, id = crypto.randomUUID()) =>
-    set({ id, project, past: [], future: [], dragging: false, active: 0 }),
+    set({ id, project, past: [], future: [], dragging: false, active: 0, flaw: 0 }),
 }));
 
-export type Section = 'part' | 'weld' | 'material' | 'probe' | 'group' | 'coverage' | 'report';
+export type Section =
+  'part' | 'weld' | 'material' | 'probe' | 'group' | 'coverage' | 'flaws' | 'signals' | 'report';
 export type Value = number | string | null;
 
 const split = (field: string) => field.split('.') as [string, string];
@@ -89,6 +96,16 @@ export const activeIndex = ({ project, active }: Pick<Store, 'project' | 'active
   Math.min(active, project.groups.length - 1);
 export const groupAt = (project: Project, index = useProject.getState().active): Group | null =>
   project.groups[Math.min(index, project.groups.length - 1)] ?? null;
+
+/** The flaw on the screen, or the last one. */
+export const flawIndex = ({ project, flaw }: Pick<Store, 'project' | 'flaw'>) =>
+  Math.min(flaw, project.flaws.length - 1);
+export const flawAt = (project: Project, index = useProject.getState().flaw): Flaw | null =>
+  project.flaws[Math.min(index, project.flaws.length - 1)] ?? null;
+export const withFlaw = (project: Project, change: (f: Flaw) => Flaw): Project => {
+  const i = flawIndex({ project, flaw: useProject.getState().flaw });
+  return { ...project, flaws: project.flaws.map((f, k) => (k === i ? change(f) : f)) };
+};
 
 /** The probe and the wedge are those of one group: the one on the screen, unless another is named. */
 export function recordOf(
@@ -125,7 +142,9 @@ export function getField(project: Project, field: string, index?: number): Value
     ? recordOf(project, top, index)
     : top === 'group'
       ? groupAt(project, index)
-      : project[top as 'part' | 'weld' | 'plan'];
+      : top === 'flaw'
+        ? flawAt(project, index)
+        : project[top as 'part' | 'weld' | 'plan' | 'signal'];
   return (holder as unknown as Record<string, Value> | null)?.[key] ?? null;
 }
 
@@ -135,6 +154,7 @@ export function setField(project: Project, field: string, value: Value): Project
     return withGroup(project, (g) =>
       key === 'kind' ? withKind(g, value as GroupKind) : { ...g, [key]: value },
     );
+  if (top === 'flaw') return withFlaw(project, (f) => ({ ...f, [key]: value }));
   if (isRecord(top)) {
     const record = recordOf(project, top);
     if (!record) return project;
@@ -144,7 +164,7 @@ export function setField(project: Project, field: string, value: Value): Project
       ? { ...project, material: next as Material }
       : withGroup(project, (g) => ({ ...g, [top]: next }));
   }
-  const holder = project[top as 'part' | 'weld' | 'plan'];
+  const holder = project[top as 'part' | 'weld' | 'plan' | 'signal'];
   return { ...project, [top]: { ...holder, [key]: value } };
 }
 
@@ -160,6 +180,11 @@ export function fieldsOf(project: Project, section: Section, index?: number): st
   if (section === 'part') return part.kind === 'profile' ? [] : own('part', PARTS[part.kind]);
   if (section === 'weld') return weld ? own('weld', WELDS[weld.kind]) : [];
   if (section === 'material') return MATERIAL_FIELDS;
+  if (section === 'flaws') {
+    const flaw = flawAt(project, index);
+    return flaw ? FLAW_FIELDS[flaw.kind] : [];
+  }
+  if (section === 'signals') return [...SIGNAL_FIELDS, ...(group ? GATE_FIELDS : [])];
   if (section === 'group') return group ? groupFields(group) : [];
   if (section !== 'probe') return [];
   return [
@@ -172,6 +197,9 @@ export function fieldsOf(project: Project, section: Section, index?: number): st
   ];
 }
 
+export const SIGNAL_FIELDS = ['hole', 'path', 'correction', 'noise', 'length', 'step'].map(
+  (k) => `signal.${k}`,
+);
 const MATERIAL_FIELDS = ['group', 'cL', 'cT', 'density', 'coarse', 'attL1', 'attL4', 'attT1', 'attT4'].map(
   (k) => `material.${k}`,
 );

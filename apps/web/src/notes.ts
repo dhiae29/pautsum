@@ -1,10 +1,17 @@
 import { checkProject, type Check, type Field, type Project, type Unit } from '@ultrasim/core';
-import { review, type Coverage, type GroupPlan, type Note } from '@ultrasim/physics';
+import {
+  review,
+  reviewFlaws,
+  type Coverage,
+  type FlawNote,
+  type GroupPlan,
+  type Note,
+} from '@ultrasim/physics';
 import type { TFunction } from 'i18next';
 import type { Section } from './store.ts';
 import { factText } from './words.ts';
 
-export type AnyNote = Check | Note | { code: 'gap'; share: number };
+export type AnyNote = Check | Note | FlawNote | { code: 'gap'; share: number };
 
 /** Everything worth knowing about this project, from the geometry to the coverage. */
 export const notesOf = (
@@ -14,6 +21,7 @@ export const notesOf = (
 ): AnyNote[] => [
   ...checkProject(project),
   ...review(project, plans),
+  ...reviewFlaws(project),
   ...(coverage && coverage.weld < 1 ? [{ code: 'gap' as const, share: 1 - coverage.weld }] : []),
 ];
 
@@ -21,6 +29,7 @@ export const notesOf = (
 export function placeOf(n: AnyNote): Section {
   if ('step' in n) return n.step;
   if (n.code === 'gap') return 'coverage';
+  if ('flaw' in n) return 'flaws';
   if (n.code === 'noSpeed') return 'material';
   return n.code === 'noProbe' || n.code === 'needs' || n.code === 'exitPoint' ? 'probe' : 'group';
 }
@@ -29,7 +38,12 @@ export function noteText(t: TFunction, n: AnyNote, project: Project, unit: Unit,
   const angle = (v: number) => factText(v, 'angle', unit, language);
   const names = 'fields' in n ? n.fields.map((f: Field) => t(`field.${f}`)).join(', ') : '';
   const of = 'group' in n && n.group !== undefined ? project.groups[n.group]?.name : undefined;
-  const group = of === undefined ? null : t('check.needsGroup', { name: of });
+  const group =
+    'flaw' in n
+      ? t('flaw.ofFlaw', { name: project.flaws[n.flaw]?.name })
+      : of === undefined
+        ? null
+        : t('check.needsGroup', { name: of });
   const words = (): [title: string, text: string] => {
     switch (n.code) {
       case 'missing':
@@ -46,6 +60,11 @@ export function noteText(t: TFunction, n: AnyNote, project: Project, unit: Unit,
         const share = Math.round(n.share * 100);
         return [t('check.modeChange', { angle: angle(n.angle) }), t('check.modeChangeDo', { share })];
       }
+      case 'flawSmall':
+        return [
+          t('check.flawSmall'),
+          t('check.flawSmallDo', { least: factText(n.least, 'length', unit, language) }),
+        ];
       case 'gap': {
         const share = n.share < 0.001 ? '< 0.1' : (Math.ceil(n.share * 1000) / 10).toFixed(1);
         return [t('check.gap', { share }), t('check.gapDo')];

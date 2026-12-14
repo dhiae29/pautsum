@@ -210,6 +210,8 @@ const SUFFIX: Record<Quantity, string> = {
   percent: '_%',
   count: '',
   loss: '_dB/m',
+  gain: '_dB',
+  share: '_%',
 };
 
 const isNumber = (type: RecordType, key: string) => `${type}.${key}` in LIMITS;

@@ -49,13 +49,13 @@ Every phase ends the same way: all tests pass, I check the screenshots myself, s
 **Builds:** beam field, flaws, A, S, B, C, D, E and TOFD views, noise, DAC, TCG, gates, sizing. Also a small, slow full-wave solver used only in tests: phase 6 needs it to check tips and the lateral wave. Phase 8 makes the fast one.
 
 **Done when**
-- [ ] On-axis field of a round probe agrees with the exact formula within 0.1 dB (cases B01 to B10)
-- [ ] Hole echoes against the back wall agree with the hand formulas within 0.5 dB through the whole chain (S05, S06)
-- [ ] TOFD: the two tip echoes have opposite phase, and lie 22.1 and 19.9 dB under the back wall in the 25 mm test plate (S15). The old version had no such check and its tips were far too strong
-- [ ] The lateral wave has no simple formula. Its height is set once from our own full-wave test solver, and the screen says so
-- [ ] The mode-converted tip formula is settled (see risks), or those echoes stay switched off
-- [ ] 6 dB drop finds the length of a flaw wider than the beam, within 1 mm
-- [ ] GPU and workers agree within 0.1 %
+- [x] On-axis field of a round probe agrees with the exact formula within 0.1 dB (B03; B01, B04, B05, B07 and B08 pass too. B02, B06, B09 and B10 belong to methods that are not used)
+- [x] Hole echoes against the back wall agree with the hand formulas within 0.5 dB through the whole chain (S05, S06)
+- [x] TOFD: the two tip echoes have opposite phase, and lie 22.1 and 19.9 dB under the back wall in the 25 mm test plate (S15). The old version had no such check and its tips were far too strong
+- [x] The lateral wave: better than planned. Its height comes from a formula, and our own full-wave test solver agrees within 0.5 dB (decision 56)
+- [x] The mode-converted tip formula is settled (see risks), or those echoes stay switched off: they stay off, and the screen says so
+- [x] 6 dB drop finds the length of a flaw wider than the beam, within 1 mm
+- [ ] GPU and workers agree within 0.1 %: moved to phase 7. Phase 6 uses no GPU (decision 54)
 
 **You check:** the signals as an inspector. This is the most important review of the project.
 

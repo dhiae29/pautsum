@@ -1,3 +1,4 @@
+export { size, type Complex } from './complex.ts';
 export * from './interface.ts';
 export * from './paths.ts';
 export * from './tofd.ts';
@@ -7,4 +8,10 @@ export * from './surface.ts';
 export * from './trace.ts';
 export * from './beams.ts';
 export * from './coverage.ts';
+export * from './lateral.ts';
+export * from './probe.ts';
+export * from './signals.ts';
+export * from './spot.ts';
+export * from './views.ts';
 export * from './review.ts';
+export * from './scatter.ts';

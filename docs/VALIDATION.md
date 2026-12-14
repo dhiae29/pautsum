@@ -35,3 +35,34 @@ Case numbers are those of [research/PHYSICS.md](research/PHYSICS.md). Tests are 
 | Distance of tandem probes `2 (T - d) tan a` | Plane geometry | Same file | within 0.000001 mm |
 
 Not validated, our own rules: the width of a beam in the coverage sum (near field size, then -6 dB spread), and the limit of -15 dB for the warning about a grating lobe. See decisions 45 and 48.
+
+## Beam and signals (phase 6, model levels 2 and 3)
+
+| Formula | Source | Test | Result |
+|---|---|---|---|
+| Field of a round probe on its axis | Rayleigh integral, PHYSICS.md 3.1 | B03: 20.8, 40 and 100 mm. `field.test.ts` | within 0.1 dB |
+| Half angle at -6 dB and first zero | PHYSICS.md 3.1 | B04: 4.789° and 8.303° | within 0.06 dB |
+| Sound of a small source on free steel against direction, L and T | Miller and Pursey 1954, PHYSICS.md 5.3 | B07, B08 | within 0.01 dB |
+| Spreading and time through a wedge | Ray tube at one flat interface, PHYSICS.md 5.2 | Closed formula, several angles | within 0.2 %, 0.02 ns |
+| A skip is the mirror image of the direct way | Mirror | `field.test.ts` | within 0.01 ns |
+| Fresnel integrals | Abramowitz and Stegun, table 7.7 | `field.test.ts` | as printed |
+| Hole: exact series for L and T | Brind, Achenbach and Gubernatis 1984, PHYSICS.md 6.1 | S01 to S03. `scatter.test.ts` | within 0.00001 |
+| Flat face (Kirchhoff) | PHYSICS.md 6.2 | S09: factor 2 cos(angle), 0 to 60° | within 0.2 % |
+| Crack tip | Ogilvy and Temple 1983; Achenbach and Gautesen 1977, PHYSICS.md 6.3 | S10, S12, S13, S25; S11 also with its phase | S12 and S25 as printed in PHYSICS.md |
+| Crack tip against our full-wave solver | - | W07 | within 0.6 dB |
+| Surface wave of the full-wave solver | Rayleigh equation | W02 | within 0.5 % |
+| Lateral wave: integral round the branch point of Lamb's problem | Lamb 1904; Miller and Pursey 1954 | W11: against our full-wave solver | height within 0.5 dB, phase within 12° (one cell of the grid) |
+| 3 mm hole and 3 mm flat-bottom hole against the back wall, whole chain | Hand formulas, PHYSICS.md 6 | S05: -15.36 dB, S06: -18.46 dB. `echo.test.ts` | within 0.5 dB |
+| TOFD tips against the back wall, 25 mm plate, whole chain | PHYSICS.md 8 | S15: -22.1 and -19.9 dB, opposite phase | within 0.2 dB |
+| Back wall echo of a round probe, near field to far away, whole chain | Rogers and Van Buren 1974 | 8 to 80 mm | within 0.5 dB (worst found: 0.26 dB) |
+| Reference hole at 80 %; TCG; gain | Definition | `signals.test.ts` | within 0.5 dB |
+| Length by 6 dB drop | Definition | Lack of fusion 40 mm long | within 1 mm |
+| Depth of two TOFD tips | PHYSICS.md 8 | 15 and 25 mm deep, from the signal | within 0.3 mm |
+| Near field and beam edges of the drawn field | PHYSICS.md 3.1 | `signals.test.ts` | within 10 % |
+
+**Not validated**
+
+- No comparison with a real instrument or a real weld yet. The signals are right against formulas and against our own full-wave solver, not against steel.
+- Porosity and slag are simple models: round holes of short length, and a closed body of flat faces. Their height is a guess, their place is right.
+- Rules of our own: how strong the noise is at each depth, the 60 % bandwidth when the record has none, the plastic of a wedge when the record does not name it, the limits for "flaw is small for this model". See decisions 54 to 68.
+- Cases B02, B06, B09 and B10 belong to other ways of working out the field. They are not used here.

@@ -6,9 +6,19 @@ import { usePrefs } from './ui.ts';
 import { numberText, problemText, readNumber, unitSign } from './words.ts';
 
 /** One press of an arrow key, in the unit on the screen. */
-const STEP = { angle: 0.5, speed: 10, density: 10, frequency: 0.25, percent: 5, count: 1, loss: 0.1 };
+const STEP = {
+  angle: 0.5,
+  speed: 10,
+  density: 10,
+  frequency: 0.25,
+  percent: 5,
+  count: 1,
+  loss: 0.1,
+  gain: 1,
+  share: 5,
+};
 /** These are small: half a millimetre would be too much. */
-const FINE = /^probe\.(pitch|gap|rowPitch)$|^part\.pitch$/;
+const FINE = /^probe\.(pitch|gap|rowPitch)$|^part\.pitch$|^flaw\.(height|width|diameter)$|^signal\.step$/;
 
 interface Props {
   field: string;

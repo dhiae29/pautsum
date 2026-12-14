@@ -42,7 +42,13 @@ interface Ui {
   /** The beam of the active group that is drawn thick, counted from 0. */
   beam: number;
   /** What lies over the drawing. */
-  show: { beams: boolean; coverage: boolean };
+  show: { beams: boolean; coverage: boolean; field: boolean; echoes: boolean };
+  /** Place of the probe along the weld, counted from the start of the scan. null: its middle. */
+  place: number | null;
+  /** Two marks along the sound path, metres. */
+  marks: [number, number] | null;
+  /** The scan beside the A-scan. */
+  scan: 'sector' | 'along' | 'top' | 'side';
   /** Counts requests to fit the drawing. */
   fit: number;
 }
@@ -55,7 +61,10 @@ export const useUi = create<Ui>()(() => ({
   message: null,
   dock: null,
   beam: 0,
-  show: { beams: true, coverage: true },
+  show: { beams: true, coverage: true, field: false, echoes: false },
+  place: null,
+  marks: null,
+  scan: 'sector',
   fit: 0,
 }));
 

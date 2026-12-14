@@ -57,3 +57,18 @@ Sensible defaults chosen without asking. Earlier decisions for the old version a
 | 51 | Coverage runs in a worker. Beams are worked out on the main thread | Beams take 2 ms for eight groups, coverage 60 ms | Both in the worker |
 | 52 | The report is the print page of the browser. It saves PDF by itself | No PDF library, and the text can be searched | jsPDF |
 | 53 | Delay tables are a plain CSV: beam, angle, element, delay in ns | Set-up files of instruments are under licence (decision 13) | - |
+| 54 | Signals run in a worker, not on the GPU | The first group takes 3 s, a changed flaw about 1 s. The GPU comes with TFM in phase 7, where it is needed | GPU now |
+| 55 | Only echoes that stay the same wave on all legs. Waves that change (L to T) are not shown, and the page says so | The formula for changed tip echoes rests on one correction of our own (PHYSICS.md 6.3). It passes its tests, but a wrong echo is worse than a missing one | Show them with a warning |
+| 56 | Height of the lateral wave from the formula of Lamb's problem, checked with our full-wave solver | Better than the plan: no number had to be tuned | One number tuned to the solver |
+| 57 | The tip formula has its phase corrected by 88° | It must join the edge of a flat face without a jump. Case S11 tests it | - |
+| 58 | Shear speed and density of the wedge are those of a common wedge plastic when they are not known. The bandwidth is 60 % when it is not known. The page names each filled-in value | No maker prints them. Without them there would be no signals at all | No signals |
+| 59 | Gain 0 puts a side-drilled hole at 80 % of the screen. The user chooses its diameter and its sound path: 3 mm and 40 mm to start | Like setting up on a block | Free gain without meaning |
+| 60 | For TOFD and pitch-catch the reference hole lies where the beams cross. For tandem it is what one of its probes hears alone | A pair has no echo at a free path | - |
+| 61 | TCG adds at most 40 dB | Behind that there is only noise | No limit |
+| 62 | Grain noise is made by chance numbers that are always the same. The user types how far it lies under the reference | Two pictures of the same plan must be equal | New noise each time |
+| 63 | A probe that is turned sideways (skew), and curved or annular arrays, give beams but no signals | The field model works in the plane of the drawing | A wrong picture |
+| 64 | Along the weld, the height of a flaw is worked out for the middle frequency only | Twenty times quicker. Length by 6 dB drop stays within 1 mm | All frequencies |
+| 65 | 6 dB drop: the ends are the last places that are still over half of the highest echo | Waves on top of the echo do not cut the flaw in two | First place under half |
+| 66 | Coverage keeps the rule of decision 45 | The rule can be checked by hand. The real sound of a beam can be shown on the drawing | Coverage from the field |
+| 67 | At most 12 flaws and 1000 steps along the weld | Time and memory | No limit |
+| 68 | The echo colours are the same in both themes | An inspector learns them once | Two sets |

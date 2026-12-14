@@ -1,3 +1,4 @@
+import { div, mul, plus, size2, sub, times, type Complex } from './complex.ts';
 import type { Wave } from './waves.ts';
 
 /** cT = 0: a fluid. */
@@ -6,7 +7,6 @@ export interface Medium {
   cL: number;
   cT: number;
 }
-export type Complex = readonly [re: number, im: number];
 
 /** What leaves an interface. R: back into the first medium, T: into the second. Displacement ratios. */
 export interface Coefficients {
@@ -15,16 +15,6 @@ export interface Coefficients {
   energy: { RL: number; RT: number; TL: number; TT: number };
 }
 type Name = keyof Coefficients['energy'];
-
-const mul = (a: Complex, b: Complex): Complex => [a[0] * b[0] - a[1] * b[1], a[0] * b[1] + a[1] * b[0]];
-const sub = (a: Complex, b: Complex): Complex => [a[0] - b[0], a[1] - b[1]];
-const div = (a: Complex, b: Complex): Complex => {
-  const d = b[0] * b[0] + b[1] * b[1];
-  return [(a[0] * b[0] + a[1] * b[1]) / d, (a[1] * b[0] - a[0] * b[1]) / d];
-};
-const times = (a: Complex, k: number): Complex => [a[0] * k, a[1] * k];
-const plus = (a: Complex, b: Complex): Complex => [a[0] + b[0], a[1] + b[1]];
-const size2 = (a: Complex) => a[0] * a[0] + a[1] * a[1];
 
 /** Vertical slowness. Beyond the critical angle it is imaginary, so that the wave dies away from the interface. */
 const vertical = (c: number, p: number): Complex => {
@@ -123,5 +113,3 @@ export function atInterface(
   });
   return { amplitude, energy };
 }
-
-export const size = (a: Complex) => Math.sqrt(size2(a));

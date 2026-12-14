@@ -1,0 +1,155 @@
+import { CHOICES, GATE_FIELDS, MOST_FLAWS, newFlaw, type Flaw, type FlawKind } from '@ultrasim/core';
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Explain } from './Explain.tsx';
+import { button, Fields, TextField, ValueField } from './form.tsx';
+import { useField } from './signals.ts';
+import { activeIndex, flawIndex, SIGNAL_FIELDS, useProject, withFlaw } from './store.ts';
+import { useUi } from './ui.ts';
+
+const setFlaws = (flaws: Flaw[], flaw: number) => {
+  const { project, change } = useProject.getState();
+  if (!change({ ...project, flaws })) useProject.setState({ flaw });
+};
+/** The first letter that no flaw has as its name. Groups have numbers. */
+const freeName = (flaws: Flaw[]) =>
+  'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').find((l) => !flaws.some((f) => f.name === l)) ?? 'Z';
+
+export function FlawForm({ big }: { big: boolean }) {
+  const { t } = useTranslation();
+  const project = useProject((s) => s.project);
+  const active = useProject(flawIndex);
+  const [kind, setKind] = useState<FlawKind>('crack');
+  const { flaws } = project;
+  const now = flaws[active];
+  const full = flaws.length >= MOST_FLAWS;
+  return (
+    <>
+      {flaws.length === 0 && <p className="mb-2 text-mute">{t('flaw.none')}</p>}
+      {flaws.length > 0 && (
+        <ul aria-label={t('flaw.title')} className="mb-2 divide-y divide-line rounded border border-line">
+          {flaws.map((f, i) => (
+            <li key={i}>
+              <button
+                aria-current={i === active || undefined}
+                className={`flex min-h-8 w-full items-center gap-3 px-2 text-start pointer-coarse:min-h-11 ${i === active ? 'bg-accent text-accent-ink' : 'hover:bg-bg'}`}
+                onClick={() => useProject.setState({ flaw: i })}
+              >
+                <bdi className="max-w-24 min-w-4 truncate font-medium">{f.name}</bdi>
+                <span className="min-w-0 flex-1 truncate">{t(`choice.flaw.kind.${f.kind}`)}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <div className="mb-2 flex flex-wrap gap-2">
+        <select
+          aria-label={t('field.flaw.kind')}
+          className="h-8 min-w-0 flex-1 rounded border border-line bg-field px-1 pointer-coarse:h-11 pointer-coarse:text-base"
+          value={kind}
+          onChange={(e) => setKind(e.target.value as FlawKind)}
+        >
+          {CHOICES['flaw.kind'].map((k) => (
+            <option key={k} value={k}>
+              {t(`choice.flaw.kind.${k}`)}
+            </option>
+          ))}
+        </select>
+        <button
+          className={button}
+          disabled={full}
+          onClick={() => setFlaws([...flaws, newFlaw(project, kind, freeName(flaws))], flaws.length)}
+        >
+          {t('flaw.add')}
+        </button>
+        {now && (
+          <button
+            className={button}
+            onClick={() => setFlaws(flaws.toSpliced(active, 1), Math.max(0, active - 1))}
+          >
+            {t('flaw.remove')}
+          </button>
+        )}
+      </div>
+      {full && <p className="mb-2 text-xs text-mute">{t('flaw.most')}</p>}
+      {now && (
+        <>
+          <p className="mb-1 text-xs text-mute">
+            {t('flaw.first')} {t('flaw.drag')}
+          </p>
+          <TextField
+            key={`${active} ${now.name}`}
+            id="flaw-name"
+            label={t('flaw.name')}
+            value={now.name}
+            most={60}
+            onChange={(name) => {
+              const { project, change } = useProject.getState();
+              change(withFlaw(project, (f) => ({ ...f, name })));
+            }}
+          />
+          <Fields section="flaws" big={big} />
+        </>
+      )}
+    </>
+  );
+}
+
+export function SignalForm({ big }: { big: boolean }) {
+  const { t } = useTranslation();
+  const project = useProject((s) => s.project);
+  const group = project.groups[useProject(activeIndex)];
+  const show = useUi((s) => s.show);
+  const { field, of } = useField();
+  const grid = big ? 'grid gap-x-10 md:grid-cols-2' : '';
+  return (
+    <>
+      <h3 className="flex items-center gap-2 font-semibold">
+        {t('signals.reference')}
+        <Explain id="hole" />
+      </h3>
+      <p className="mt-1 text-xs text-mute">{t('signals.referenceText')}</p>
+      <div className={grid}>
+        {SIGNAL_FIELDS.map((f) => (
+          <ValueField key={f} field={f} big={big} />
+        ))}
+      </div>
+      {group && (
+        <section className="mt-3 border-t border-line pt-2">
+          <h3 className="font-semibold">{t('signals.gates', { name: group.name })}</h3>
+          <p className="mt-1 text-xs text-mute">{t('signals.gatesText')}</p>
+          <div className={grid}>
+            {GATE_FIELDS.map((f) => (
+              <ValueField key={f} field={f} big={big} />
+            ))}
+          </div>
+        </section>
+      )}
+      <fieldset className="mt-3 border-t border-line pt-2">
+        <legend className="float-left w-full font-semibold">{t('signals.onDrawing')}</legend>
+        {(['beams', 'field', 'echoes', 'coverage'] as const).map((k) => (
+          <label key={k} className="flex w-full items-center gap-1.5 py-0.5 pointer-coarse:min-h-11">
+            <input
+              type="checkbox"
+              checked={show[k]}
+              onChange={(e) => useUi.setState({ show: { ...show, [k]: e.target.checked } })}
+            />
+            {t(
+              (
+                {
+                  beams: 'coverage.showBeams',
+                  coverage: 'coverage.showCoverage',
+                  field: 'signals.showField',
+                  echoes: 'signals.showEchoes',
+                } as const
+              )[k],
+            )}
+          </label>
+        ))}
+        {show.field && of === project && typeof field === 'string' && (
+          <p className="text-xs text-mute">{t(`signals.mute.${field}`)}</p>
+        )}
+      </fieldset>
+    </>
+  );
+}

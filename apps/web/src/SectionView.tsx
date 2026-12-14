@@ -1,14 +1,18 @@
-import { isPair, sectionOf, toUnit, type Field, type Group } from '@ultrasim/core';
+import { FLAW_FIELDS, isPair, sectionOf, toUnit, type Field, type Flaw, type Group } from '@ultrasim/core';
 import { nearestTo, surfaceOf, type Surface } from '@ultrasim/physics';
 import {
   dimensions,
   drawBeams,
   drawCoverage,
   drawDimensions,
+  drawField,
+  drawFlaws,
   drawSection,
   fitView,
   LABEL,
+  metalPath,
   pick,
+  pickFlaw,
   pickShape,
   toPart,
   zoomView,
@@ -18,7 +22,8 @@ import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type 
 import { useTranslation } from 'react-i18next';
 import { NumberField } from './NumberField.tsx';
 import { plansOf, useCoverage } from './plan.ts';
-import { activeIndex, getField, useProject, withGroup } from './store.ts';
+import { drawEchoes, echoesAt, placeNow, shownOf, useField, useSignals, wantSignals } from './signals.ts';
+import { activeIndex, flawIndex, getField, useProject, withFlaw, withGroup } from './store.ts';
 import { usePrefs, useUi } from './ui.ts';
 import { colorsOf, valueText } from './words.ts';
 
@@ -37,6 +42,24 @@ function ValueLabel({ field }: { field: Field }) {
 
 /** Steps of a dragged probe: 0.1 mm. */
 const snap = (v: number) => Math.round(v * 1e4) / 1e4;
+
+/** A flaw that is being dragged: what it was when the drag began, and where it was taken. */
+interface HeldFlaw {
+  flaw: Flaw;
+  at: readonly [number, number];
+}
+/** A flaw follows the pointer as far as its kind is free to: lack of fusion stays on its face. */
+function moveFlaw({ flaw, at }: HeldFlaw, [x, z]: readonly [number, number]) {
+  const { project, change } = useProject.getState();
+  const free = FLAW_FIELDS[flaw.kind];
+  change(
+    withFlaw(project, (f) => ({
+      ...f,
+      x: free.includes('flaw.x') ? snap(flaw.x + x - at[0]) : f.x,
+      z: free.includes('flaw.z') ? snap(flaw.z + z - at[1]) : f.z,
+    })),
+  );
+}
 
 /** A probe that is being dragged: what it was when the drag began. */
 interface Held {
@@ -64,9 +87,13 @@ export function SectionView({ readOnly = false, fixed = false }: { readOnly?: bo
   const project = useProject((s) => s.project);
   const { unit, theme } = usePrefs();
   const selected = useUi((s) => s.selected);
-  const { fit, show, beam } = useUi();
+  const { fit, show, beam, place: along } = useUi();
   const active = useProject(activeIndex);
+  const flaw = useProject(flawIndex);
   const coverage = useCoverage((s) => s.coverage);
+  const sound = useField();
+  const signals = useSignals();
+  useEffect(() => (show.echoes ? wantSignals() : undefined), [show.echoes]);
   const plans = show.beams ? plansOf(project) : [];
   const holder = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -75,7 +102,13 @@ export function SectionView({ readOnly = false, fixed = false }: { readOnly?: bo
   // null = fitted to the panel, and stays fitted when the panel or the part changes.
   const [own, setOwn] = useState<View | null>(null);
   const [fitSeen, setFitSeen] = useState(fit);
-  const drag = useRef<{ x: number; y: number; view: View; moved: boolean; held: Held | null } | null>(null);
+  const drag = useRef<{
+    x: number;
+    y: number;
+    view: View;
+    moved: boolean;
+    held: Held | HeldFlaw | null;
+  } | null>(null);
 
   if (fitSeen !== fit) {
     setFitSeen(fit);
@@ -108,10 +141,37 @@ export function SectionView({ readOnly = false, fixed = false }: { readOnly?: bo
     const color = colorsOf(document.documentElement);
     drawSection(g, project, view, color, selected);
     if (coverage && show.coverage) drawCoverage(g, coverage, view, color);
+    // An old picture would lie beside the new beams, so only what belongs to this project is drawn.
+    const shown = show.echoes && signals.of === project ? shownOf(signals, active) : null;
+    if (shown) {
+      g.save();
+      g.clip(metalPath(project, view), 'evenodd');
+      drawEchoes(g, echoesAt(shown, placeNow(shown, along)), view);
+      g.restore();
+    }
+    const { field } = sound;
+    if (show.field && sound.of === project && sound.index === active && field && typeof field !== 'string')
+      drawField(g, field, view, color, metalPath(project, view));
     if (show.beams) drawBeams(g, plansOf(project), view, color, active, beam);
+    drawFlaws(g, project, view, color, selected === 'flaws' ? flaw : -1, !!shown);
     drawDimensions(g, dimensions(project, view, label), color);
     // `theme` is read through the CSS variables.
-  }, [project, view, label, size, selected, theme, coverage, show, active, beam]);
+  }, [
+    project,
+    view,
+    label,
+    size,
+    selected,
+    theme,
+    coverage,
+    show,
+    active,
+    beam,
+    flaw,
+    sound,
+    signals,
+    along,
+  ]);
 
   // React listens to the wheel passively, and then the page would scroll too.
   useEffect(() => {
@@ -129,6 +189,12 @@ export function SectionView({ readOnly = false, fixed = false }: { readOnly?: bo
   const place = (e: PointerEvent) => {
     const r = e.currentTarget.getBoundingClientRect();
     return [e.clientX - r.left, e.clientY - r.top] as const;
+  };
+  const holdFlaw = (at: readonly [number, number]): HeldFlaw | null => {
+    const i = pickFlaw(project, at, 6 / view.scale);
+    if (i === null) return null;
+    useProject.setState({ flaw: i });
+    return { flaw: project.flaws[i] as Flaw, at };
   };
   /** The probe under the pointer. Its group becomes the one on the screen. */
   const hold = (at: readonly [number, number]): Held | null => {
@@ -180,7 +246,7 @@ export function SectionView({ readOnly = false, fixed = false }: { readOnly?: bo
             if (e.button !== 0) return;
             e.currentTarget.setPointerCapture(e.pointerId);
             const at = toPart(view, ...place(e));
-            const held = fixed ? null : hold(at);
+            const held = fixed ? null : (hold(at) ?? holdFlaw(at));
             if (held) useProject.getState().beginDrag();
             drag.current = { x: e.clientX, y: e.clientY, view, moved: false, held };
           }}
@@ -195,7 +261,9 @@ export function SectionView({ readOnly = false, fixed = false }: { readOnly?: bo
                 if (!d.held) setOwn({ ...d.view, x: d.view.x + dx, y: d.view.y + dy });
                 else {
                   if (!own) setOwn(d.view);
-                  follow(d.held, nearestTo(d.held.surface, toPart(view, ...place(e))));
+                  const at = toPart(view, ...place(e));
+                  if ('flaw' in d.held) moveFlaw(d.held, at);
+                  else follow(d.held, nearestTo(d.held.surface, at));
                 }
               }
             }
@@ -209,7 +277,7 @@ export function SectionView({ readOnly = false, fixed = false }: { readOnly?: bo
             drag.current = null;
             if (d?.held) {
               useProject.getState().endDrag();
-              if (!d.moved) useUi.setState({ selected: 'group' });
+              if (!d.moved) useUi.setState({ selected: 'flaw' in d.held ? 'flaws' : 'group' });
               return;
             }
             const hit = d && !d.moved && pick(project, toPart(view, ...place(e)));

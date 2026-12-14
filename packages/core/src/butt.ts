@@ -127,7 +127,8 @@ const bead = (a: Point, b: Point, height: number, role: Role): Edge => ({
   a,
   b,
   role,
-  bulge: (2 * height) / Math.hypot(b[0] - a[0], b[1] - a[1]),
+  // Ground flush is a straight line, not an arc with an endless radius.
+  bulge: Math.abs(height) < 1e-9 ? 0 : (2 * height) / Math.hypot(b[0] - a[0], b[1] - a[1]),
 });
 
 const flatSide = (half: number, t: number): Side => ({

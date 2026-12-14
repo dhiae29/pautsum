@@ -45,7 +45,7 @@ function Page({ src, project }: { src: string; project: Project }) {
       t(`field.${f}` as 'field.weld.haz'),
       valueText(t, f, getField(project, f, index), unit),
     ]);
-  const { part, weld, material, groups } = project;
+  const { part, weld, material, groups, flaws } = project;
   return (
     <article data-paper="" className="report">
       <h1>
@@ -82,6 +82,14 @@ function Page({ src, project }: { src: string; project: Project }) {
                 factText(f.value, f.as, unit, i18n.language),
               ]),
             ]}
+          />
+        ))}
+        {flaws.map((f, i) => (
+          <Block
+            key={i}
+            title={t('flaw.ofFlaw', { name: f.name })}
+            name={t(`choice.flaw.kind.${f.kind}`)}
+            rows={values('flaws', i)}
           />
         ))}
         {coverage && (

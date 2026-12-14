@@ -5,7 +5,13 @@ import { usePrefs } from './ui.ts';
 import { factText } from './words.ts';
 
 /** A small button beside a number: where it comes from, with the numbers of this moment. */
-export function Explain({ id, from = [] }: { id: FactId | 'coverage' | 'bevel'; from?: Fact['from'] }) {
+export function Explain({
+  id,
+  from = [],
+}: {
+  id: FactId | 'coverage' | 'bevel' | 'hole' | 'halfDrop' | 'tipHeight';
+  from?: Fact['from'];
+}) {
   const { t, i18n } = useTranslation();
   const unit = usePrefs((s) => s.unit);
   const name = t(`explain.${id}.name`);

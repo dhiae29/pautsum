@@ -4,6 +4,7 @@ import { registerSW } from 'virtual:pwa-register';
 import { App } from './App.tsx';
 import { loadOwn } from './library.ts';
 import { startCoverage } from './plan.ts';
+import { startSignals } from './signals.ts';
 import { openAtStart, startAutosave } from './projects.ts';
 import './styles.css';
 
@@ -14,6 +15,7 @@ void loadOwn();
 void openAtStart().then(() => {
   startAutosave();
   startCoverage();
+  startSignals();
   createRoot(document.getElementById('root') as HTMLElement).render(
     <StrictMode>
       <App />

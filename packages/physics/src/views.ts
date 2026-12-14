@@ -1,0 +1,294 @@
+import { seeded, type Group, type Project } from '@ultrasim/core';
+import type { Beam, GroupPlan } from './beams.ts';
+import type { GroupSignals } from './signals.ts';
+
+/**
+ * What an instrument does with the echoes: gain, TCG, noise and gates. All heights are in per cent of the screen. The
+ * reference hole stands at 80 % with gain 0.
+ */
+export const REFERENCE = 80;
+/** TCG never adds more than this, dB. Behind it there is only noise. */
+const MOST_TCG = 40;
+
+export interface Screen {
+  signals: GroupSignals;
+  /** Height on the screen for a height of 1 in the signals. */
+  scale: number;
+  /** For each sample of each beam: scale with gain and TCG. */
+  gain: Float32Array;
+  /** Noise before gain, pairs re, im, long enough to start at many places. */
+  noise: Float32Array;
+  /** Height of the noise for each sample of each beam. */
+  grain: Float32Array;
+}
+
+const NOISE_LENGTH = 16384;
+let noiseTable: Float32Array | null = null;
+/**
+ * Noise with the width of a pulse and a mean square of 1: many small echoes with random place and height add up to a
+ * bell-shaped spread of values (speckle). Always the same numbers.
+ */
+function noiseOf(): Float32Array {
+  if (noiseTable) return noiseTable;
+  const random = seeded(5);
+  const raw = Float32Array.from({ length: 2 * NOISE_LENGTH }, () => {
+    const u = Math.max(1e-9, random());
+    return Math.sqrt(-Math.log(u)) * Math.cos(2 * Math.PI * random());
+  });
+  const out = new Float32Array(raw.length);
+  // Five samples wide: about the length of a pulse with 4 samples in a period.
+  const shape = [0.2, 0.7, 1, 0.7, 0.2];
+  const power = Math.sqrt(shape.reduce((s, v) => s + v * v, 0));
+  for (let i = 0; i < raw.length; i++)
+    shape.forEach((v, k) => {
+      out[i] = (out[i] as number) + (v / power) * (raw[(i + 2 * k) % raw.length] as number);
+    });
+  return (noiseTable = out);
+}
+
+export function screenOf(project: Project, group: Group, signals: GroupSignals): Screen {
+  const { hole, reference, samples, beams, dt, c } = signals;
+  const scale = REFERENCE / reference;
+  const db = 10 ** (group.gain / 20);
+  const most = 10 ** (MOST_TCG / 20);
+  const tcg = project.signal.correction === 'tcg';
+  const gain = new Float32Array(hole.length);
+  const grain = new Float32Array(hole.length);
+  const level = 10 ** (-project.signal.noise / 20);
+  const at = project.signal.path;
+  for (let b = 0; b < beams; b++)
+    for (let k = 0; k < samples; k++) {
+      const i = b * samples + k;
+      const h = hole[i] as number;
+      gain[i] = scale * db * (tcg ? Math.min(most, reference / Math.max(h, reference / most)) : 1);
+      // Echoes of a long hole fall by the square root of the path less than those of a grain, and the number of
+      // grains in the pulse grows with the width of the beam, with the path.
+      grain[i] = level * h * Math.sqrt((k * dt * c) / 2 / at);
+    }
+  return { signals, scale, gain, noise: noiseOf(), grain };
+}
+
+/** One signal on the screen, carrier taken out, at one place of the scan. null as the place: all flaws in the middle. */
+export function signalAt({ signals, gain, noise, grain }: Screen, beam: number, place: number) {
+  const { samples, walls, flaws } = signals;
+  const from = beam * samples;
+  const re = new Float32Array(samples);
+  const im = new Float32Array(samples);
+  re.set(walls.re.subarray(from, from + samples));
+  im.set(walls.im.subarray(from, from + samples));
+  for (const { sheet, along } of flaws) {
+    const [u, v] = [along[2 * place] as number, along[2 * place + 1] as number];
+    if (Math.abs(u) + Math.abs(v) < 1e-5) continue;
+    for (let k = 0; k < samples; k++) {
+      const [x, y] = [sheet.re[from + k] as number, sheet.im[from + k] as number];
+      re[k] = (re[k] as number) + x * u - y * v;
+      im[k] = (im[k] as number) + x * v + y * u;
+    }
+  }
+  // Two neighbour beams see nearly the same grains, two neighbour places too.
+  const start = (b: number, p: number) =>
+    (((b * 977 + p * 3571) % NOISE_LENGTH) + NOISE_LENGTH) % NOISE_LENGTH;
+  const starts = [
+    start(beam, place),
+    start(beam + 1, place),
+    start(beam, place + 1),
+    start(beam + 1, place + 1),
+  ];
+  for (const s of starts)
+    for (let k = 0; k < samples; k++) {
+      const g = (grain[from + k] as number) / 2;
+      const i = 2 * ((s + k) % NOISE_LENGTH);
+      re[k] = (re[k] as number) + g * (noise[i] as number);
+      im[k] = (im[k] as number) + g * (noise[i + 1] as number);
+    }
+  for (let k = 0; k < samples; k++) {
+    const a = gain[from + k] as number;
+    re[k] = (re[k] as number) * a;
+    im[k] = (im[k] as number) * a;
+  }
+  return { re, im };
+}
+
+export interface Signal {
+  re: Float32Array;
+  im: Float32Array;
+}
+export function heights({ re, im }: Signal): Float32Array {
+  const out = new Float32Array(re.length);
+  // Math.hypot is many times slower, and these numbers are never near its limits.
+  for (let i = 0; i < out.length; i++) out[i] = Math.sqrt((re[i] as number) ** 2 + (im[i] as number) ** 2);
+  return out;
+}
+/** The wave itself at a time, from the two parts without carrier. Between two samples it is a straight line. */
+export function waveAt({ re, im }: Signal, f0: number, dt: number, time: number): number {
+  const at = time / dt;
+  const i = Math.floor(at);
+  if (i < 0 || i + 1 >= re.length) return 0;
+  const u = at - i;
+  const x = (re[i] as number) * (1 - u) + (re[i + 1] as number) * u;
+  const y = (im[i] as number) * (1 - u) + (im[i + 1] as number) * u;
+  const a = 2 * Math.PI * f0 * time;
+  return x * Math.cos(a) + y * Math.sin(a);
+}
+
+export type GateName = 'I' | 'A' | 'B';
+export interface Gate {
+  name: GateName;
+  /** Along the sound path, metres. */
+  from: number;
+  to: number;
+  level: number;
+}
+export interface Reading {
+  gate: GateName;
+  /** Highest point in the gate, per cent of the screen. */
+  height: number;
+  /** Is it over the gate? */
+  over: boolean;
+  path: number;
+}
+
+const gateOf = (g: Group, name: GateName): Gate => ({
+  name,
+  from: g[`gate${name}From`],
+  to: g[`gate${name}To`],
+  level: g[`gate${name}Level`],
+});
+
+/**
+ * The gates of one signal. When gate I is on and finds an echo, A and B count from where that echo first reaches the
+ * level of gate I. Without an echo in I they stay where they are, counted from the surface.
+ */
+export function gatesOf(group: Group, height: ArrayLike<number>, dt: number, c: number): Gate[] {
+  const [i, a, b] = [gateOf(group, 'I'), gateOf(group, 'A'), gateOf(group, 'B')];
+  const on = (g: Gate) => g.to > g.from;
+  let shift = 0;
+  if (on(i)) {
+    for (let k = Math.ceil((2 * i.from) / c / dt); k < height.length && (k * dt * c) / 2 <= i.to; k++)
+      if ((height[k] as number) >= i.level) {
+        shift = (k * dt * c) / 2;
+        break;
+      }
+  }
+  return [i, ...[a, b].map((g) => ({ ...g, from: g.from + shift, to: g.to + shift }))].filter(on);
+}
+
+/** Highest point inside a gate. Between samples it follows a parabola through three of them. */
+export function readGate(gate: Gate, height: ArrayLike<number>, dt: number, c: number): Reading | null {
+  const first = Math.max(0, Math.ceil((2 * gate.from) / c / dt));
+  const last = Math.min(height.length - 1, Math.floor((2 * gate.to) / c / dt));
+  let at = -1;
+  for (let k = first; k <= last; k++) if (at < 0 || (height[k] as number) > (height[at] as number)) at = k;
+  if (at < 0) return null;
+  let top = height[at] as number;
+  let k = at;
+  if (at > first && at < last) {
+    const [l, r] = [height[at - 1] as number, height[at + 1] as number];
+    const bend = l - 2 * top + r;
+    if (bend < 0) {
+      const move = (l - r) / (2 * bend);
+      k += move;
+      top -= ((l - r) * move) / 4;
+    }
+  }
+  return { gate: gate.name, height: top, over: top >= gate.level, path: (k * dt * c) / 2 };
+}
+
+/** Where a beam is after this sound path: the place, its leg, and its depth below the scan surface. */
+export function placeOn(beam: Beam, path: number): { x: number; z: number; leg: number } | null {
+  let left = path;
+  for (const [i, { a, b }] of beam.legs.entries()) {
+    const l = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    if (left <= l || i === beam.legs.length - 1) {
+      if (left > l * 1.02 + 1e-3) return null;
+      return { x: a[0] + ((b[0] - a[0]) * left) / l, z: a[1] + ((b[1] - a[1]) * left) / l, leg: i };
+    }
+    left -= l;
+  }
+  return null;
+}
+
+/** C-scan: the highest point in one gate, for each place of the scan and each beam, place after place. */
+export function cScan(screen: Screen, group: Group, name: GateName, places: number): Float32Array {
+  const { beams, dt, c } = screen.signals;
+  const map = new Float32Array(places * beams);
+  for (let p = 0; p < places; p++)
+    for (let b = 0; b < beams; b++) {
+      const h = heights(signalAt(screen, b, p));
+      const gate = gatesOf(group, h, dt, c).find((g) => g.name === name);
+      map[p * beams + b] = gate ? (readGate(gate, h, dt, c)?.height ?? 0) : 0;
+    }
+  return map;
+}
+
+/**
+ * D-scan: the highest point at each depth over all beams, for each place of the scan, place after place. Between two
+ * neighbour beams the height follows a straight line, or there would be stripes where no beam passes.
+ */
+export function dScan(
+  screen: Screen,
+  plan: GroupPlan,
+  places: number,
+  top: number,
+  bottom: number,
+  rows: number,
+): Float32Array {
+  const { beams, samples, dt, c } = screen.signals;
+  const row = new Float32Array(beams * samples).fill(NaN);
+  const leg = new Uint8Array(beams * samples);
+  for (let b = 0; b < beams; b++)
+    for (let k = 0; k < samples; k++) {
+      const at = placeOn(plan.beams[b] as Beam, (k * dt * c) / 2);
+      if (!at) continue;
+      row[b * samples + k] = ((at.z - top) / (bottom - top)) * rows;
+      leg[b * samples + k] = at.leg;
+    }
+  const map = new Float32Array(places * rows);
+  for (let p = 0; p < places; p++) {
+    const put = (r: number, h: number) => {
+      if (r >= 0 && r < rows && h > (map[p * rows + r] as number)) map[p * rows + r] = h;
+    };
+    let last: Float32Array | null = null;
+    for (let b = 0; b < beams; b++) {
+      const now = heights(signalAt(screen, b, p));
+      for (let k = 0; k < samples; k++) {
+        const i = b * samples + k;
+        const [r, h] = [row[i] as number, now[k] as number];
+        put(Math.floor(r), h);
+        if (!last || leg[i] !== leg[i - samples]) continue;
+        const [r0, h0] = [row[i - samples] as number, last[k] as number];
+        const [from, to] = [Math.floor(Math.min(r, r0)) + 1, Math.floor(Math.max(r, r0))];
+        for (let j = from; j < to; j++) put(j, h0 + ((j + 0.5 - r0) / (r - r0)) * (h - h0));
+      }
+      last = now;
+    }
+  }
+  return map;
+}
+
+/**
+ * Length by the 6 dB drop: the probe moves along the weld, and the ends are where the highest echo has fallen to half.
+ * `line`: the height at each place. null: there is no echo over the least height, or it does not fall on both sides.
+ */
+export function halfDrop(line: ArrayLike<number>, step: number, least: number) {
+  let top = 0;
+  for (let i = 1; i < line.length; i++) if ((line[i] as number) > (line[top] as number)) top = i;
+  const most = line[top] as number;
+  if (!(most >= least)) return null;
+  const half = most / 2;
+  // The last place on each side that is still over half. Waves on top of the flaw do not end it.
+  let [a, b] = [top, top];
+  for (let i = 0; i < line.length; i++)
+    if ((line[i] as number) >= half) {
+      a = Math.min(a, i);
+      b = Math.max(b, i);
+    }
+  if (a === 0 || b === line.length - 1) return null;
+  const cross = (inside: number, outside: number) => {
+    const [x, y] = [line[inside] as number, line[outside] as number];
+    return inside + ((x - half) / (x - y)) * (outside - inside);
+  };
+  const middle = (line.length - 1) / 2;
+  const [from, to] = [(cross(a, a - 1) - middle) * step, (cross(b, b + 1) - middle) * step];
+  return { from, to, length: to - from, height: most, at: (top - middle) * step };
+}

@@ -1,0 +1,258 @@
+import { div, mul, plus, rootOf, sub, times, turn, type Complex } from './complex.ts';
+import { atInterface } from './interface.ts';
+import { DEG, type Wave } from './waves.ts';
+
+/** The two speeds of a solid. */
+export interface Solid {
+  cL: number;
+  cT: number;
+}
+const speed = (m: Solid, w: Wave) => (w === 'L' ? m.cL : m.cT);
+
+/** Bessel functions J and Y of order 0 to n. J from the top down, which is stable; Y from the bottom up. */
+function bessel(n: number, x: number): { J: Float64Array; Y: Float64Array } {
+  const top = 2 * Math.ceil((Math.max(n, x) + 40) / 2);
+  const J = new Float64Array(top + 2);
+  const at = (k: number) => J[k] as number;
+  J[top] = 1e-300;
+  for (let k = top; k > 0; k--) {
+    J[k - 1] = ((2 * k) / x) * at(k) - at(k + 1);
+    if (Math.abs(at(k - 1)) > 1e200) for (let j = k - 1; j <= top; j++) J[j] = at(j) * 1e-200;
+  }
+  let sum = at(0);
+  for (let k = 2; k <= top; k += 2) sum += 2 * at(k);
+  for (let k = 0; k <= top; k++) J[k] = at(k) / sum;
+  const euler = 0.5772156649015329;
+  let t = 0;
+  for (let k = 1; 2 * k <= top; k++) t += ((k % 2 ? -1 : 1) * at(2 * k)) / k;
+  const Y = new Float64Array(n + 2);
+  Y[0] = (2 / Math.PI) * (Math.log(x / 2) + euler) * at(0) - (4 / Math.PI) * t;
+  Y[1] = (at(1) * (Y[0] as number) - 2 / (Math.PI * x)) / at(0);
+  for (let k = 1; k <= n; k++) Y[k + 1] = ((2 * k) / x) * (Y[k] as number) - (Y[k - 1] as number);
+  return { J, Y };
+}
+
+/**
+ * Echo of a round hole across the beam, exact (PHYSICS.md 6.1: Lopez-Sanchez et al. 2005, Brind et al. 1984, as coded
+ * in arim). The same wave comes back. `turned` is the angle in radians between the way back to the source and the way
+ * out; 0 is an echo. The result S belongs to u = u0 S sqrt(wavelength / r).
+ */
+export function holeScatter(wave: Wave, turned: number, f: number, radius: number, solid: Solid): Complex {
+  const al = ((2 * Math.PI * f) / solid.cL) * radius;
+  const be = ((2 * Math.PI * f) / solid.cT) * radius;
+  // The wave that arrives first, the other one second: the two series have the same form.
+  const [x, y] = wave === 'L' ? [al, be] : [be, al];
+  const terms = Math.max(10, Math.ceil(4 * be));
+  const [A, B] = [bessel(terms + 1, x), bessel(terms + 1, y)];
+  type Set = typeof A;
+  const H = ({ J, Y }: Set, n: number, s: number): Complex =>
+    n < 0 ? [-(J[1] as number), -s * (Y[1] as number)] : [J[n] as number, s * (Y[n] as number)];
+  const c = (b: Set, v: number, n: number, s: number) =>
+    sub(times(H(b, n, s), n * n + n - (be * be) / 2), times(H(b, n - 1, s), v));
+  const d = (b: Set, v: number, n: number, s: number) =>
+    sub(times(H(b, n, s), n * n + n), times(H(b, n - 1, s), n * v));
+  let sum: Complex = [0, 0];
+  for (let n = 0; n <= terms; n++) {
+    const [c1, d1] = [c(B, y, n, 1), d(B, y, n, 1)];
+    const over = sub(mul(c(A, x, n, 1), c1), mul(d(A, x, n, 1), d1));
+    const under = sub(mul(c(A, x, n, -1), c1), mul(d(A, x, n, -1), d1));
+    const term = mul([0, 1 / (2 * x)], plus([1, 0], div(under, over)));
+    sum = plus(sum, times(term, (n ? 2 : 1) * Math.cos(n * (turned + Math.PI))));
+  }
+  return mul(sum, times([1, 1], (Math.SQRT1_2 * x) / Math.PI));
+}
+
+/** Speed of the surface wave: the root of (2 - c²/cT²)² = 4 sqrt(1 - c²/cL²) sqrt(1 - c²/cT²) (PHYSICS.md W01). */
+export function surfaceSpeed({ cL, cT }: Solid): number {
+  const miss = (c: number) =>
+    (2 - (c / cT) ** 2) ** 2 - 4 * Math.sqrt(1 - (c / cL) ** 2) * Math.sqrt(1 - (c / cT) ** 2);
+  let [lo, hi] = [0.5 * cT, 0.99999 * cT];
+  for (let i = 0; i < 60; i++) {
+    const mid = (lo + hi) / 2;
+    if (miss(lo) * miss(mid) <= 0) hi = mid;
+    else lo = mid;
+  }
+  return (lo + hi) / 2;
+}
+
+/**
+ * The factor K of the tip formula. Where the path crosses the cut, the integral is its principal value plus half a
+ * turn round the pole, which gives K a phase. The code of arim leaves that phase out. Without it, shear beyond the
+ * critical angle does not meet the Kirchhoff wave of the face (case S11).
+ */
+function factorK(x: number, kp: number, ks: number): Complex {
+  const g = (v: number) =>
+    Math.atan(
+      (4 * v * v * Math.sqrt(Math.max(0, v * v - kp * kp)) * Math.sqrt(Math.max(0, ks * ks - v * v))) /
+        (2 * v * v - ks * ks) ** 2,
+    );
+  const b = -x;
+  const cut = b > kp && b < ks;
+  const g0 = cut ? g(b) : 0;
+  const [m, h, n] = [(kp + ks) / 2, (ks - kp) / 2, 600];
+  let s = 0;
+  for (let i = 0; i < n; i++) {
+    const t = -Math.PI / 2 + ((i + 0.5) * Math.PI) / n;
+    const v = m + h * Math.sin(t);
+    s += ((g(v) - g0) / (v - b)) * h * Math.cos(t);
+  }
+  return times(
+    turn(g0),
+    Math.exp(-((s * Math.PI) / n + (cut ? g0 * Math.log((ks - b) / (b - kp)) : 0)) / Math.PI),
+  );
+}
+
+const memoK = new Map<string, Complex>();
+/** K for an angle to the crack face, kept for each tenth of a degree. */
+function K(solid: Solid, k: number, angle: number, kp: number, ks: number) {
+  const step = Math.round(angle / DEG / 0.1);
+  const key = `${solid.cL} ${solid.cT} ${k} ${step}`;
+  let v = memoK.get(key);
+  if (v === undefined) {
+    if (memoK.size > 50_000) memoK.clear();
+    v = factorK(-k * Math.cos(step * 0.1 * DEG), kp, ks);
+    memoK.set(key, v);
+  }
+  return v;
+}
+
+/**
+ * Wave from the tip of a crack (PHYSICS.md 6.3: Ogilvy and Temple 1983, Achenbach and Gautesen 1977, as coded in
+ * arim). Wave `a` arrives, wave `b` leaves. Both angles in radians, from the crack face, 0 to 2 pi: `from` points
+ * back to the source, `to` goes out. Same meaning of S as in holeScatter. It has no limit in the directions of the
+ * mirror and of the shadow.
+ */
+export function tipScatter(a: Wave, from: number, b: Wave, to: number, solid: Solid): Complex {
+  // Change of wave the other way round: reciprocity, checked with the exact hole series.
+  if (a === 'T' && b === 'L') return times(tipScatter('L', to, 'T', from, solid), (solid.cT / solid.cL) ** 2);
+  const [kp, ks, k0] = [1e4 / solid.cL, 1e4 / solid.cT, 1e4 / surfaceSpeed(solid)];
+  const { sin, cos } = Math;
+  const [ka, kb] = [a === 'L' ? kp : ks, b === 'L' ? kp : ks];
+  const below =
+    2 *
+    Math.PI *
+    (ks * ks - kp * kp) *
+    (kb * cos(to) + ka * cos(from)) *
+    (k0 - kb * cos(to)) *
+    (k0 - ka * cos(from));
+  const bothK = mul(K(solid, kb, to, kp, ks), K(solid, ka, from, kp, ks));
+  const [pa, pb] = [2 * (kp * cos(from)) ** 2 - ks * ks, 2 * (kp * cos(to)) ** 2 - ks * ks];
+  let above: Complex;
+  if (a !== b)
+    // The factor (cL / cT)^1.5 is ours: without it the formula breaks reciprocity (PHYSICS.md 6.3, case S25).
+    above = times(
+      sub(times(rootOf(kp - ks * cos(to)), Math.sqrt(2 * kp) * pa * sin(2 * to)), [
+        4 *
+          kp *
+          kp *
+          Math.sqrt(2 * ks) *
+          cos(from / 2) *
+          cos(from) *
+          sin(to / 2) *
+          cos(2 * to) *
+          Math.sqrt(ks - kp * cos(from)),
+        0,
+      ]),
+      (Math.sqrt(kp / ks) * ks * ks * sin(from / 2) * (ks / kp) ** 1.5) / 2,
+    );
+  else if (a === 'L')
+    above = [
+      kp *
+        sin(from / 2) *
+        (sin(to / 2) * pa * pb +
+          2 *
+            kp ** 3 *
+            cos(from / 2) *
+            cos(from) *
+            sin(2 * to) *
+            Math.sqrt(ks - kp * cos(to)) *
+            Math.sqrt(ks - kp * cos(from))),
+      0,
+    ];
+  else
+    above = times(
+      plus(
+        [ks * cos(2 * from) * cos(2 * to) * sin(to / 2), 0],
+        times(
+          mul(rootOf(kp - ks * cos(to)), rootOf(kp - ks * cos(from))),
+          2 * cos(from / 2) * cos(from) * sin(2 * to),
+        ),
+      ),
+      ks ** 4 * sin(from / 2),
+    );
+  return mul(div(times(above, 1 / below), bothK), turn(Math.PI / 4));
+}
+
+/** Reflection at a free surface for each quarter degree of incidence, 0 to 90. */
+const memoR = new Map<string, Float64Array>();
+function reflection(solid: Solid, wave: Wave, angle: number): [RL: Complex, RT: Complex] {
+  const key = `${wave} ${solid.cL} ${solid.cT}`;
+  let table = memoR.get(key);
+  if (!table) {
+    table = new Float64Array(4 * 362);
+    for (let i = 0; i < 362; i++) {
+      const p = Math.sin(Math.min(89.99, i / 4) * DEG) / speed(solid, wave);
+      const { RL, RT } = atInterface({ rho: 1, ...solid }, null, wave, p).amplitude;
+      table.set([...RL, ...RT], 4 * i);
+    }
+    memoR.set(key, table);
+  }
+  const at = Math.min(90, angle / DEG) * 4;
+  const i = Math.floor(at);
+  const f = at - i;
+  const v = (k: number) => (table[4 * i + k] as number) * (1 - f) + (table[4 * i + 4 + k] as number) * f;
+  return [
+    [v(0), v(1)],
+    [v(2), v(3)],
+  ];
+}
+
+/** Direction of movement of a wave that goes along d. Shear moves square to it, to one side: (dz, -dx). */
+const moves = (w: Wave, dx: number, dz: number): [number, number] => (w === 'L' ? [dx, dz] : [dz, -dx]);
+
+/**
+ * What one piece of a free face gives back, by the Kirchhoff rule: the face moves as an endless flat face would
+ * (PHYSICS.md 6.2 and 7; Auld 1979). Wave a arrives along `a`, and is heard by a probe whose own wave would arrive
+ * along `b`. n: normal of the face, length 1, out of the flaw. For a flat face struck squarely by L it is 2 cL.
+ * Multiply by the two fields and the area.
+ */
+export function faceEcho(
+  solid: Solid,
+  waveA: Wave,
+  a: readonly [number, number],
+  waveB: Wave,
+  b: readonly [number, number],
+  n: readonly [number, number],
+): Complex {
+  // The face is lit from the side where a comes from.
+  const side = a[0] * n[0] + a[1] * n[1] > 0 ? -1 : 1;
+  const [nx, nz] = [n[0] * side, n[1] * side];
+  // Own axes: t along the face, depth away from it into the flaw.
+  const deepA = -(a[0] * nx + a[1] * nz);
+  const [tx, tz] = [nz, -nx];
+  const along = a[0] * tx + a[1] * tz;
+  const c = speed(solid, waveA);
+  const angle = Math.acos(Math.min(1, deepA));
+  const [RL, RT] = reflection(solid, waveA, angle);
+  const s = Math.sign(along) || 1;
+  const p = Math.abs(along) / c;
+  // Axes of atInterface: x along the wall in the direction of travel, z towards the wall.
+  const ua = moves(waveA, Math.abs(along), deepA);
+  const qL = rootOf(1 / solid.cL ** 2 - p * p);
+  const qT = rootOf(1 / solid.cT ** 2 - p * p);
+  // Reflected L moves along (p, -qL) cL, reflected T along (-qT, -p) cT.
+  const ux = plus(plus([ua[0], 0], times(RL, p * solid.cL)), times(mul(RT, qT), -solid.cT));
+  const uz = plus(plus([ua[1], 0], times(mul(RL, qL), -solid.cL)), times(RT, -p * solid.cT));
+  // Wave b in the same axes, and the force it puts on the face.
+  const bx = (b[0] * tx + b[1] * tz) * s;
+  const bz = -(b[0] * nx + b[1] * nz);
+  const ub = moves(waveB, bx, bz);
+  const { cL, cT } = solid;
+  const force: [number, number] =
+    waveB === 'L'
+      ? [(2 * cT * cT * bz * bx) / cL, (cL * cL - 2 * cT * cT + 2 * cT * cT * bz * bz) / cL]
+      : [cT * (bz * ub[0] + ub[1] * bx), 2 * cT * bz * ub[1]];
+  // Axes that are mirrored turn a shear wave round. With one shear wave the product turns with it.
+  const sign = waveA === waveB ? 1 : -s;
+  return times(plus(times(ux, force[0]), times(uz, force[1])), sign);
+}

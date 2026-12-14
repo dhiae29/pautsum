@@ -6,12 +6,13 @@ import {
 } from 'dockview-react';
 import { lazy, Suspense, type FunctionComponent } from 'react';
 import i18n, { direction } from './i18n/index.ts';
-import { ChecksPanel, PropertiesPanel, SignalsPanel, StepsPanel } from './panels.tsx';
+import { ChecksPanel, PropertiesPanel, StepsPanel } from './panels.tsx';
 import { SectionView } from './SectionView.tsx';
+import { SignalsPanel } from './SignalsPanel.tsx';
 import { useUi } from './ui.ts';
 
 const rtl = direction === 'rtl';
-const SAVED = `ultrasim-layout-2${rtl ? '-rtl' : ''}`;
+const SAVED = `ultrasim-layout-3${rtl ? '-rtl' : ''}`;
 
 // The dock itself always runs left to right, because its drag maths does. The default layout is mirrored instead,
 // and the words inside the panels follow the language.
@@ -62,7 +63,7 @@ function defaultLayout(api: DockviewApi) {
   add('project', 'section', rtl ? 'right' : 'left');
   add('properties', 'section', rtl ? 'left' : 'right');
   add('checks', 'properties', 'below', { initialHeight: 220 });
-  add('signals', 'section', 'below', { initialHeight: 170 });
+  add('signals', 'section', 'below', { initialHeight: 370 });
   // Each new panel takes room from the others, so the widths are set when all are there. The one on the far right
   // goes last: a panel takes its room from the neighbour on its right, if it has one.
   const widths: [Id, number][] = [

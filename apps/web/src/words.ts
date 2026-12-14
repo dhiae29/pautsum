@@ -16,7 +16,17 @@ import type { TFunction } from 'i18next';
 import type { As } from './facts.ts';
 import type { Value } from './store.ts';
 
-const DIGITS = { angle: 2, speed: 0, density: 0, frequency: 3, percent: 1, count: 0, loss: 5 };
+const DIGITS = {
+  angle: 2,
+  speed: 0,
+  density: 0,
+  frequency: 3,
+  percent: 1,
+  count: 0,
+  loss: 5,
+  gain: 1,
+  share: 0,
+};
 
 /** A worked-out number with its sign. `small`: a length with three digits, for wavelengths and pitches. */
 export function factText(value: number, as: As, unit: Unit, language?: string): string {

@@ -47,6 +47,16 @@ test('45 degrees in a plate goes from wall to wall', () => {
   expect(legs[0]?.angle).toBeCloseTo(45, 9);
 });
 
+test('a weld that is ground flush throws the sound back like the plate', () => {
+  const p = project('plate', { thickness: 0.04 });
+  const flush = { ...p, weld: { ...p.weld, capHeight: 0, rootHeight: 0 } } as Project;
+  const down = [Math.SQRT1_2, Math.SQRT1_2] as const;
+  const ray = { from: [-0.04, 0] as const, dir: down, wave: 'T' as const, cL: 5920, cT: 3240, legs: 2 };
+  const [one, two] = trace(metalOf(sectionOf(flush)), ray);
+  expect(one?.b).toEqual([expect.closeTo(0, 9), expect.closeTo(0.04, 9)]);
+  expect(two?.b).toEqual([expect.closeTo(0.04, 9), expect.closeTo(0, 9)]);
+});
+
 test('a shear wave that changes at the back wall: asin(5920 / 3240 sin 30) = 66.005 degrees', () => {
   const [, second] = trace(metalOf(section('plate')), { ...ray([-0.09, 0], 30, 2), waves: ['T', 'L'] });
   const [a, b] = [second?.a, second?.b] as [Point2, Point2];

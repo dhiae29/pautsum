@@ -11,6 +11,7 @@ import {
 import { memo, useDeferredValue } from 'react';
 import { useTranslation } from 'react-i18next';
 import { button, Choice, Fields, TextField, ValueField } from './form.tsx';
+import { FlawForm, SignalForm } from './FlawPanels.tsx';
 import { CoverageForm, GroupForm, ReportForm } from './GroupPanels.tsx';
 import { choosePart, importDxf, keepRecord, putRecord } from './library.ts';
 import { noteText, notesOf, placeOf } from './notes.ts';
@@ -41,13 +42,15 @@ export const STEPS = [
   ['probe', 'probe'],
   ['groups', 'group'],
   ['coverage', 'coverage'],
+  ['flaws', 'flaws'],
+  ['signals', 'signals'],
   ['report', 'report'],
 ] as const;
 
 export function StepsPanel() {
   const { t } = useTranslation();
   const selected = useUi((s) => s.selected);
-  const { part, weld, material, groups } = useProject((s) => s.project);
+  const { part, weld, material, groups, flaws, signal } = useProject((s) => s.project);
   const probe = useProject((s) => groupAt(s.project, s.active)?.probe);
   const coverage = useCoverage((s) => s.coverage);
   const now: Record<Section, string> = {
@@ -57,6 +60,8 @@ export function StepsPanel() {
     probe: probe?.name ?? t('step.none'),
     group: groups.length ? t('step.groupCount', { count: groups.length }) : t('step.none'),
     coverage: coverage ? percent(coverage.weld) : t('step.noCoverage'),
+    flaws: flaws.length ? t('step.flawCount', { count: flaws.length }) : t('step.none'),
+    signals: t(`choice.signal.correction.${signal.correction}`),
     report: t('step.print'),
   };
   const row = 'flex w-full items-baseline justify-between gap-2 rounded px-2 py-1.5 text-start';
@@ -80,10 +85,6 @@ export function StepsPanel() {
             </button>
           </li>
         ))}
-        <li className={`${row} text-mute`}>
-          <span>{t('step.flaws')}</span>
-          <span className="text-xs">{t('step.later')}</span>
-        </li>
       </ol>
     </nav>
   );
@@ -248,6 +249,8 @@ export function PropertiesPanel({ big = false }: { big?: boolean }) {
       {selected === 'material' && <RecordForm type="material" big={big} onlyOne />}
       {selected === 'group' && <GroupForm big={big} />}
       {selected === 'coverage' && <CoverageForm />}
+      {selected === 'flaws' && <FlawForm big={big} />}
+      {selected === 'signals' && <SignalForm big={big} />}
       {selected === 'report' && <ReportForm />}
       {selected === 'probe' && (
         <>
@@ -287,6 +290,7 @@ const Notes = memo(function Notes({ project }: { project: Project }) {
                 className="w-full rounded border border-line p-2 text-start hover:border-accent"
                 onClick={() => {
                   if ('group' in n && n.group !== undefined) useProject.setState({ active: n.group });
+                  if ('flaw' in n) useProject.setState({ flaw: n.flaw });
                   select(placeOf(n));
                 }}
               >
@@ -301,13 +305,3 @@ const Notes = memo(function Notes({ project }: { project: Project }) {
     </section>
   );
 });
-
-export function SignalsPanel() {
-  const { t } = useTranslation();
-  return (
-    <section className="h-full overflow-auto p-3">
-      <p className="font-medium">{t('signals.title')}</p>
-      <p className="mt-1 max-w-prose text-mute">{t('signals.text')}</p>
-    </section>
-  );
-}

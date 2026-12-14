@@ -91,6 +91,16 @@ export const COMMANDS = {
     run: () => useUi.setState({ selected: 'coverage', checks: false }),
     edit: true,
   },
+  selectFlaws: {
+    label: t('command.selectFlaws'),
+    run: () => useUi.setState({ selected: 'flaws', checks: false }),
+    edit: true,
+  },
+  selectSignals: {
+    label: t('command.selectSignals'),
+    run: () => useUi.setState({ selected: 'signals', checks: false }),
+    edit: true,
+  },
   selectReport: {
     label: t('command.selectReport'),
     run: () => useUi.setState({ selected: 'report', checks: false }),

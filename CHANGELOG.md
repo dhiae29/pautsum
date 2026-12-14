@@ -1,5 +1,14 @@
 # Changelog
 
+## Rebuild, Phase 6: beam and signals (2026-12-14)
+
+- Flaws: crack, lack of fusion, lack of penetration, notch, porosity, slag, side-drilled hole, flat-bottom hole. Type their numbers or drag them on the drawing.
+- Signals: A-scan, S-scan, E-scan, B-scan, C-scan, D-scan and TOFD image. Gates I, A and B, gain, DAC or TCG, grain noise. Two marks for depth and height, and the length by 6 dB drop.
+- The sound of one beam and the echoes can be shown on the drawing.
+- The models are checked against hand formulas, a published curve and our own small full-wave solver: `docs/VALIDATION.md`. They are not yet compared with real steel. The page says so.
+- Echoes that change their wave on the way are not shown. Skewed probes and curved or annular arrays give no signals, and the page says why.
+- Fixed: a weld that is ground flush (cap height 0) gave wrong beams in phase 5.
+
 ## Rebuild, Phase 5: rays and scan plan (2026-12-14)
 
 - Up to eight groups: sector, linear, compound, one beam, single probe, pitch-catch, tandem and TOFD. From any face, with skew, focus and several legs.

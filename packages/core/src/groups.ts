@@ -37,6 +37,16 @@ export const groupSchema = z
     legTo: whole('group.legTo'),
     pcs: number('group.pcs'),
     depth: number('group.depth'),
+    gain: number('group.gain'),
+    gateAFrom: number('group.gateAFrom'),
+    gateATo: number('group.gateATo'),
+    gateALevel: number('group.gateALevel'),
+    gateBFrom: number('group.gateBFrom'),
+    gateBTo: number('group.gateBTo'),
+    gateBLevel: number('group.gateBLevel'),
+    gateIFrom: number('group.gateIFrom'),
+    gateITo: number('group.gateITo'),
+    gateILevel: number('group.gateILevel'),
   })
   .superRefine((g, ctx) => {
     const refuse = (path: string, message: GroupReason) =>
@@ -63,7 +73,7 @@ const hasArray = (probe: Probe | null) => !!probe && probe.elements !== null;
 
 const mm = (v: number) => v / 1000;
 /** First values are ours, for a first look. They are not from a standard. */
-const START: Omit<Group, 'name' | 'probe' | 'wedge' | 'kind' | 'wave'> = {
+export const START: Omit<Group, 'name' | 'probe' | 'wedge' | 'kind' | 'wave'> = {
   face: 'top',
   side: 'before',
   offset: mm(15),
@@ -83,6 +93,16 @@ const START: Omit<Group, 'name' | 'probe' | 'wedge' | 'kind' | 'wave'> = {
   legTo: 2,
   pcs: mm(58),
   depth: mm(10),
+  gain: 0,
+  gateAFrom: mm(5),
+  gateATo: mm(60),
+  gateALevel: 40,
+  gateBFrom: 0,
+  gateBTo: 0,
+  gateBLevel: 40,
+  gateIFrom: 0,
+  gateITo: 0,
+  gateILevel: 40,
 };
 
 /** Another probe. The technique and the aperture follow when the old ones are not possible with it. */
@@ -118,6 +138,20 @@ export function newGroup(name: string, probe: Probe | null = null, wedge: Wedge 
   const kind = !probe || hasArray(probe) ? 'sector' : 'conventional';
   return withWedge(withProbe({ name, ...START, kind, wave: 'T', probe, wedge: null }, probe), wedge);
 }
+
+/** Gain and gates of a group. Gate I finds a first echo; A and B then count from there. */
+export const GATE_FIELDS: Field[] = [
+  'group.gain',
+  'group.gateAFrom',
+  'group.gateATo',
+  'group.gateALevel',
+  'group.gateBFrom',
+  'group.gateBTo',
+  'group.gateBLevel',
+  'group.gateIFrom',
+  'group.gateITo',
+  'group.gateILevel',
+];
 
 /** The fields that mean something for this group, in the order of the screen. */
 export function groupFields(g: Group): (Field | ChoiceField)[] {

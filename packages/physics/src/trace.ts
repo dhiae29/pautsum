@@ -3,8 +3,10 @@ import { atInterface } from './interface.ts';
 import { DEG, type Wave } from './waves.ts';
 
 /** An edge prepared for many rays. */
-interface Fast {
+export interface Fast {
   role: Role;
+  /** Place in the list of edges. */
+  index: number;
   ax: number;
   az: number;
   dx: number;
@@ -35,10 +37,11 @@ export function metalOf(section: Section): Metal {
   return metal;
 }
 
-const fast = (e: Edge): Fast => {
+const fast = (e: Edge, index: number): Fast => {
   const arc = e.bulge === 0 ? null : arcOf(e);
   return {
     role: e.role,
+    index,
     ax: e.a[0],
     az: e.a[1],
     dx: e.b[0] - e.a[0],
@@ -79,7 +82,7 @@ export interface Ray {
 const NEAR = 1e-7;
 
 /** Nearest place where the ray meets an edge: distance and normal of the edge there. */
-function meet(free: Fast[], x: number, z: number, dx: number, dz: number) {
+export function meet(free: Fast[], x: number, z: number, dx: number, dz: number) {
   let best = Infinity;
   let hit: Fast | null = null;
   for (const e of free) {
@@ -112,7 +115,7 @@ function meet(free: Fast[], x: number, z: number, dx: number, dz: number) {
   const pz = z + best * dz;
   const [nx, nz] = hit.r === 0 ? [-hit.dz, hit.dx] : [px - hit.cx, pz - hit.cz];
   const n = Math.hypot(nx, nz);
-  return { s: best, p: [px, pz] as Point, nx: nx / n, nz: nz / n, role: hit.role };
+  return { s: best, p: [px, pz] as Point, nx: nx / n, nz: nz / n, role: hit.role, index: hit.index };
 }
 
 /**

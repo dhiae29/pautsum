@@ -163,6 +163,14 @@ export function standAt({ pieces }: Surface, s: number): Stand {
 export const flatBetween = ({ pieces }: Surface, a: number, b: number) =>
   pieces.some((p) => !p.arc && Math.min(a, b) >= p.s0 - 1e-9 && Math.max(a, b) <= p.s1 + 1e-9);
 
+/** Is the surface level between two places, also when it is made of several pieces? Within 0.05 mm. */
+export function levelBetween(surface: Surface, a: number, b: number): boolean {
+  const { p, into } = standAt(surface, a);
+  return Array.from({ length: 41 }, (_, i) => standAt(surface, a + ((b - a) * i) / 40).p).every(
+    (q) => Math.abs((q[0] - p[0]) * into[0] + (q[1] - p[1]) * into[1]) < 5e-5,
+  );
+}
+
 /** Place on the surface nearest to a point. */
 export function nearestTo({ pieces }: Surface, [x, z]: Point): number {
   let best = 0;

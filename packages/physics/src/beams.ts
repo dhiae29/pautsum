@@ -28,6 +28,9 @@ export interface Beam {
   s: number;
   /** From `from` to `entry`, metres. */
   wedgePath: number;
+  /** Place of the reference point of the wedge along the surface, and +1 when it looks towards larger s. */
+  stand: number;
+  way: 1 | -1;
   /** Size of the active elements as seen along the beam in the part, metres. null: not known. */
   size: number | null;
   /** Distance of the focus along the beam from the entry, metres. null: not focused. */
@@ -72,7 +75,7 @@ export interface GroupPlan {
   trouble: Trouble[];
 }
 
-interface Frame {
+export interface Frame {
   surface: Surface;
   /** Place of the reference point of the wedge. */
   s: number;
@@ -82,20 +85,20 @@ interface Frame {
 }
 
 /** A point of the probe plane, x forwards and h up, on the drawing. */
-const place = ({ stand: { p, ahead, into }, way, skew }: Frame, [x, h]: Element): Point => {
+export const place = ({ stand: { p, ahead, into }, way, skew }: Frame, [x, h]: Element): Point => {
   const along = x * way * Math.cos(skew * DEG);
   return [p[0] + along * ahead[0] - h * into[0], p[1] + along * ahead[1] - h * into[1]];
 };
 
 /** Middles of the elements in the probe plane, and the size of one. */
-interface Row {
+export interface Row {
   /** Numbers that are not known. When there are any, the rest means nothing. */
   needs: Field[];
   at: Element[];
   pitch: number;
   size: number | null;
 }
-function elementsOf({ probe, wedge }: Group): Row {
+export function elementsOf({ probe, wedge }: Group): Row {
   if (!probe) return { needs: ['probe.frequency'], at: [], pitch: 0, size: null };
   const needs: Field[] = [];
   const num = (v: number | null, f: Field) => {
@@ -244,6 +247,8 @@ function beamOf(set: Setting, src: Source, angle: number): Beam | null {
       at.radius > 0
         ? Math.hypot(at.p[0] - from[0], at.p[1] - from[1])
         : Math.hypot(under - middle[0], middle[1]),
+    stand: frame.s,
+    way,
     size:
       aperture === null
         ? null

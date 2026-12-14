@@ -5,6 +5,8 @@ import {
   defaultProject,
   encodeLink,
   findProblem,
+  fromTemplate,
+  newFlaw,
   readProject,
   sectionOf,
   writeProject,
@@ -25,7 +27,7 @@ test('every refusal has a reason', () => {
   expect(reason('{"a":')).toEqual({ ok: false, reason: 'notProject' });
   expect(reason('[]')).toEqual({ ok: false, reason: 'notProject' });
   expect(reason('{"format":"other","version":1}')).toEqual({ ok: false, reason: 'notProject' });
-  expect(reason(JSON.stringify({ ...plate, version: 4 }))).toEqual({ ok: false, reason: 'newer' });
+  expect(reason(JSON.stringify({ ...plate, version: 5 }))).toEqual({ ok: false, reason: 'newer' });
   expect(reason(' '.repeat(2_000_001))).toEqual({ ok: false, reason: 'tooLarge' });
   expect(reason(JSON.stringify(withWeld({ bevel: 61 })))).toEqual({
     ok: false,
@@ -79,8 +81,29 @@ test('a project of version 1 opens, and nothing in it changes', () => {
   };
   const read = readProject(JSON.stringify(old));
   if (!read.ok) throw new Error(JSON.stringify(read));
-  expect(read.project).toMatchObject({ ...old, version: 3, groups: [], plan: { bevelLimit: 10 } });
+  expect(read.project).toMatchObject({ ...old, version: 4, groups: [], plan: { bevelLimit: 10 }, flaws: [] });
   expect(read.project.material).toMatchObject({ cL: 5920, cT: 3240 });
+});
+
+test('a project of version 3 gets gates, and keeps its groups', () => {
+  const now = fromTemplate('tofd', 'Old');
+  const old = JSON.parse(JSON.stringify(now));
+  old.version = 3;
+  delete old.flaws;
+  delete old.signal;
+  old.groups = old.groups.map((g: object) =>
+    Object.fromEntries(Object.entries(g).filter(([k]) => !/^ga/.test(k))),
+  );
+  expect(readProject(JSON.stringify(old))).toEqual({ ok: true, project: now });
+});
+
+test('a wrong flaw is named with its number', () => {
+  const flaw = newFlaw(plate, 'crack', '1');
+  expect(findProblem({ ...plate, flaws: [flaw, { ...flaw, height: 0 }] })).toEqual({
+    code: 'tooLow',
+    field: 'flaw.height',
+    flaw: 1,
+  });
 });
 
 test('a link holds the whole project', async () => {

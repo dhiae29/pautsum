@@ -93,12 +93,40 @@ export const LIMITS = {
   'group.pcs': [mm(2), mm(5000)],
   'group.depth': [0, mm(1000)],
   'plan.bevelLimit': [0, 90],
+  'flaw.x': [mm(-5000), mm(5000)],
+  'flaw.z': [mm(-1000), mm(5000)],
+  'flaw.y': [mm(-5000), mm(5000)],
+  'flaw.length': [mm(0.5), mm(5000)],
+  'flaw.height': [mm(0.2), mm(500)],
+  'flaw.width': [mm(0.2), mm(500)],
+  'flaw.angle': [0, 180],
+  'flaw.diameter': [mm(0.3), mm(50)],
+  'flaw.count': [1, 200],
+  /** Gates, along the sound path from the surface, and the height they ask for. From = to: the gate is off. */
+  'group.gateAFrom': [0, mm(5000)],
+  'group.gateATo': [0, mm(5000)],
+  'group.gateALevel': [1, 100],
+  'group.gateBFrom': [0, mm(5000)],
+  'group.gateBTo': [0, mm(5000)],
+  'group.gateBLevel': [1, 100],
+  'group.gateIFrom': [0, mm(5000)],
+  'group.gateITo': [0, mm(5000)],
+  'group.gateILevel': [1, 100],
+  /** More or less than the gain that puts the reference hole at 80 % of the screen, dB. */
+  'group.gain': [-60, 80],
+  'signal.hole': [mm(0.5), mm(10)],
+  'signal.path': [mm(1), mm(2000)],
+  /** Grain noise this far under the reference hole, dB. */
+  'signal.noise': [6, 100],
+  'signal.length': [mm(5), mm(5000)],
+  'signal.step': [mm(0.1), mm(20)],
 } as const satisfies Record<string, readonly [number, number]>;
 
 export type Field = keyof typeof LIMITS;
 
 /** What a number measures. On the screen and in CSV files a length is in mm (or inch), a frequency in MHz. */
-export type Quantity = 'length' | 'angle' | 'speed' | 'density' | 'frequency' | 'percent' | 'count' | 'loss';
+export type Quantity =
+  'length' | 'angle' | 'speed' | 'density' | 'frequency' | 'percent' | 'count' | 'loss' | 'gain' | 'share';
 
 /** Everything that is not a length. */
 const OTHER: Partial<Record<Field, Quantity>> = {
@@ -136,6 +164,13 @@ const OTHER: Partial<Record<Field, Quantity>> = {
   'group.legFrom': 'count',
   'group.legTo': 'count',
   'plan.bevelLimit': 'angle',
+  'flaw.angle': 'angle',
+  'flaw.count': 'count',
+  'group.gateALevel': 'share',
+  'group.gateBLevel': 'share',
+  'group.gateILevel': 'share',
+  'group.gain': 'gain',
+  'signal.noise': 'gain',
 };
 export const quantityOf = (field: string): Quantity => OTHER[field as Field] ?? 'length';
 
@@ -149,6 +184,9 @@ export const UNITS: Record<Quantity, { si: number; sign: string }> = {
   percent: { si: 1e-2, sign: '%' },
   count: { si: 1, sign: '' },
   loss: { si: 1, sign: 'dB/m' },
+  gain: { si: 1, sign: 'dB' },
+  /** Of the height of the screen. */
+  share: { si: 1, sign: '%' },
 };
 
 /** Fields with a list of words instead of a number. */
@@ -189,6 +227,11 @@ export const CHOICES = {
   'group.face': ['top', 'bottom', 'left', 'right'],
   /** Before the weld, looking forwards, or after it, looking back. On top: left and right of the weld. */
   'group.side': ['before', 'after'],
+  'flaw.kind': ['crack', 'fusion', 'penetration', 'notch', 'porosity', 'slag', 'hole', 'disc'],
+  'flaw.face': ['bottom', 'top'],
+  'flaw.side': ['before', 'after'],
+  /** Nothing, a curve on the screen, or more gain with depth. */
+  'signal.correction': ['none', 'dac', 'tcg'],
   'group.focusOn': ['none', 'depth', 'path', 'projection', 'plane'],
 } as const;
 export type ChoiceField = keyof typeof CHOICES;

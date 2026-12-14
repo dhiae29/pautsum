@@ -1,9 +1,10 @@
-import type { Group } from '@ultrasim/core';
+import type { Flaw, Group } from '@ultrasim/core';
 import { Tabs } from 'radix-ui';
 import { useTranslation } from 'react-i18next';
 import { useCoverage } from './plan.ts';
 import { ChecksPanel, PropertiesPanel, STEPS } from './panels.tsx';
 import { SectionView } from './SectionView.tsx';
+import { SignalsPanel } from './SignalsPanel.tsx';
 import { fieldsOf, getField, useProject, type Section } from './store.ts';
 import { usePrefs, useUi } from './ui.ts';
 import { percent, valueText } from './words.ts';
@@ -19,7 +20,7 @@ export function Tablet() {
   return (
     <div className="flex h-full flex-col">
       <div className="min-h-40 flex-1">
-        <SectionView readOnly />
+        {selected === 'signals' && !checks ? <SignalsPanel /> : <SectionView readOnly />}
       </div>
       <Tabs.Root
         value={checks ? 'checks' : selected}
@@ -56,7 +57,7 @@ export function Phone() {
   const { t } = useTranslation();
   const project = useProject((s) => s.project);
   const unit = usePrefs((s) => s.unit);
-  const { part, weld, material, groups } = project;
+  const { part, weld, material, groups, flaws } = project;
   const coverage = useCoverage((s) => s.coverage);
   const steps = STEPS.filter(([, s]) => s !== 'report');
   const named = (s: Section) =>
@@ -69,12 +70,16 @@ export function Phone() {
       coverage: coverage
         ? `${t('coverage.weld')} ${percent(coverage.weld)}${coverage.haz === null ? '' : `, ${t('coverage.haz')} ${percent(coverage.haz)}`}`
         : t('step.noCoverage'),
+      flaws: flaws.length ? '' : t('step.none'),
+      signals: '',
       report: '',
     })[s];
-  const ofGroup = (s: Section, i: number) =>
-    s === 'group'
-      ? t(`choice.group.kind.${(groups[i] as Group).kind}`)
-      : [groups[i]?.probe?.name, groups[i]?.wedge?.name].filter(Boolean).join(', ');
+  const ofItem = (s: Section, i: number) =>
+    s === 'flaws'
+      ? t(`choice.flaw.kind.${(flaws[i] as Flaw).kind}`)
+      : s === 'group'
+        ? t(`choice.group.kind.${(groups[i] as Group).kind}`)
+        : [groups[i]?.probe?.name, groups[i]?.wedge?.name].filter(Boolean).join(', ');
   return (
     <div tabIndex={0} className="h-full overflow-auto -outline-offset-2">
       <div className="h-72">
@@ -85,22 +90,33 @@ export function Phone() {
         <section key={s} className="p-3">
           <h2 className="text-base font-semibold">{t(`step.${step}`)}</h2>
           <p>{named(s)}</p>
-          {(s === 'group' || s === 'probe' ? groups : [null]).map((g, i) => (
-            <div key={i} className={g ? 'mt-2' : ''}>
-              {g && <h3 className="font-medium">{t('group.ofGroup', { name: g.name })}</h3>}
-              {g && <p>{ofGroup(s, i)}</p>}
-              <dl>
-                {fieldsOf(project, s, i).map((f) => (
-                  <div key={f} className="flex justify-between border-b border-line py-2">
-                    <dt className="text-mute">{t(`field.${f}` as 'field.weld.haz')}</dt>
-                    <dd dir="ltr" className="num">
-                      {valueText(t, f, getField(project, f, i), unit)}
-                    </dd>
-                  </div>
-                ))}
-              </dl>
+          {s === 'signals' && (
+            <div className="my-2 h-[36rem] border border-line">
+              <SignalsPanel />
             </div>
-          ))}
+          )}
+          {(s === 'group' || s === 'probe' ? groups : s === 'flaws' && flaws.length ? flaws : [null]).map(
+            (g, i) => (
+              <div key={i} className={g ? 'mt-2' : ''}>
+                {g && (
+                  <h3 className="font-medium">
+                    {t(s === 'flaws' ? 'flaw.ofFlaw' : 'group.ofGroup', { name: g.name })}
+                  </h3>
+                )}
+                {g && <p>{ofItem(s, i)}</p>}
+                <dl>
+                  {fieldsOf(project, s, i).map((f) => (
+                    <div key={f} className="flex justify-between border-b border-line py-2">
+                      <dt className="text-mute">{t(`field.${f}` as 'field.weld.haz')}</dt>
+                      <dd dir="ltr" className="num">
+                        {valueText(t, f, getField(project, f, i), unit)}
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+              </div>
+            ),
+          )}
         </section>
       ))}
     </div>

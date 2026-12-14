@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { CHOICES, LIMITS, type ChoiceField, type Field } from './fields.ts';
-import { groupSchema, MOST_GROUPS, newGroup, type GroupReason } from './groups.ts';
+import { flawSchema, MOST_FLAWS } from './flaws.ts';
+import { groupSchema, MOST_GROUPS, newGroup, START, type GroupReason } from './groups.ts';
 import { materialSchema, type Probe, type Wedge } from './library/records.ts';
 import { defaultMaterial } from './library/materials.ts';
 import { PARTS, WELDS, weldsFor, type PartKind, type WeldKind } from './parts.ts';
@@ -63,10 +64,15 @@ const weldSchema = z.discriminatedUnion(
   schemaOf('weld', WELDS) as Options,
 ) as unknown as z.ZodType<Weld>;
 
+const ranged = (field: Field) => z.number().min(LIMITS[field][0]).max(LIMITS[field][1]);
+
+/** More places along the weld than a screen can show only cost time. */
+const MOST_STEPS = 1000;
+
 export const projectSchema = z
   .object({
     format: z.literal('ultrasim-project'),
-    version: z.literal(3),
+    version: z.literal(4),
     name: z.string().trim().min(1).max(120),
     part: partSchema,
     weld: weldSchema.nullable(),
@@ -74,8 +80,21 @@ export const projectSchema = z
     groups: z.array(groupSchema).max(MOST_GROUPS),
     plan: z.object({
       /** A beam further than this from square to a fusion face may miss lack of fusion, degrees. Set by the user. */
-      bevelLimit: z.number().min(LIMITS['plan.bevelLimit'][0]).max(LIMITS['plan.bevelLimit'][1]),
+      bevelLimit: ranged('plan.bevelLimit'),
     }),
+    flaws: z.array(flawSchema).max(MOST_FLAWS),
+    signal: z
+      .object({
+        /** Diameter of the side-drilled reference hole, and the sound path at which it sets the gain. */
+        hole: ranged('signal.hole'),
+        path: ranged('signal.path'),
+        correction: z.enum(CHOICES['signal.correction']),
+        noise: ranged('signal.noise'),
+        /** Scan along the weld: its length, with the middle at 0, and the step. */
+        length: ranged('signal.length'),
+        step: ranged('signal.step'),
+      })
+      .refine((s) => s.length / s.step <= MOST_STEPS, { path: ['step'], message: 'tooManyPlaces' }),
   })
   .superRefine(({ part, weld }, ctx) => {
     const fitting = weldsFor(part.kind);
@@ -95,16 +114,28 @@ const partOf = (kind: PartKind) => ({ kind, ...PARTS[kind] }) as Part;
 const weldOf = (kind: WeldKind) => ({ kind, ...WELDS[kind] }) as Weld;
 
 const PLAN = { bevelLimit: 10 };
+const mm = (v: number) => v / 1000;
+/** First values are ours. */
+const SIGNAL: Project['signal'] = {
+  hole: mm(3),
+  path: mm(40),
+  correction: 'tcg',
+  noise: 40,
+  length: mm(100),
+  step: mm(1),
+};
 
 export const defaultProject = (name: string): Project => ({
   format: 'ultrasim-project',
-  version: 3,
+  version: 4,
   name,
   part: partOf('plate'),
   weld: weldOf('single-v'),
   material: defaultMaterial,
   groups: [],
   plan: PLAN,
+  flaws: [],
+  signal: SIGNAL,
 });
 
 /**
@@ -148,19 +179,21 @@ export function withWeld(project: Project, kind: WeldKind): Project {
 
 /** Why a project is refused. The screen turns this into words. */
 export interface Problem {
-  code: 'tooLow' | 'tooHigh' | 'wrongValue' | Reason | GroupReason;
+  code: 'tooLow' | 'tooHigh' | 'wrongValue' | 'tooManyPlaces' | Reason | GroupReason;
   /** Name of the field, for example "weld.rootFace" or "group.offset". */
   field: string;
-  /** Which group it belongs to. */
+  /** Which group or flaw it belongs to. */
   group?: number;
+  flaw?: number;
 }
 
 const problemOf = (issue: z.core.$ZodIssue): Problem => {
-  // groups.2.offset is group.offset of group 2; groups.2.probe.pitch is its probe.pitch.
+  // groups.2.offset is group.offset of group 2; groups.2.probe.pitch is its probe.pitch; flaws.0.x is flaw.x.
   const [top, index, ...rest] = issue.path;
-  const inGroup = top === 'groups' && rest.length > 0;
-  const field = inGroup ? (rest.length > 1 ? rest : ['group', ...rest]).join('.') : issue.path.join('.');
-  const group = inGroup ? { group: index as number } : {};
+  const inList = (top === 'groups' || top === 'flaws') && rest.length > 0;
+  const one = top === 'flaws' ? 'flaw' : 'group';
+  const field = inList ? (rest.length > 1 ? rest : [one, ...rest]).join('.') : issue.path.join('.');
+  const group = inList ? { [one]: index as number } : {};
   if (issue.code === 'custom') return { code: issue.message as Problem['code'], field, ...group };
   const code = issue.code === 'too_small' ? 'tooLow' : issue.code === 'too_big' ? 'tooHigh' : 'wrongValue';
   return { code: field in LIMITS ? code : 'wrongValue', field, ...group };
@@ -191,6 +224,13 @@ function upgrade(raw: Record<string, unknown>): unknown {
     const groups = probe || wedge ? [newGroup('1', probe, wedge)] : [];
     now = { ...rest, version: 3, groups, plan: PLAN };
   }
+  if (now.version === 3) {
+    // No flaws, no signals, no gates.
+    const groups = Array.isArray(now.groups)
+      ? now.groups.map((g: object) => ({ ...START, ...g }))
+      : now.groups;
+    now = { ...now, version: 4, groups, flaws: [], signal: SIGNAL };
+  }
   return now;
 }
 
@@ -205,7 +245,7 @@ export function readProject(text: string): ReadResult {
   }
   const head = z.looseObject({ format: z.literal('ultrasim-project'), version: z.number() }).safeParse(raw);
   if (!head.success) return { ok: false, reason: 'notProject' };
-  if (head.data.version > 3) return { ok: false, reason: 'newer' };
+  if (head.data.version > 4) return { ok: false, reason: 'newer' };
   const full = projectSchema.safeParse(upgrade(head.data));
   return full.success
     ? { ok: true, project: full.data }

@@ -70,7 +70,7 @@ user changes a field
 | Level | Method | Where it runs | Label on screen |
 |---|---|---|---|
 | 1 Ray | least time through every interface, plane-wave energy at interfaces | main thread | Ray model |
-| 2 Beam | sum of point sources over each element, refracted by ray tubes, with directivity and loss | GPU, or workers | Beam field model |
+| 2 Beam | each element cut into strips; ray tubes from each strip through the wedge and the walls, with directivity and loss; across the drawing an exact Fresnel sum | worker | Beam field model |
 | 3 Signal | pulse x beam x flaw response (Kirchhoff for faces, GTD for tips) | workers; TFM sum on the GPU | Signal model |
 | 4 Full wave | 2D elastic waves on a staggered grid, 4th order inside and 2nd order at surfaces, absorbing edges | GPU, or workers with a smaller area | Full-wave 2D |
 
@@ -86,7 +86,9 @@ Measured on the old version or worked out by hand; to be measured again on a nor
 | TFM preview while dragging | 64 elements, 128 x 128 | - | under 100 ms GPU |
 | Beams of 8 groups | 208 beams | - | 2 ms measured, main thread |
 | Coverage, 8 groups | 0.25 mm grid | - | 60 ms measured, in a worker |
-| Beam field | 400 x 300 points, 32 elements | - | under 200 ms GPU |
+| Beam field | one beam, 56 x 49 points | - | under 1 s, in a worker |
+| Signals of a group, first time | 26 beams, 20 mm plate | - | 3 s measured, in a worker, with progress. 600 mm shaft: 11 s |
+| Signals after a changed flaw, gate or gain | same | - | about 1 s measured |
 | Full wave, preview | 40 x 60 mm steel at 5 MHz, 10 points per shear wavelength: about 570,000 cells, 5,500 steps for 30 us | - | 30 pictures per second on the GPU |
 | Full wave, exact | 100 x 50 mm, 15 points: 2.7 million cells, 12,000 steps | - | 80 to 90 s on a laptop GPU (estimate, not measured), with progress and stop |
 

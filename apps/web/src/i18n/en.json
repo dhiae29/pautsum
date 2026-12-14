@@ -1,7 +1,7 @@
 {
   "app": {
     "notice": "Planning and training only. Not a replacement for a qualified procedure or a performance demonstration.",
-    "model": "Model: rays, level 1. Beam paths and times only: no beam width, no echoes yet."
+    "model": "Models: rays (level 1), beam field (level 2), signals (level 3). Echoes that change wave on the way are not shown."
   },
   "welcome": {
     "title": "Before you start",
@@ -50,7 +50,9 @@
     "laws": "Save the focal laws as CSV",
     "selectGroup": "Edit the groups",
     "selectCoverage": "Show the coverage",
-    "selectReport": "Show the report"
+    "selectReport": "Show the report",
+    "selectFlaws": "Edit the flaws",
+    "selectSignals": "Edit the signals, gates and gain"
   },
   "panel": {
     "project": "Project",
@@ -70,14 +72,16 @@
     "coverage": "Coverage",
     "flaws": "Flaws",
     "report": "Report",
-    "later": "not built yet",
     "none": "not chosen",
     "noWeld": "no weld",
     "noWeldText": "This component has no weld. Choose a plate, pipe, joint or nozzle to draw one.",
     "noCoverage": "no beams yet",
     "print": "print or PDF",
     "groupCount_one": "{{count}} group",
-    "groupCount_other": "{{count}} groups"
+    "groupCount_other": "{{count}} groups",
+    "signals": "Signals",
+    "flawCount_one": "{{count}} flaw",
+    "flawCount_other": "{{count}} flaws"
   },
   "part": {
     "plate": "Plate",
@@ -213,7 +217,35 @@
     "group.legTo": "Counts to leg",
     "group.pcs": "Probe distance (PCS)",
     "group.depth": "Depth of the zone",
-    "plan.bevelLimit": "Largest angle from square"
+    "plan.bevelLimit": "Largest angle from square",
+    "flaw.kind": "Type",
+    "flaw.face": "Starts at",
+    "flaw.side": "Weld face",
+    "flaw.x": "Across, from the centre",
+    "flaw.z": "Depth of its middle",
+    "flaw.y": "Along the weld, middle",
+    "flaw.length": "Length along the weld",
+    "flaw.height": "Height",
+    "flaw.width": "Width",
+    "flaw.angle": "Angle to the surface",
+    "flaw.diameter": "Diameter",
+    "flaw.count": "Number of pores",
+    "group.gain": "Gain",
+    "group.gateAFrom": "Gate A from",
+    "group.gateATo": "Gate A to",
+    "group.gateALevel": "Gate A level",
+    "group.gateBFrom": "Gate B from",
+    "group.gateBTo": "Gate B to",
+    "group.gateBLevel": "Gate B level",
+    "group.gateIFrom": "Gate I from",
+    "group.gateITo": "Gate I to",
+    "group.gateILevel": "Gate I level",
+    "signal.hole": "Reference hole, diameter",
+    "signal.path": "Reference hole, sound path",
+    "signal.correction": "Distance correction",
+    "signal.noise": "Noise under the hole echo",
+    "signal.length": "Length of the scan",
+    "signal.step": "Step of the scan"
   },
   "short": {
     "part.thickness": "Wall",
@@ -265,7 +297,8 @@
     "apertureTooLarge": "There are not so many elements after the first one",
     "anglesSwapped": "The last angle is smaller than the first one",
     "tooManyBeams": "More than 200 beams. Make the step larger",
-    "legsSwapped": "The last leg comes before the first one"
+    "legsSwapped": "The last leg comes before the first one",
+    "tooManyPlaces": "The scan has more than 1000 steps. Use a shorter length or a larger step"
   },
   "read": {
     "tooLarge": "Not opened: the file is too large for a project",
@@ -311,11 +344,82 @@
     "modeChange": "The wave changes at a wall, at {{angle}}",
     "modeChangeDo": "Only {{share}} % of the energy stays the same wave there. The next leg is weak, and other waves appear",
     "gap": "{{share}} % of the weld is not between beams",
-    "gapDo": "See the stripes on the drawing"
+    "gapDo": "See the stripes on the drawing",
+    "flawOutside": "Flaw does not lie in the metal",
+    "flawOutsideDo": "It gives no echo. Move it, or change its size",
+    "flawSmall": "Flaw is small for this model",
+    "flawSmallDo": "Under {{least}} the height of its echo is only a rough guess. Its place and time are right"
   },
   "signals": {
-    "title": "No signals yet",
-    "text": "A-scans, sector scans and TOFD images will appear here. They need a probe and a flaw, and those parts are not built yet."
+    "label": "Signals",
+    "busy": "Working out the echoes",
+    "busyShare": "Working out the echoes, {{share}} %",
+    "old": "Old picture. The new one is on its way.",
+    "noGroup": "Signals need a group: a probe with its beams. Make one under Groups, or start from a template.",
+    "mute": {
+      "skew": "No signals: the model cannot turn a probe sideways yet. Set the skew to 0.",
+      "noDensity": "No signals: the density or a speed of the material is not known. Fill it in under Material.",
+      "noSize": "No signals: the frequency or the size of the probe is not known. Fill it in under Probe and wedge.",
+      "kind": "No signals: curved and annular arrays are not in this model yet.",
+      "noBeams": "No signals: this group has no beams. See Checks."
+    },
+    "filled": {
+      "bandwidth": "Bandwidth not known: 60 % is used.",
+      "wedge": "Shear speed and density of the wedge are not in its data: those of a common wedge plastic are used.",
+      "exitPoint": "Only the exit point of the probe is known: it is taken as a flat face there.",
+      "dual": "Roof angle of the dual probe is not known: it is taken as one probe.",
+      "loss": "No loss numbers for this material: the part takes nothing away."
+    },
+    "interrupted": "No lateral wave: the surface between the probes is not flat.",
+    "model": "Signal model. Echoes of the same wave only. No test on real steel yet.",
+    "about": "What these signals are",
+    "beam": "Beam {{n}} of {{count}}, {{angle}}",
+    "oneBeam": "One beam, {{angle}}",
+    "place": "Along the weld {{at}}",
+    "ascan": "A-scan",
+    "ascanLabel": "A-scan of beam {{n}}. Arrow keys move mark 1, with Shift mark 2.",
+    "scan": {
+      "sector": "S-scan",
+      "linear": "E-scan",
+      "across": "B-scan",
+      "along": "Along the weld",
+      "tofd": "TOFD image",
+      "top": "C-scan",
+      "side": "D-scan"
+    },
+    "caption": {
+      "sector": "Cross-section at this place. Click to choose a beam.",
+      "along": "This beam at every place along the weld. Click to choose a place.",
+      "tofd": "Both probes move along the weld. Grey is zero.",
+      "top": "Highest echo in gate A: every beam at every place.",
+      "side": "Highest echo at each depth, over all beams."
+    },
+    "scans": "Pictures",
+    "path": "Sound path",
+    "depth": "Depth",
+    "along": "Along the weld",
+    "angle": "Beam angle",
+    "readings": "Readings",
+    "gate": "Gate {{name}}",
+    "mark": "Mark {{n}}",
+    "difference": "2 − 1",
+    "height": "Height",
+    "against": "Against the hole",
+    "across": "From centre",
+    "over": "over the gate",
+    "marksHint": "Click in the A-scan to set mark 1. Drag, or click with Shift, to set mark 2.",
+    "clear": "Clear the marks",
+    "length": "Length by 6 dB drop",
+    "lengthNone": "Length by 6 dB drop: no echo of this beam in gate A goes over the gate and falls to half on both sides.",
+    "reference": "Reference",
+    "gates": "Gates and gain of group {{name}}",
+    "gatesText": "Along the sound path, counted from the surface. From and to the same: the gate is off.",
+    "referenceText": "With gain 0 the reference hole stands at 80 % of the screen.",
+    "onDrawing": "On the drawing",
+    "showField": "Sound of the beam",
+    "showEchoes": "Echoes",
+    "openPanel": "Show the signals",
+    "fieldNone": "The sound of this beam cannot be worked out."
   },
   "section": {
     "label": "Section through: {{part}}, {{weld}}. {{values}}. Arrow keys move, plus and minus zoom, 0 fits.",
@@ -427,6 +531,29 @@
       "path": "At a sound path",
       "projection": "At a distance in front",
       "plane": "On a line through the weld"
+    },
+    "flaw.kind": {
+      "crack": "Crack",
+      "fusion": "Lack of fusion",
+      "penetration": "Lack of penetration",
+      "notch": "Notch",
+      "porosity": "Porosity",
+      "slag": "Slag",
+      "hole": "Side-drilled hole",
+      "disc": "Flat-bottom hole"
+    },
+    "flaw.face": {
+      "bottom": "Bottom, inside",
+      "top": "Top, outside"
+    },
+    "flaw.side": {
+      "before": "Left of centre",
+      "after": "Right of centre"
+    },
+    "signal.correction": {
+      "none": "None",
+      "dac": "DAC curve",
+      "tcg": "TCG"
     }
   },
   "value": {
@@ -657,6 +784,27 @@
       "formula": "cos α = beam · normal",
       "source": "Geometry of the rays",
       "test": "beams.test.ts, angle on the fusion face"
+    },
+    "hole": {
+      "name": "Height of an echo",
+      "what": "How far an echo stands over or under the echo of the reference hole at the same sound path. This is the number to compare with a DAC or TCG.",
+      "formula": "dB = 20 log₁₀(echo / hole)",
+      "source": "PHYSICS.md section 6. Exact hole echo: Brind, Achenbach and Gubernatis, 1984",
+      "test": "Cases S05 and S06, whole chain within 0.5 dB"
+    },
+    "halfDrop": {
+      "name": "Length by 6 dB drop",
+      "what": "The probe moves along the weld. Both ends are where the highest echo has fallen to half. It is right only for flaws that are longer than the beam is wide.",
+      "formula": "length = y₂ − y₁ at half height",
+      "source": "Common practice. The rule for waves on top of the echo is ours: DECISIONS.md",
+      "test": "signals.test.ts, 40 mm flaw within 1 mm"
+    },
+    "tipHeight": {
+      "name": "Height between two marks",
+      "what": "TOFD: each mark is a sound path from probe to probe, halved. The depth follows from the distance between the probes, for a flaw in the middle between them.",
+      "formula": "d = √(s² − (PCS/2)²),  height = d₂ − d₁",
+      "source": "PHYSICS.md section 8",
+      "test": "signals.test.ts, tips within 0.3 mm"
     }
   },
   "template": {
@@ -698,5 +846,16 @@
     "label": "3D view of the part with its probes and beams. Drag or use the arrow keys to turn, wheel or plus and minus to zoom.",
     "loading": "Loading the 3D view",
     "none": "This device cannot show 3D"
+  },
+  "flaw": {
+    "title": "Flaws",
+    "none": "No flaw yet. Without a flaw the signals show only the walls of the part.",
+    "add": "Add a flaw",
+    "remove": "Remove",
+    "name": "Name of the flaw",
+    "most": "12 flaws at most",
+    "ofFlaw": "Flaw {{name}}",
+    "drag": "You can drag a flaw on the drawing.",
+    "first": "First values are ours, to start with. Put in your own."
   }
 }

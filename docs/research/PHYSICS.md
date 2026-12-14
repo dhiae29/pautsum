@@ -269,6 +269,8 @@ K(x) = exp( -(1/pi) Integral from kp to ks of atan[ 4 y^2 sqrt(y^2 - kp^2) sqrt(
 
 Use the principal value when -x lies between kp and ks. The LS, SL and SS forms are in the same source.
 
+**Finding in phase 6: the phase of the tip formula.** With K as a complex number (not its principal value alone), the LL tip wave joins the edge wave of a flat face without a jump. The principal value gives the right height but a phase that is about 88 deg off. Case S11 tests height and phase.
+
 **Finding: check the mode-converted tip factors.** In our port of the arim formulas, the LS value is too small by (cL/cS)^1.5 = 2.470 and the SL value too large by the same factor, for the S convention of this section. Three checks agree: the Kirchhoff pole at the converted reflection angle, the reciprocity ratio S_LS/S_SL = (cL/cS)^2 that the exact SDH series obeys, and our FDTD (within 0.3 dB after the correction, about 8 dB off before). We did not run arim itself and did not open the 1983 paper, so this may be a difference of definition and not an error. Multiply LS by (cL/cS)^1.5 and SL by (cL/cS)^-1.5, and keep test S25.
 
 **Source.** Ogilvy and Temple 1983 [record], as coded in arim `crack_tip_2d` [read]; Achenbach and Gautesen 1977 [record].
@@ -364,6 +366,8 @@ t0: wedge and system delay (s). For an off-centre tip the two legs differ. The s
 - Phase: lateral +, upper tip -, lower tip +, back wall -.
 
 **Source.** Charlesworth and Temple, book [record]; Ogilvy and Temple 1983 [record]; Silk's work is cited there. The CIVA team modelled the 2015 benchmark with GTD tips and a pencil field (Toullelan et al. 2016 [abstract]).
+
+**Finding in phase 6: the lateral wave has a formula.** It is the integral round the branch point p = 1 of Lamb's problem. Far away it falls as 1/(1 - 2/K^2)^2/(k r) against the bulk wave, K = cL/cS, but at 5 to 40 wavelengths the integral itself is needed. Our FDTD agrees within 0.5 dB and 12 deg (W11), so nothing has to be calibrated. This replaces the choice below for the lateral wave.
 
 **Choice.** Ray times plus GTD or PTD amplitudes plus D_L and beam directivity at both ends. Calibrate the lateral wave amplitude once against our own FDTD and state that in the UI. Do not use a fixed "tip dB" constant.
 

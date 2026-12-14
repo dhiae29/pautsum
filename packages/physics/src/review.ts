@@ -1,4 +1,4 @@
-import { isArray, type Group, type Project } from '@ultrasim/core';
+import { flawShape, flawSize, isArray, sectionOf, type Group, type Project } from '@ultrasim/core';
 import type { Beam, GroupPlan, Trouble } from './beams.ts';
 import { keptShare } from './trace.ts';
 import { DEG, gratingLobe, refract } from './waves.ts';
@@ -10,6 +10,13 @@ export type Note = { group: number } & (
   | { code: 'lobe'; angle: number; level: number }
   /** At a wall this much of the energy stays the same wave, at least. */
   | { code: 'modeChange'; angle: number; share: number }
+);
+
+/** Something a person should know about one flaw. */
+export type FlawNote = { flaw: number } & (
+  | { code: 'flawOutside' }
+  /** The echo of a face is worked out as that of a large face. Below this size it is only a rough guess. */
+  | { code: 'flawSmall'; least: number }
 );
 
 /** Weld beads and bevels turn a beam anyway. Only the walls count. */
@@ -62,4 +69,25 @@ export function review(project: Project, plans: readonly GroupPlan[]): Note[] {
     if (least && least.share < 0.5) notes.push({ group: index, code: 'modeChange', ...least });
   });
   return notes;
+}
+
+/** Flaws that the sound cannot find, or whose echo is only a rough guess. */
+export function reviewFlaws(project: Project): FlawNote[] {
+  const section = sectionOf(project);
+  const { cL, cT } = project.material;
+  // Half the size of the flaw must be longer than the wavelength times this: k a over 3 for L and over 10 for T.
+  // A simple rule of ours: the limits where the model was compared with exact answers (PHYSICS.md, the choice at the end of section 6).
+  const least = Math.max(
+    0,
+    ...project.groups.map(({ wave, probe }) =>
+      probe?.frequency ? (wave === 'L' ? 3 * (cL ?? 0) : 10 * (cT ?? 0)) / (Math.PI * probe.frequency) : 0,
+    ),
+  );
+  return project.flaws.flatMap((flaw, i): FlawNote[] => {
+    if (!flawShape(section, flaw)) return [{ flaw: i, code: 'flawOutside' }];
+    // The hole has an exact answer for every size.
+    return flaw.kind !== 'hole' && flaw.kind !== 'porosity' && flawSize(flaw) < least
+      ? [{ flaw: i, code: 'flawSmall', least }]
+      : [];
+  });
 }

@@ -21,6 +21,8 @@
   --leg1: #56b4e9;
   --leg2: #e69f00;
   --leg3: #cc79a7;
+  --flaw: #ff4d5e;
+  --trace: #7fe0c3;
   color-scheme: dark;
 }
 :root[data-theme='light'],
@@ -41,6 +43,8 @@
   --leg1: #0072b2;
   --leg2: #a85f00;
   --leg3: #7a2f7a;
+  --flaw: #c4001d;
+  --trace: #00695a;
   color-scheme: light;
 }
 

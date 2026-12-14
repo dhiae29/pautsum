@@ -5,6 +5,7 @@ import {
   drawBeams,
   drawCoverage,
   drawDimensions,
+  drawFlaws,
   drawSection,
   fitView,
   LABEL,
@@ -46,6 +47,7 @@ export function picture(project: Project, width: number, height: number): HTMLCa
   const { coverage, of } = useCoverage.getState();
   if (coverage && of === project && show.coverage) drawCoverage(g, coverage, view, color);
   drawBeams(g, plans, view, color, activeIndex(useProject.getState()), beam);
+  drawFlaws(g, project, view, color, -1);
   const list = dimensions(project, view);
   drawDimensions(g, list, color);
   const { unit } = usePrefs.getState();
