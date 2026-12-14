@@ -1,4 +1,13 @@
-import { capHalfWidth, weldOutline, type Field, type Point, type Project } from '@ultrasim/core';
+import {
+  arcOf,
+  focusOf,
+  metalAt,
+  sectionOf,
+  type Edge,
+  type Field,
+  type Point,
+  type Project,
+} from '@ultrasim/core';
 
 /** Where the part sits on the screen: pixels per metre, and the pixel of x = 0, depth = 0. */
 export interface View {
@@ -14,24 +23,29 @@ const ROOM = { top: 84, bottom: 78 };
 
 /** Half the width of a number box on the drawing, pixels: one to type in, and a plain text. */
 export const LABEL = { field: 62, text: 46 };
+const LABEL_HEIGHT = 30;
+/** From the part to a dimension line beside it. */
+const OFF = 26;
 
-/** Shows the weld, its HAZ and some plate beside it, with room for the dimension lines. */
-export function fitView({ part, weld }: Project, width: number, height: number, label = LABEL.field): View {
-  const half = Math.min(
-    part.width / 2,
-    1.25 * (capHalfWidth(part.thickness, weld) + weld.haz) + part.thickness / 2,
-  );
-  const top = weld.capHeight;
-  const tall = top + part.thickness + weld.rootHeight;
-  const w = Math.max(60, width - 2 * (2 * label + 8));
+/** Shows the weld, its HAZ and some metal beside it, with room for the dimension lines. */
+export function fitView(project: Project, width: number, height: number, label = LABEL.field): View {
+  const section = sectionOf(project);
+  const box = focusOf(section);
+  const room = (side: string) => (section.dims.some((d) => d.side === side) ? OFF + 2 * label + 12 : label);
+  const left = room('left');
+  const w = Math.max(60, width - left - room('right'));
   const h = Math.max(40, height - ROOM.top - ROOM.bottom);
-  const scale = Math.min(w / (2 * half), h / tall);
-  return { scale, x: width / 2, y: ROOM.top + (h - tall * scale) / 2 + top * scale };
+  const scale = Math.min(w / (box.x2 - box.x1), h / (box.z2 - box.z1));
+  return {
+    scale,
+    x: left + w / 2 - ((box.x1 + box.x2) / 2) * scale,
+    y: ROOM.top + (h - (box.z2 - box.z1) * scale) / 2 - box.z1 * scale,
+  };
 }
 
 /** Zoom that keeps the point under the cursor in its place. */
 export function zoomView(v: View, factor: number, px: number, py: number): View {
-  const scale = Math.min(2e6, Math.max(50, v.scale * factor));
+  const scale = Math.min(2e6, Math.max(5, v.scale * factor));
   const f = scale / v.scale;
   return { scale, x: px - (px - v.x) * f, y: py - (py - v.y) * f };
 }
@@ -42,22 +56,14 @@ export const toPart = (v: View, px: number, py: number): Point => [
   (py - v.y) / v.scale,
 ];
 
-/** What lies under a point: the weld metal, the plate, or nothing. */
-export function pick(project: Project, [x, z]: Point): 'weld' | 'part' | null {
-  const { part, weld } = project;
-  if (z < -weld.capHeight || z > part.thickness + weld.rootHeight || Math.abs(x) > part.width / 2)
-    return null;
-  if (Math.abs(x) <= halfAt(project, z)) return 'weld';
-  return z >= 0 && z <= part.thickness ? 'part' : null;
-}
-
-const halfAt = ({ part, weld }: Project, z: number) =>
-  capHalfWidth(Math.min(part.thickness, Math.max(weld.rootFace, part.thickness - Math.max(0, z))), weld);
+/** What lies under a point: the weld metal, the part, or nothing. */
+export const pick = (project: Project, p: Point) => metalAt(sectionOf(project), p);
 
 type Line = [x1: number, y1: number, x2: number, y2: number];
 
 export interface Dimension {
   field: Field;
+  side: 'above' | 'below' | 'left' | 'right';
   /** Centre of the box with the number, pixels. */
   at: [number, number];
   /** Lines with an arrow at both ends. */
@@ -70,63 +76,74 @@ export interface Dimension {
 
 /** Dimension lines. The numbers themselves are fields on top of the drawing, so they can be typed on. */
 export function dimensions(project: Project, v: View, label = LABEL.field): Dimension[] {
-  const { part, weld } = project;
-  const t = part.thickness;
-  const cap = capHalfWidth(t, weld);
-  const X = (x: number) => v.x + x * v.scale;
-  const Z = (z: number) => v.y + z * v.scale;
-  const right = Math.min(X(part.width / 2) + 24, X(cap + weld.haz) + 40);
-  const above = Z(-weld.capHeight) - 26;
-  const below = Z(t + weld.rootHeight) + 22;
-  const gap = weld.rootGap / 2;
-  // The bevel angle opens at the top of the root face, between the vertical and the fusion face.
-  const r = 0.6 * (t - weld.rootFace) * v.scale;
-  const up = -Math.PI / 2;
-  const bevel = (weld.bevel * Math.PI) / 180;
-  const hazX = X(cap + weld.haz / 2);
-  // On a narrow weld the two boxes above it would cover each other.
-  const bevelX = Math.min(X(-cap) - 20, hazX - 2 * label - 6);
-  const arcX = X(-gap) - r * Math.sin(bevel / 2);
-  const arcY = Z(t - weld.rootFace) - r * Math.cos(bevel / 2);
-  return [
-    {
-      field: 'part.thickness',
-      at: [right + label + 8, (Z(0) + Z(t)) / 2],
-      arrows: [[right, Z(0), right, Z(t)]],
+  const section = sectionOf(project);
+  const box = focusOf(section);
+  const above = v.y + box.z1 * v.scale - 26;
+  const below = v.y + box.z2 * v.scale + 22;
+  const list = section.dims.map((d): Dimension => {
+    const [ax, ay] = toScreen(v, d.a);
+    const [bx, by] = d.b ? toScreen(v, d.b) : [ax, ay];
+    const { field, side } = d;
+    if (d.angle) {
+      const [from, to] = d.angle;
+      // The arc stays inside the metal that the angle belongs to.
+      const r = Math.min(110, Math.max(26, 0.55 * (ay - v.y - box.z1 * v.scale)));
+      const leg = (t: number): Line => [ax, ay, ax + 1.15 * r * Math.cos(t), ay + 1.15 * r * Math.sin(t)];
+      const mid = (from + to) / 2;
+      const x = ax + r * Math.cos(mid);
+      const y = ay + r * Math.sin(mid);
+      // The label stands beside its arc, so its line does not run through the one of the next dimension.
+      return {
+        field,
+        side,
+        at: [x + Math.sign(Math.cos(mid)) * 30, above - 22],
+        arrows: [],
+        thin: [leg(from), leg(to), [x, y, x, above - 6]],
+        arc: [ax, ay, r, from, to],
+      };
+    }
+    if (side === 'above' || side === 'below') {
+      const y = side === 'above' ? above : below;
+      const past = side === 'above' ? -5 : 5;
+      return {
+        field,
+        side,
+        at: [(ax + bx) / 2, y + (side === 'above' ? -22 : 24)],
+        arrows: Math.abs(bx - ax) > 0.5 ? [[ax, y, bx, y]] : [],
+        thin: [
+          [ax, ay, ax, y + past],
+          [bx, by, bx, y + past],
+        ],
+      };
+    }
+    const way = side === 'right' ? 1 : -1;
+    const x = way * Math.max(way * ax, way * bx) + way * OFF;
+    return {
+      field,
+      side,
+      at: [x + way * (label + 8), (ay + by) / 2],
+      arrows: Math.abs(by - ay) > 0.5 ? [[x, ay, x, by]] : [],
       thin: [
-        [X(cap + weld.haz), Z(0), right + 6, Z(0)],
-        [X(cap + weld.haz), Z(t), right + 6, Z(t)],
+        [ax, ay, x + 6 * way, ay],
+        [bx, by, x + 6 * way, by],
       ],
-    },
-    {
-      field: 'weld.haz',
-      at: [hazX, above - 22],
-      arrows: weld.haz > 0 ? [[X(cap), above, X(cap + weld.haz), above]] : [],
-      thin: [
-        [X(cap), Z(0), X(cap), above - 5],
-        [X(cap + weld.haz), Z(0), X(cap + weld.haz), above - 5],
-      ],
-    },
-    {
-      field: 'weld.bevel',
-      at: [bevelX, above - 22],
-      arrows: [],
-      thin: [
-        [X(-gap), Z(t - weld.rootFace), X(-gap), Z(0)],
-        [arcX, arcY, bevelX, above - 6],
-      ],
-      arc: [X(-gap), Z(t - weld.rootFace), r, up - bevel, up],
-    },
-    {
-      field: 'weld.rootGap',
-      at: [X(0), below + 24],
-      arrows: weld.rootGap > 0 ? [[X(-gap), below, X(gap), below]] : [],
-      thin: [
-        [X(-gap), Z(t), X(-gap), below + 5],
-        [X(gap), Z(t), X(gap), below + 5],
-      ],
-    },
-  ];
+    };
+  });
+  for (const side of ['above', 'below'] as const) spread(list, side, 0, 2 * label + 6);
+  for (const side of ['left', 'right'] as const) spread(list, side, 1, LABEL_HEIGHT);
+  return list;
+}
+
+/** Moves the boxes on one side apart, so that none covers another, and keeps their middle where it was. */
+function spread(all: Dimension[], side: Dimension['side'], axis: 0 | 1, room: number) {
+  const row = all.filter((d) => d.side === side).sort((a, b) => a.at[axis] - b.at[axis]);
+  const before = row.reduce((s, d) => s + d.at[axis], 0);
+  row.forEach((d, i) => {
+    const last = row[i - 1];
+    if (last) d.at[axis] = Math.max(d.at[axis], last.at[axis] + room);
+  });
+  const shift = (before - row.reduce((s, d) => s + d.at[axis], 0)) / (row.length || 1);
+  for (const d of row) d.at[axis] += shift;
 }
 
 function path(g: CanvasRenderingContext2D, points: (readonly [number, number])[]) {
@@ -155,65 +172,58 @@ function arrow(g: CanvasRenderingContext2D, [x1, y1, x2, y2]: Line) {
   }
 }
 
-/** Cross-section of the plate and weld. This is a drawing to scale, not a simulation. */
+/** Adds edges to a path, as they are: arcs stay arcs. */
+export function trace(to: Path2D, v: View, edges: readonly Edge[]) {
+  let last: Point | null = null;
+  for (const e of edges) {
+    if (!last || last[0] !== e.a[0] || last[1] !== e.a[1]) to.moveTo(...toScreen(v, e.a));
+    if (e.bulge === 0) to.lineTo(...toScreen(v, e.b));
+    else {
+      const { c, r, start, sweep } = arcOf(e);
+      to.arc(...toScreen(v, c), r * v.scale, start, start + sweep, sweep < 0);
+    }
+    last = e.b;
+  }
+}
+
+/** Section through the part and the weld. This is a drawing to scale, not a simulation. */
 export function drawSection(
   g: CanvasRenderingContext2D,
   project: Project,
   v: View,
   color: Colors,
-  selected: 'part' | 'weld',
+  selected: string,
 ) {
-  const { part, weld } = project;
-  const t = part.thickness;
-  const { fusion, haz } = weldOutline(project);
-  const S = (p: Point) => toScreen(v, p);
-  const mirror = ([x, z]: Point): Point => [-x, z];
-  const [left, top] = S([-part.width / 2, 0]);
-
+  const { solids, welds, haz } = sectionOf(project);
+  const shape = (loops: readonly Edge[][]) => {
+    const p = new Path2D();
+    for (const loop of loops) trace(p, v, loop);
+    return p;
+  };
+  const metal = shape(solids);
   g.fillStyle = color('steel');
-  g.fillRect(left, top, part.width * v.scale, t * v.scale);
+  g.fill(metal, 'evenodd');
 
-  // Cap and root bead are drawn as smooth arcs; only their height is a parameter.
-  const shape = new Path2D();
-  const [first, ...face] = fusion as [Point, ...Point[]];
-  const last = fusion[fusion.length - 1] as Point;
-  shape.moveTo(...S(first));
-  shape.quadraticCurveTo(...S([0, -2 * weld.capHeight]), ...S(mirror(first)));
-  for (const p of face) shape.lineTo(...S(mirror(p)));
-  shape.quadraticCurveTo(...S([0, t + 2 * weld.rootHeight]), ...S(last));
-  for (const p of fusion.toReversed().slice(1)) shape.lineTo(...S(p));
-  shape.closePath();
-  g.fillStyle = color('weld');
-  g.fill(shape);
-
-  g.lineWidth = selected === 'part' ? 2 : 1.25;
-  g.strokeStyle = color(selected === 'part' ? 'accent' : 'ink');
-  for (const z of [0, t]) {
-    const inner = halfAt(project, z);
-    for (const s of [-1, 1]) {
-      path(g, [S([(s * part.width) / 2, z]), S([s * inner, z])]);
-      g.stroke();
-    }
-  }
-  for (const s of [-1, 1]) {
-    path(g, [S([(s * part.width) / 2, 0]), S([(s * part.width) / 2, t])]);
-    g.stroke();
-  }
-
-  if (weld.haz > 0) {
+  if (haz.length) {
+    g.save();
+    g.clip(metal, 'evenodd');
     g.lineWidth = 1;
     g.strokeStyle = color('mute');
     g.setLineDash([6, 4]);
-    for (const side of [haz, haz.map(mirror)]) {
-      path(g, side.map(S));
-      g.stroke();
-    }
-    g.setLineDash([]);
+    g.stroke(shape(haz));
+    g.restore();
   }
 
+  g.lineWidth = selected === 'part' ? 2 : 1.25;
+  g.strokeStyle = color(selected === 'part' ? 'accent' : 'ink');
+  g.stroke(shape(solids.map((s) => s.filter((e) => e.role !== 'fusion'))));
+
+  const weld = shape(welds);
+  g.fillStyle = color('weld');
+  g.fill(weld);
   g.lineWidth = selected === 'weld' ? 2 : 1.25;
   g.strokeStyle = color(selected === 'weld' ? 'accent' : 'ink');
-  g.stroke(shape);
+  g.stroke(weld);
 }
 
 export function drawDimensions(g: CanvasRenderingContext2D, list: Dimension[], color: Colors) {

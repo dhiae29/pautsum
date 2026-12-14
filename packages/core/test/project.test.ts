@@ -1,18 +1,19 @@
 import { expect, test } from 'vitest';
 import {
-  capHalfWidth,
   checkProject,
   decodeLink,
   defaultProject,
   encodeLink,
   findProblem,
   readProject,
-  weldOutline,
+  sectionOf,
   writeProject,
+  type Project,
+  type Weld,
 } from '../src/index.ts';
 
 const plate = defaultProject('Plate 20 mm');
-const withWeld = (weld: Partial<typeof plate.weld>) => ({ ...plate, weld: { ...plate.weld, ...weld } });
+const withWeld = (weld: object): Project => ({ ...plate, weld: { ...plate.weld, ...weld } as Weld });
 
 test('the first project is valid', () => expect(findProblem(plate)).toBeNull());
 
@@ -24,7 +25,7 @@ test('every refusal has a reason', () => {
   expect(reason('{"a":')).toEqual({ ok: false, reason: 'notProject' });
   expect(reason('[]')).toEqual({ ok: false, reason: 'notProject' });
   expect(reason('{"format":"other","version":1}')).toEqual({ ok: false, reason: 'notProject' });
-  expect(reason(JSON.stringify({ ...plate, version: 2 }))).toEqual({ ok: false, reason: 'newer' });
+  expect(reason(JSON.stringify({ ...plate, version: 3 }))).toEqual({ ok: false, reason: 'newer' });
   expect(reason(' '.repeat(2_000_001))).toEqual({ ok: false, reason: 'tooLarge' });
   expect(reason(JSON.stringify(withWeld({ bevel: 61 })))).toEqual({
     ok: false,
@@ -41,23 +42,46 @@ test('values that cannot be together are named', () => {
   const thin = { ...plate, part: { ...plate.part, thickness: 0.0015 } };
   expect(findProblem(thin)).toEqual({ code: 'rootFaceTooThick', field: 'weld.rootFace' });
   const narrow = { ...plate, part: { ...plate.part, width: 0.03 } };
-  expect(findProblem(narrow)).toEqual({ code: 'plateTooNarrow', field: 'part.width' });
+  expect(findProblem(narrow)).toEqual({ code: 'partTooNarrow', field: 'part.width' });
 });
 
 // By hand: 1.5 mm + (20 - 2) mm x tan 30 = 1.5 + 18 x 0.577350 = 11.8923 mm
 test('weld outline, 20 mm plate with 30 degree bevel', () => {
-  expect(capHalfWidth(0.02, plate.weld) * 1000).toBeCloseTo(11.8923, 4);
-  const { fusion, haz } = weldOutline(plate);
-  expect(fusion.map(([x, z]) => [+(x * 1000).toFixed(4), +(z * 1000).toFixed(4)])).toEqual([
+  const { welds, haz } = sectionOf(plate);
+  const mm = (edges: { a: readonly [number, number] }[]) =>
+    edges.map((e) => e.a.map((v) => +(v * 1000).toFixed(4)));
+  expect(mm(welds[0] ?? [])).toEqual([
     [-11.8923, 0],
-    [-1.5, 18],
+    [11.8923, 0],
+    [1.5, 18],
+    [1.5, 20],
     [-1.5, 20],
+    [-1.5, 18],
   ]);
-  expect(haz[0]?.[0]).toBeCloseTo(-0.0218923, 7);
+  expect(haz[0]?.[0]?.a[0]).toBeCloseTo(-0.0218923, 7);
 });
 
-test('no root face gives no doubled corner', () =>
-  expect(weldOutline(withWeld({ rootFace: 0 })).fusion).toHaveLength(2));
+test('a project of version 1 opens, and nothing in it changes', () => {
+  const old = {
+    format: 'ultrasim-project',
+    version: 1,
+    name: 'Old',
+    part: { kind: 'plate', thickness: 0.03, width: 0.3 },
+    weld: {
+      kind: 'single-v',
+      bevel: 25,
+      rootGap: 0.002,
+      rootFace: 0.001,
+      capHeight: 0.003,
+      rootHeight: 0,
+      haz: 0.02,
+    },
+  };
+  const read = readProject(JSON.stringify(old));
+  if (!read.ok) throw new Error(JSON.stringify(read));
+  expect(read.project).toMatchObject({ ...old, version: 2, probe: null, wedge: null });
+  expect(read.project.material).toMatchObject({ cL: 5920, cT: 3240 });
+});
 
 test('a link holds the whole project', async () => {
   const named = { ...plate, name: 'لوح 20 مم, "A/B"' };
@@ -80,5 +104,8 @@ test('a small link that unpacks to a huge text is stopped', async () => {
 
 test('checks name an empty weld and a missing HAZ', () => {
   expect(checkProject(plate)).toEqual([]);
-  expect(checkProject(withWeld({ bevel: 0, rootGap: 0, haz: 0 }))).toEqual(['noWeldArea', 'noHaz']);
+  expect(checkProject(withWeld({ bevel: 0, rootGap: 0, haz: 0 }))).toEqual([
+    { code: 'noWeldArea', step: 'weld' },
+    { code: 'noHaz', step: 'weld' },
+  ]);
 });

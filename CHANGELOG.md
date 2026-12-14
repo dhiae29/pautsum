@@ -1,5 +1,14 @@
 # Changelog
 
+## Rebuild, Phase 4: geometry and libraries (2026-12-14)
+
+- 15 components: plate, pipe with girth or long weld, counterbore, two thicknesses, T, Y and K joint, nozzle set-on and set-in, shaft, bolt, stud, flange, forging. 13 weld types. Each drawn to scale as closed outlines of lines and arcs.
+- A component from a DXF drawing: lines, arcs, circles and flat polylines. Anything else is refused by name.
+- Library with 214 probes, 87 wedges and 47 materials. Every record has a link and a date, or says that it is an example. A number that the source does not give stays empty, is marked, and shows up in Checks.
+- Search, filters, own records, CSV and JSON in and out. A wrong row is named by its line, and the others come in.
+- Files and projects of the first version open and are converted.
+- Still no simulation. The page says so.
+
 ## Rebuild, Phase 3: foundation (2026-12-14)
 
 - New app from zero, in `packages/core`, `packages/render` and `apps/web`. The old app is complete in `legacy/` and still builds there.

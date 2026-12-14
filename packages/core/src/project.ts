@@ -1,87 +1,162 @@
 import { z } from 'zod';
+import { CHOICES, LIMITS, type ChoiceField, type Field } from './fields.ts';
+import { materialSchema, probeSchema, wedgeSchema } from './library/records.ts';
+import { defaultMaterial } from './library/materials.ts';
+import { PARTS, WELDS, weldsFor, type PartKind, type WeldKind } from './parts.ts';
+import { Impossible, sectionOf, type Reason } from './section.ts';
+import type { Corner } from './solids.ts';
 
 // zod would otherwise try to build code from text, which the security policy of the page blocks.
 z.config({ jitless: true });
 
-const mm = (v: number) => v / 1000;
+/** The numbers of a table row as types: numbers stay numbers, words become their list of choices. */
+type Shape<T, G extends string> = {
+  -readonly [K in keyof T]: T[K] extends number
+    ? number
+    : `${G}.${K & string}` extends ChoiceField
+      ? (typeof CHOICES)[`${G}.${K & string}`][number]
+      : never;
+};
+export type Part =
+  | { [K in PartKind]: { kind: K } & Shape<(typeof PARTS)[K], 'part'> }[PartKind]
+  | { kind: 'profile'; loops: Corner[][] };
+export type Weld = { [K in WeldKind]: { kind: K } & Shape<(typeof WELDS)[K], 'weld'> }[WeldKind];
 
-/** Limits of every number the user can type: metres, or degrees for angles. */
-export const LIMITS = {
-  'part.thickness': [mm(1), mm(500)],
-  'part.width': [mm(20), mm(5000)],
-  'weld.bevel': [0, 60],
-  'weld.rootGap': [0, mm(25)],
-  'weld.rootFace': [0, mm(50)],
-  'weld.capHeight': [0, mm(20)],
-  'weld.rootHeight': [0, mm(20)],
-  'weld.haz': [0, mm(100)],
-} as const satisfies Record<string, readonly [number, number]>;
+const schemaOf = (group: 'part' | 'weld', table: Record<string, object>) =>
+  Object.entries(table).map(([kind, row]) =>
+    z.object({
+      kind: z.literal(kind),
+      ...Object.fromEntries(
+        Object.keys(row).map((key) => {
+          const path = `${group}.${key}`;
+          if (path in CHOICES) return [key, z.enum(CHOICES[path as ChoiceField])];
+          const [min, max] = LIMITS[path as Field];
+          return [key, z.number().min(min).max(max)];
+        }),
+      ),
+    }),
+  );
 
-export type Field = keyof typeof LIMITS;
+const metre = z.number().min(-20).max(20);
+const profile = z.object({
+  kind: z.literal('profile'),
+  loops: z
+    .array(
+      z
+        .array(z.tuple([metre, metre, z.number().min(-1e3).max(1e3)]))
+        .min(2)
+        .max(5000),
+    )
+    .min(1)
+    .max(200)
+    .refine((all) => all.reduce((n, l) => n + l.length, 0) <= 5000),
+});
 
-const num = (field: Field) => z.number().min(LIMITS[field][0]).max(LIMITS[field][1]);
+type Options = [ReturnType<typeof schemaOf>[number], ...ReturnType<typeof schemaOf>];
+const partSchema = z.discriminatedUnion('kind', [
+  profile,
+  ...schemaOf('part', PARTS),
+]) as unknown as z.ZodType<Part>;
+const weldSchema = z.discriminatedUnion(
+  'kind',
+  schemaOf('weld', WELDS) as Options,
+) as unknown as z.ZodType<Weld>;
 
 export const projectSchema = z
   .object({
     format: z.literal('ultrasim-project'),
-    version: z.literal(1),
+    version: z.literal(2),
     name: z.string().trim().min(1).max(120),
-    part: z.object({ kind: z.literal('plate'), thickness: num('part.thickness'), width: num('part.width') }),
-    weld: z.object({
-      kind: z.literal('single-v'),
-      /** Degrees from the vertical, each side. */
-      bevel: num('weld.bevel'),
-      rootGap: num('weld.rootGap'),
-      rootFace: num('weld.rootFace'),
-      capHeight: num('weld.capHeight'),
-      rootHeight: num('weld.rootHeight'),
-      haz: num('weld.haz'),
-    }),
+    part: partSchema,
+    weld: weldSchema.nullable(),
+    material: materialSchema,
+    probe: probeSchema.nullable(),
+    wedge: wedgeSchema.nullable(),
   })
-  .superRefine((p, ctx) => {
-    if (p.weld.rootFace > p.part.thickness)
-      ctx.addIssue({ code: 'custom', path: ['weld', 'rootFace'], message: 'rootFaceTooThick' });
-    if (2 * (capHalfWidth(p.part.thickness, p.weld) + p.weld.haz) > p.part.width)
-      ctx.addIssue({ code: 'custom', path: ['part', 'width'], message: 'plateTooNarrow' });
+  .superRefine(({ part, weld }, ctx) => {
+    const fitting = weldsFor(part.kind);
+    if (weld ? !fitting.includes(weld.kind) : fitting.length > 0)
+      return ctx.addIssue({ code: 'custom', path: ['weld'], message: 'wrongValue' });
+    try {
+      sectionOf({ part, weld });
+    } catch (e) {
+      if (!(e instanceof Impossible)) throw e;
+      ctx.addIssue({ code: 'custom', path: e.field.split('.'), message: e.reason });
+    }
   });
 
 export type Project = z.infer<typeof projectSchema>;
-export type Weld = Project['weld'];
 
-/** Half the width of a single-V weld at the scan surface: g/2 + (t - f) tan(bevel). */
-export const capHalfWidth = (thickness: number, w: Pick<Weld, 'rootGap' | 'rootFace' | 'bevel'>) =>
-  w.rootGap / 2 + (thickness - w.rootFace) * Math.tan((w.bevel * Math.PI) / 180);
+const partOf = (kind: PartKind) => ({ kind, ...PARTS[kind] }) as Part;
+const weldOf = (kind: WeldKind) => ({ kind, ...WELDS[kind] }) as Weld;
 
 export const defaultProject = (name: string): Project => ({
   format: 'ultrasim-project',
-  version: 1,
+  version: 2,
   name,
-  part: { kind: 'plate', thickness: mm(20), width: mm(200) },
-  weld: {
-    kind: 'single-v',
-    bevel: 30,
-    rootGap: mm(3),
-    rootFace: mm(2),
-    capHeight: mm(2),
-    rootHeight: mm(1),
-    haz: mm(10),
-  },
+  part: partOf('plate'),
+  weld: weldOf('single-v'),
+  material: defaultMaterial,
+  probe: null,
+  wedge: null,
 });
+
+/**
+ * Numbers that mean the same for every component and weld. A bevel angle or a root gap does not: 30 degrees is a V,
+ * a U has about 8. Those start at the first value of the new type.
+ */
+const SHARED = /^(thickness2?|width|od|branch\w+|capHeight|rootHeight|hiLo|haz|leg(Left|Right))$/;
+
+const carry = <T extends { kind: string }>(to: T, from: { kind: string } | null): T =>
+  Object.fromEntries(
+    Object.entries(to).map(([k, v]) => {
+      const keep = from && k in from && (from.kind === to.kind || SHARED.test(k));
+      return [k, keep ? from[k as 'kind'] : v];
+    }),
+  ) as T;
+
+/** Another component. Numbers that mean the same in both are kept when the result is possible. */
+export function withPart(project: Project, kind: PartKind): Project {
+  const fitting = weldsFor(kind);
+  const first = fitting[0];
+  const fresh = first
+    ? weldOf(project.weld && fitting.includes(project.weld.kind) ? project.weld.kind : first)
+    : null;
+  const kept = fresh && carry(fresh, project.weld);
+  const part = partOf(kind);
+  const tries = [
+    { ...project, part: carry(part, project.part), weld: kept },
+    { ...project, part, weld: kept },
+  ];
+  return tries.find((p) => !findProblem(p)) ?? { ...project, part, weld: first ? weldOf(first) : null };
+}
+
+/** Another weld preparation, in the same way. */
+export function withWeld(project: Project, kind: WeldKind): Project {
+  const fresh = weldOf(kind);
+  const tries = [carry(fresh, project.weld), fresh].map((weld) => ({ ...project, weld }));
+  return (
+    tries.find((p) => !findProblem(p)) ?? withPart({ ...project, weld: fresh }, project.part.kind as PartKind)
+  );
+}
 
 /** Why a project is refused. The screen turns this into words. */
 export interface Problem {
-  code: 'tooLow' | 'tooHigh' | 'rootFaceTooThick' | 'plateTooNarrow' | 'wrongValue';
+  code: 'tooLow' | 'tooHigh' | 'wrongValue' | Reason;
   /** Path in the project, for example "weld.rootFace". */
   field: string;
 }
 
-export function findProblem(value: unknown): Problem | null {
-  const issue = projectSchema.safeParse(value).error?.issues[0];
-  if (!issue) return null;
+const problemOf = (issue: z.core.$ZodIssue): Problem => {
   const field = issue.path.join('.');
   if (issue.code === 'custom') return { code: issue.message as Problem['code'], field };
   const code = issue.code === 'too_small' ? 'tooLow' : issue.code === 'too_big' ? 'tooHigh' : 'wrongValue';
   return { code: field in LIMITS ? code : 'wrongValue', field };
+};
+
+export function findProblem(value: unknown): Problem | null {
+  const issue = projectSchema.safeParse(value).error?.issues[0];
+  return issue ? problemOf(issue) : null;
 }
 
 export type ReadResult =
@@ -90,6 +165,13 @@ export type ReadResult =
   | { ok: false; reason: 'invalid'; problem: Problem };
 
 const MAX_CHARS = 2_000_000;
+
+/** Version 1 had a plate with a single-V weld and no material, probe or wedge. */
+function upgrade(raw: Record<string, unknown>): unknown {
+  if (raw.version !== 1) return raw;
+  const weld = raw.weld && typeof raw.weld === 'object' ? { ...raw.weld, hiLo: 0 } : raw.weld;
+  return { ...raw, version: 2, weld, material: defaultMaterial, probe: null, wedge: null };
+}
 
 /** Reads a project from a file or a link. Nothing from outside enters the app by another way. */
 export function readProject(text: string): ReadResult {
@@ -100,16 +182,13 @@ export function readProject(text: string): ReadResult {
   } catch {
     return { ok: false, reason: 'notProject' };
   }
-  const head = z.object({ format: z.literal('ultrasim-project'), version: z.number() }).safeParse(raw);
+  const head = z.looseObject({ format: z.literal('ultrasim-project'), version: z.number() }).safeParse(raw);
   if (!head.success) return { ok: false, reason: 'notProject' };
-  if (head.data.version > 1) return { ok: false, reason: 'newer' };
-  const full = projectSchema.safeParse(raw);
-  if (full.success) return { ok: true, project: full.data };
-  return {
-    ok: false,
-    reason: 'invalid',
-    problem: findProblem(raw) ?? { code: 'wrongValue', field: '' },
-  };
+  if (head.data.version > 2) return { ok: false, reason: 'newer' };
+  const full = projectSchema.safeParse(upgrade(head.data));
+  return full.success
+    ? { ok: true, project: full.data }
+    : { ok: false, reason: 'invalid', problem: problemOf(full.error.issues[0] as z.core.$ZodIssue) };
 }
 
 export const writeProject = (project: Project) => JSON.stringify(project, null, 2);

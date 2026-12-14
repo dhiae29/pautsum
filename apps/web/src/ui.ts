@@ -1,5 +1,5 @@
 import type { DockviewApi } from 'dockview-react';
-import type { Unit } from '@ultrasim/core';
+import type { RecordType, Unit } from '@ultrasim/core';
 import { useSyncExternalStore } from 'react';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
@@ -34,7 +34,9 @@ interface Ui {
   selected: Section;
   /** Tablet: the checks are shown instead of the fields. */
   checks: boolean;
-  dialog: 'commands' | 'projects' | null;
+  dialog: 'commands' | 'projects' | 'library' | null;
+  /** The table of the library that is open. */
+  library: RecordType;
   message: { text: string; bad: boolean } | null;
   dock: DockviewApi | null;
   /** Counts requests to fit the drawing. */
@@ -45,6 +47,7 @@ export const useUi = create<Ui>()(() => ({
   selected: 'weld',
   checks: false,
   dialog: null,
+  library: 'probe',
   message: null,
   dock: null,
   fit: 0,

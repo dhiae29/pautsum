@@ -1,21 +1,34 @@
-import { formatLength, formatNumber, parseLength, parseNumber, toUnit, type Problem } from '@ultrasim/core';
+import { LIMITS, quantityOf, UNITS, type Field, type Problem } from '@ultrasim/core';
 import { useRef, useState, type PointerEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { getField, setField, useProject } from './store.ts';
+import { getField, setField, useProject, type Value } from './store.ts';
 import { usePrefs } from './ui.ts';
-import { isAngle, problemText, unitSign } from './words.ts';
+import { numberText, problemText, readNumber, unitSign } from './words.ts';
+
+/** One press of an arrow key, in the unit on the screen. */
+const STEP = { angle: 0.5, speed: 10, density: 10, frequency: 0.25, percent: 5, count: 1, loss: 0.1 };
+/** These are small: half a millimetre would be too much. */
+const FINE = /^probe\.(pitch|gap|rowPitch)$|^part\.pitch$/;
 
 interface Props {
   field: string;
   /** form: label beside the box. drawing: small, on a dimension line. keys: large, for a tablet. */
   look?: 'form' | 'drawing' | 'keys';
+  /** Shows a message above the box, where there is no room below. */
+  up?: boolean;
 }
 
 /** One number of the project: type, drag its label, or use the arrow keys. A wrong text goes back and says why. */
-export function NumberField({ field, look = 'form' }: Props) {
+export function NumberField({ field, look = 'form', up = false }: Props) {
   const { t, i18n } = useTranslation();
   const unit = usePrefs((s) => s.unit);
-  const value = useProject((s) => getField(s.project, field));
+  const value = useProject((s) => getField(s.project, field)) as number | null;
+  // Records may have empty numbers; a part may not.
+  const canBeEmpty = /^(material|probe|wedge)\./.test(field);
+  const typedHere = useProject((s) => {
+    const [group, key] = field.split('.') as ['probe', string];
+    return canBeEmpty && (s.project[group]?.typed.includes(key) ?? false);
+  });
   const [draft, setDraft] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [seen, setSeen] = useState({ value, unit });
@@ -28,30 +41,31 @@ export function NumberField({ field, look = 'form' }: Props) {
     setDraft(null);
   }
 
-  const angle = isAngle(field);
-  const text = angle ? formatNumber(value, 2, i18n.language) : formatLength(value, unit, i18n.language);
-  const step = angle ? 0.5 : unit === 'mm' ? 0.0005 : 0.0254 / 64;
+  const text = value === null ? '' : numberText(field, value, unit, i18n.language);
+  const q = quantityOf(field);
+  const inch = q === 'length' && unit === 'inch';
+  const si = inch ? 0.0254 : UNITS[q].si;
+  const step = q !== 'length' ? STEP[q] : inch ? 1 / 64 : FINE.test(field) ? 0.05 : 0.5;
 
-  const apply = (next: number) => {
+  const apply = (next: Value) => {
     const { project, change } = useProject.getState();
     const problem: Problem | null = next === value ? null : change(setField(project, field, next));
     setError(problem && problemText(t, problem, unit));
   };
   /** Moves by whole steps and lands on round numbers of the unit on the screen. */
   const move = (from: number, steps: number) => {
-    const shown = angle ? from : toUnit(from, unit);
-    const size = angle ? step : toUnit(step, unit);
-    const next = Math.round(shown / size + steps) * size;
-    const limited = Math.max(0, next);
+    const next = Math.round(from / si / step + steps) * step * si;
+    const [low] = LIMITS[field as Field];
     setDraft(null);
-    apply(angle ? limited : (limited * (unit === 'mm' ? 1 : 25.4)) / 1000);
+    apply(Number(Math.max(low < 0 ? low : 0, next).toPrecision(12)));
   };
   const finish = () => {
     if (draft === null) return;
     setDraft(null);
     // Leaving the field without typing must not round the stored value.
     if (draft === text) return;
-    const next = angle ? parseNumber(draft.replace(/°\s*$/, '')) : parseLength(draft, unit);
+    if (canBeEmpty && !draft.trim()) return apply(null);
+    const next = readNumber(field, draft, unit);
     if (next === null) setError(t('problem.notNumber'));
     else apply(next);
   };
@@ -60,7 +74,7 @@ export function NumberField({ field, look = 'form' }: Props) {
     onPointerDown: (e: PointerEvent<HTMLElement>) => {
       if (e.button !== 0) return;
       e.currentTarget.setPointerCapture(e.pointerId);
-      drag.current = { x: e.clientX, from: value };
+      drag.current = { x: e.clientX, from: value ?? 0 };
       useProject.getState().beginDrag();
     },
     onPointerMove: (e: PointerEvent<HTMLElement>) => {
@@ -76,9 +90,9 @@ export function NumberField({ field, look = 'form' }: Props) {
 
   const name = t(`field.${field}` as 'field.weld.haz');
   const id = `${look}-${field}`;
-  const short = look === 'drawing' ? t(`short.${field}` as 'short.weld.haz') : name;
+  const short = look === 'drawing' ? t(`short.${field}` as 'short.weld.haz', { defaultValue: name }) : name;
   const box = {
-    form: 'h-7.5 w-28',
+    form: 'h-7.5 w-32',
     drawing: 'h-6.5',
     keys: 'h-12 w-36 text-lg',
   }[look];
@@ -95,14 +109,15 @@ export function NumberField({ field, look = 'form' }: Props) {
         <label
           htmlFor={id}
           title={t('hint.scrub')}
-          className={`cursor-ew-resize touch-none text-mute select-none hover:text-ink ${look === 'keys' ? 'text-base' : look === 'drawing' ? 'text-xs' : ''}`}
+          className={`cursor-ew-resize touch-none text-mute select-none hover:text-ink ${look === 'keys' ? 'text-base' : look === 'drawing' ? 'text-xs whitespace-nowrap' : ''}`}
           {...scrub}
         >
           {short}
+          {typedHere && <span className="ms-1 text-xs text-accent">{t('value.typed')}</span>}
         </label>
         <span
           dir="ltr"
-          className={`flex shrink-0 items-center gap-1 pe-1.5 ${box} ${look === 'drawing' ? '' : `rounded border bg-field ${error ? 'border-gap' : 'border-line'}`} focus-within:border-accent`}
+          className={`flex shrink-0 items-center gap-1 pe-1.5 ${box} ${look === 'drawing' ? '' : `rounded border bg-field ${error ? 'border-gap' : value === null ? 'border-dashed border-mute' : 'border-line'}`} focus-within:border-accent`}
         >
           <input
             id={id}
@@ -115,6 +130,7 @@ export function NumberField({ field, look = 'form' }: Props) {
             aria-describedby={error ? `${id}-error` : undefined}
             // Tells the undo shortcut that this box holds text that is not in the project yet.
             data-typing={(draft !== null && draft !== text) || undefined}
+            placeholder={value === null ? t('value.unknown') : undefined}
             value={draft ?? text}
             onFocus={(e) => {
               setDraft(text);
@@ -132,7 +148,7 @@ export function NumberField({ field, look = 'form' }: Props) {
               } else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
                 e.preventDefault();
                 setDraft(null);
-                move(value, (e.key === 'ArrowUp' ? 1 : -1) * (e.shiftKey ? 10 : 1));
+                move(value ?? 0, (e.key === 'ArrowUp' ? 1 : -1) * (e.shiftKey ? 10 : 1));
               }
             }}
           />
@@ -145,7 +161,7 @@ export function NumberField({ field, look = 'form' }: Props) {
         <p
           id={`${id}-error`}
           role="alert"
-          className={`text-gap ${look === 'drawing' ? `absolute z-10 w-56 rounded border border-gap bg-panel p-1.5 text-xs ${field === 'weld.rootGap' ? 'bottom-full mb-1' : 'top-full mt-1'}` : 'mt-1 text-xs'}`}
+          className={`text-gap ${look === 'drawing' ? `absolute z-10 w-56 rounded border border-gap bg-panel p-1.5 text-xs ${up ? 'bottom-full mb-1' : 'top-full mt-1'}` : 'mt-1 text-xs'}`}
         >
           {error}
         </p>

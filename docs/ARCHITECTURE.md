@@ -121,7 +121,7 @@ Same input, GPU and CPU: a test compares both. Allowed difference 0.1 %, because
 | zod | 4.6.7 | schemas |
 | i18next, react-i18next | 27.2.12, 18.0.3 | languages |
 | vite-plugin-pwa | 2.0.0 | offline |
-| dxf-parser | 1.1.2 | DXF; last release 2021, to be tested in phase 4 before use |
+| (own reader) | - | DXF: `packages/core/src/dxf.ts`, see decision 30 |
 | Vitest, Playwright | 5.1.2, 1.66.0 | tests |
 | ESLint, typescript-eslint, Prettier | 10.17.0, 8.75.0, 3.10.2 | code quality |
 | Inter, JetBrains Mono (Fontsource) | 5.3.2, 5.3.1 | fonts, shipped with the app |

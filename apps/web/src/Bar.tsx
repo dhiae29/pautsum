@@ -84,12 +84,24 @@ export function Bar({ layout }: { layout: Layout }) {
       <h1 className="text-base font-semibold max-sm:sr-only">UltraSim NDT</h1>
       <Menu
         label={t('bar.file')}
-        items={[...(edit ? (['new'] as const) : []), 'projects', 'open', 'save', 'link']}
+        items={[
+          ...(edit ? (['new'] as const) : []),
+          'projects',
+          'open',
+          'save',
+          'link',
+          ...(edit ? (['dxf'] as const) : []),
+        ]}
       />
       <Menu
         label={t('bar.view')}
         items={['unit', 'theme', 'fit', ...(layout === 'desk' ? (['reset'] as const) : [])]}
       />
+      {edit && (
+        <button className={plain} onClick={COMMANDS.library.run}>
+          {t('bar.library')}
+        </button>
+      )}
       {edit ? (
         <>
           <button className={plain} disabled={!canUndo} onClick={COMMANDS.undo.run}>

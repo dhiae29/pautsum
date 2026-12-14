@@ -33,3 +33,15 @@ Sensible defaults chosen without asking. Earlier decisions for the old version a
 | 27 | The panel library (dockview, MIT) sells its keyboard functions. We use the free part, and our own commands move between panels and change their width | No cost, no licence question | Buy it |
 | 28 | The right-to-left layout can be tested with `?lng=ar`, with English words. French and Arabic go live after an inspector has read them | A wrong technical word is worse than none | Machine translation |
 | 29 | The plate drawing shows cap and root as smooth arcs. Only their height is a parameter | Their true shape is not known | - |
+| 30 | Own DXF reader (about 200 lines) | dxf-parser was last changed in 2021. We need only lines, arcs, circles and flat polylines, and a clear refusal for the rest | dxf-parser |
+| 31 | A pipe is always drawn with its outside up. Choosing the scanned side comes with the probe place in phase 5 | The side belongs to the probe, not to the part | A field of the pipe |
+| 32 | The project holds full copies of its material, probe and wedge | A file or link is complete without a library, and a later change in the library changes no old plan | Store only the name |
+| 33 | Project file version 2. Version 1 files are converted when opened | Nothing is lost | - |
+| 34 | After another component or weld type is chosen, only numbers that mean the same are kept: thickness, width, outside diameter, branch, cap, root bead, hi-lo, HAZ, legs | 30° is a V, not a U | Keep every number with the same name |
+| 35 | Records are edited in the Properties panel of the project, then kept with "Keep in my library" | One editor, not two | Editor inside the library window |
+| 36 | A number typed into a record that has a source is marked "typed by you" | It is not from that source any more | - |
+| 37 | Example probes and wedges are our own and say "Example, not a real product" | Beginners need complete records, and almost no public record is complete | - |
+| 38 | Material loss = L1 · f + L4 · f⁴ in dB/m, f in MHz | Form of the open data of Ono 2020. It differs more than ten times between steels, so it is empty unless measured | One number per material |
+| 39 | Where two pages of a catalog disagree, the number is left empty with a note | Never guess | Take the newest |
+| 40 | Text cells in CSV files that start like a formula get an apostrophe, and lose it again when read | Excel would run them | - |
+| 41 | First values of components and welds are ours, for a first drawing. They are not from a standard | The user types the real ones | - |

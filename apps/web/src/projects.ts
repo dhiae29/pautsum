@@ -6,6 +6,7 @@ import {
   type Project,
   type ReadResult,
 } from '@ultrasim/core';
+import { ask, pickFile, saveText } from './files.ts';
 import i18n from './i18n/index.ts';
 import { useProject } from './store.ts';
 import { say, usePrefs } from './ui.ts';
@@ -21,30 +22,12 @@ const OPEN = 'ultrasim-open-project';
 
 // ---- storage in this browser ----
 
-let db: Promise<IDBDatabase> | undefined;
-const opened = () =>
-  (db ??= new Promise((resolve, reject) => {
-    const r = indexedDB.open('ultrasim', 1);
-    r.onupgradeneeded = () => r.result.createObjectStore('projects', { keyPath: 'id' });
-    r.onsuccess = () => resolve(r.result);
-    r.onerror = () => reject(r.error ?? new Error('storage'));
-  }));
-
-async function ask<T>(mode: IDBTransactionMode, what: (s: IDBObjectStore) => IDBRequest<T>): Promise<T> {
-  const tx = (await opened()).transaction('projects', mode);
-  const r = what(tx.objectStore('projects'));
-  return new Promise((resolve, reject) => {
-    tx.oncomplete = () => resolve(r.result);
-    tx.onerror = tx.onabort = () => reject(tx.error ?? new Error('storage'));
-  });
-}
-
 export const listProjects = async () =>
-  (await ask<Saved[]>('readonly', (s) => s.getAll() as IDBRequest<Saved[]>)).sort(
+  (await ask<Saved[]>('projects', 'readonly', (s) => s.getAll() as IDBRequest<Saved[]>)).sort(
     (a, b) => b.changed - a.changed,
   );
 
-export const deleteProject = (id: string) => ask('readwrite', (s) => s.delete(id));
+export const deleteProject = (id: string) => ask('projects', 'readwrite', (s) => s.delete(id));
 
 let timer = 0;
 let warned = false;
@@ -68,7 +51,7 @@ async function saveNow() {
   if (!latest) return;
   const entry = latest;
   try {
-    await ask('readwrite', (s) => s.put(entry));
+    await ask('projects', 'readwrite', (s) => s.put(entry));
     warned = false;
   } catch {
     // Private windows and full disks. Say it once, not at every change.
@@ -101,20 +84,19 @@ async function receive(result: ReadResult) {
   say(i18n.t('message.opened', { name: result.project.name }));
 }
 
-export const openSaved = ({ id, project }: Saved) => switchTo(project, id);
 export const newProject = (project: Project) => switchTo(project);
 
 export function openFile() {
-  const input = document.createElement('input');
-  input.type = 'file';
-  input.accept = '.json,application/json';
-  input.onchange = () => {
-    const file = input.files?.[0];
-    if (!file) return;
-    if (file.size > 8_000_000) return void receive({ ok: false, reason: 'tooLarge' });
-    void file.text().then((text) => receive(readProject(text)));
-  };
-  input.click();
+  pickFile('.json,application/json', async (file) =>
+    receive(file.size > 8_000_000 ? { ok: false, reason: 'tooLarge' } : readProject(await file.text())),
+  );
+}
+
+/** A project from the list may be from an older version of the app, so it is read like a file. */
+export async function openSaved({ id, project }: Saved) {
+  const result = readProject(JSON.stringify(project));
+  if (result.ok) await switchTo(result.project, id);
+  else say(readText(i18n.t, result, usePrefs.getState().unit), true);
 }
 
 /** Opens the project in the address ("#p=..."), and takes it out of the address so a reload keeps later changes. */
@@ -149,12 +131,7 @@ export async function openAtStart() {
 
 export function saveFile() {
   const { project } = useProject.getState();
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([writeProject(project)], { type: 'application/json' }));
-  // Characters that Windows, macOS or Linux refuse in file names.
-  a.download = `${project.name.replace(/[\\/:*?"<>|\p{Cc}]/gu, '-')}.ultrasim.json`;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
+  saveText(`${project.name}.ultrasim.json`, writeProject(project), 'application/json');
 }
 
 export async function copyLink() {

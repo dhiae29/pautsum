@@ -32,5 +32,5 @@ Free UT, PAUT, TOFD and TFM scan planner and simulator for inspectors. Runs in t
   `$env:Path = [Environment]::GetEnvironmentVariable('Path','Machine') + ';' + [Environment]::GetEnvironmentVariable('Path','User'); $env:PW_CHANNEL='msedge'`
 
 ## State
-Phase 3 is done (2026-12-14): the new app runs, with a plate and a single-V weld, no simulation yet. Next: phase 4. The owner approved the plan and asked to go on without waiting; still ask before anything public or hard to undo.
-Where things are: numbers and units `packages/core/src/units.ts`, project file `project.ts`, drawing `packages/render/src/section.ts`, commands and shortcuts `apps/web/src/commands.ts`, texts `apps/web/src/i18n/en.json`. The old app is in `legacy/`; do not change it.
+Phase 4 is done (2026-12-14): all components, welds, DXF import and the library. No simulation yet. Next: phase 5. The owner approved the plan and asked to go on without waiting; still ask before anything public or hard to undo.
+Where things are: outlines `packages/core/src/geometry.ts`, `section.ts`, `butt.ts`, `corner.ts`, `solids.ts`; limits and units of every field `fields.ts`; first values `parts.ts`; project file `project.ts`; library `library/`; drawing `packages/render/src/section.ts`; commands and shortcuts `apps/web/src/commands.ts`; texts `apps/web/src/i18n/en.json`. The old app is in `legacy/`; do not change it.

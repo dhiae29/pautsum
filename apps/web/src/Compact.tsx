@@ -1,8 +1,8 @@
 import { Tabs } from 'radix-ui';
 import { useTranslation } from 'react-i18next';
-import { ChecksPanel, FIELDS, PropertiesPanel } from './panels.tsx';
+import { ChecksPanel, PropertiesPanel, STEPS } from './panels.tsx';
 import { SectionView } from './SectionView.tsx';
-import { getField, useProject, type Section } from './store.ts';
+import { fieldsOf, getField, useProject, type Section } from './store.ts';
 import { usePrefs, useUi } from './ui.ts';
 import { valueText } from './words.ts';
 
@@ -26,18 +26,17 @@ export function Tablet() {
         }
         className="max-h-[55%] shrink-0 overflow-auto border-t border-line bg-panel"
       >
-        <Tabs.List aria-label={t('step.title')} className="flex gap-2 p-2">
-          <Tabs.Trigger value="part" className={tab}>
-            {t('step.component')}
-          </Tabs.Trigger>
-          <Tabs.Trigger value="weld" className={tab}>
-            {t('step.weld')}
-          </Tabs.Trigger>
+        <Tabs.List aria-label={t('step.title')} className="flex flex-wrap gap-2 p-2">
+          {STEPS.map(([step, section]) => (
+            <Tabs.Trigger key={section} value={section} className={tab}>
+              {t(`step.${step}`)}
+            </Tabs.Trigger>
+          ))}
           <Tabs.Trigger value="checks" className={tab}>
             {t('panel.checks')}
           </Tabs.Trigger>
         </Tabs.List>
-        {(['part', 'weld'] as const).map((s) => (
+        {STEPS.map(([, s]) => (
           <Tabs.Content key={s} value={s}>
             <PropertiesPanel big />
           </Tabs.Content>
@@ -55,21 +54,30 @@ export function Phone() {
   const { t } = useTranslation();
   const project = useProject((s) => s.project);
   const unit = usePrefs((s) => s.unit);
+  const { part, weld, material, probe, wedge } = project;
+  const named = (s: Section) =>
+    ({
+      part: t(`part.${part.kind}`),
+      weld: weld ? t(`part.${weld.kind}`) : t('step.noWeld'),
+      material: material.name,
+      probe: [probe?.name, wedge?.name].filter(Boolean).join(', ') || t('step.none'),
+    })[s];
   return (
     <div tabIndex={0} className="h-full overflow-auto -outline-offset-2">
       <div className="h-72">
         <SectionView readOnly />
       </div>
       <p className="border-y border-line bg-panel p-3 text-mute">{t('compact.readOnly')}</p>
-      {(['part', 'weld'] as const).map((s) => (
+      {STEPS.map(([step, s]) => (
         <section key={s} className="p-3">
-          <h2 className="text-base font-semibold">{t(s === 'part' ? 'step.component' : 'step.weld')}</h2>
+          <h2 className="text-base font-semibold">{t(`step.${step}`)}</h2>
+          <p>{named(s)}</p>
           <dl>
-            {FIELDS[s].map((f) => (
+            {fieldsOf(project, s).map((f) => (
               <div key={f} className="flex justify-between border-b border-line py-2">
-                <dt className="text-mute">{t(`field.${f}`)}</dt>
+                <dt className="text-mute">{t(`field.${f}` as 'field.weld.haz')}</dt>
                 <dd dir="ltr" className="num">
-                  {valueText(f, getField(project, f), unit)}
+                  {valueText(t, f, getField(project, f), unit)}
                 </dd>
               </div>
             ))}

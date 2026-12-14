@@ -1,0 +1,238 @@
+import { describe, expect, test } from 'vitest';
+import {
+  area,
+  contains,
+  crossesItself,
+  defaultProject,
+  findProblem,
+  isClosed,
+  LIMITS,
+  PARTS,
+  pointsOf,
+  sectionOf,
+  threadDepth,
+  WELDS,
+  weldsFor,
+  withPart,
+  withWeld,
+  type Field,
+  type Part,
+  type PartKind,
+  type Project,
+  type Section,
+  type Weld,
+  type WeldKind,
+} from '../src/index.ts';
+
+const mm2 = (loops: Section['solids']) => loops.reduce((s, l) => s + area(l), 0) * 1e6;
+const project = (part: PartKind, weld?: WeldKind, values: object = {}, partValues: object = {}): Project => {
+  const p = withPart(defaultProject('Test'), part);
+  const w = weld ? withWeld(p, weld) : p;
+  return {
+    ...w,
+    part: { ...w.part, ...partValues } as Part,
+    weld: w.weld && ({ ...w.weld, ...values } as Weld),
+  };
+};
+const weldArea = (p: Project) => mm2(sectionOf(p).welds);
+
+// ---- areas by hand, without cap and root bead. Plate 20 mm ----
+const flat = { capHeight: 0, rootHeight: 0 };
+const tan = (d: number) => Math.tan((d * Math.PI) / 180);
+
+describe('weld area agrees with the sum by hand', () => {
+  const t = 20;
+  // A round foot of radius r, opening at angle b: the metal between the foot, the vertical and the bevel.
+  const foot = (r: number, b: number, h: number) => {
+    const a = (b * Math.PI) / 180;
+    const x = r * Math.cos(a); // width at the point where the radius touches the bevel
+    const z = r * (1 - Math.sin(a)); // height of that point
+    // Sector of the circle less the triangle above it
+    const below = (r * r * (Math.PI / 2 - a)) / 2 - (r * Math.sin(a) * x) / 2;
+    const left = h - z;
+    return below + x * left + (left * left * tan(b)) / 2;
+  };
+  test.each<[WeldKind, object, number]>([
+    ['square', {}, 2 * t],
+    ['single-v', {}, 3 * t + 18 ** 2 * tan(30)],
+    ['single-bevel', {}, 3 * t + (18 ** 2 * tan(45)) / 2],
+    ['double-v', {}, 3 * t + (9 ** 2 + 9 ** 2) * tan(30)],
+    ['k', {}, 3 * t + (9 ** 2 + 9 ** 2) / 2],
+    ['single-u', {}, 2 * t + 2 * foot(6, 8, 18)],
+    ['single-j', {}, 2 * t + foot(6, 15, 18)],
+    ['double-u', {}, 2 * t + 4 * foot(4, 8, 9)],
+    ['double-j', {}, 2 * t + 2 * foot(4, 15, 9)],
+    ['narrow-gap', {}, 4 * t + 2 * foot(3, 2, 18)],
+  ])('%s', (kind, values, expected) => {
+    const p = { ...defaultProject('Test'), weld: { kind, ...WELDS[kind], ...flat, ...values } as Weld };
+    expect(findProblem(p)).toBeNull();
+    expect(weldArea(p)).toBeCloseTo(expected, 6);
+  });
+
+  const corner = (kind: WeldKind) => ({
+    ...withPart(defaultProject('Test'), 't-joint'),
+    weld: { kind, ...WELDS[kind] } as Weld,
+  });
+  // Triangle of 8 x 8 mm, twice
+  test('fillet', () => expect(weldArea(corner('fillet'))).toBeCloseTo(64, 6));
+
+  // T joint, branch 20 mm, gap 3, cut 45 degrees at 2 mm root face: 20 x 3 + 18 x 18 / 2, and the two fillets.
+  // Left leg 4: triangle 4 x 4 / 2. Right leg 6 on a cut that comes out 21 mm up: triangle 6 x 21 / 2.
+  test('corner-single', () => expect(weldArea(corner('corner-single'))).toBeCloseTo(60 + 162 + 8 + 63, 6));
+});
+
+// Plate 200 x 20 mm, all of it: metal + weld = plate, when there is no cap
+test('metal and weld together fill the plate', () => {
+  for (const kind of weldsFor('plate')) {
+    const p = { ...defaultProject('T'), weld: { kind, ...WELDS[kind], ...flat } as Weld };
+    expect(mm2(sectionOf(p).solids) + weldArea(p), kind).toBeCloseTo(4000, 6);
+  }
+});
+
+test('cap: a circle segment on the chord', () => {
+  const plain = weldArea(project('plate', 'single-v', flat));
+  const capped = weldArea(project('plate', 'single-v', { ...flat, capHeight: 0.002 }));
+  const chord = 3 + 36 * tan(30);
+  const r = (chord ** 2 / 4 + 4) / 4;
+  const half = Math.asin(chord / 2 / r);
+  expect(capped - plain).toBeCloseTo(r * r * (half - Math.sin(half) * Math.cos(half)), 6);
+});
+
+// ---- many values ----
+
+/** Fixed series of numbers between 0 and 1, the same at every run (mulberry32, public domain). */
+const series = (seed: number) => () => {
+  seed = (seed + 0x6d2b79f5) | 0;
+  let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+};
+
+/** Between the limits, but not larger than three times the first value, so that most sets are possible. */
+const pick = (group: string, row: object, random: () => number) =>
+  Object.fromEntries(
+    Object.entries(row).map(([key, first]) => {
+      const limit = LIMITS[`${group}.${key}` as Field] as readonly [number, number] | undefined;
+      if (!limit) return [key, random() < 0.5 ? 'back' : 'scan'];
+      const [lo, hi] = limit;
+      const top = Math.min(hi, Math.max(3 * (first as number), lo));
+      const u = random();
+      // One in ten sits on the lower limit.
+      return [key, u < 0.1 ? lo : lo + (top - lo) * random()];
+    }),
+  );
+
+function sound(p: Project, name: string) {
+  const s = sectionOf(p);
+  for (const loop of [...s.solids, ...s.welds]) {
+    expect(isClosed(loop), `${name} closed`).toBe(true);
+    expect(crossesItself(loop), `${name} crossing`).toBe(false);
+  }
+  // No metal twice: a point just inside each outline is in no other one.
+  const all = [...s.solids, ...s.welds];
+  all.forEach((loop, i) => {
+    const points = pointsOf(loop);
+    const step = Math.max(1, Math.floor(points.length / 12));
+    for (let k = 0; k < points.length; k += step) {
+      const [a, b] = [points[k], points[(k + 1) % points.length]] as [number, number][];
+      if (!a || !b) continue;
+      const size = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      if (size < 1e-5) continue;
+      for (const way of [1, -1]) {
+        const q = [
+          (a[0] + b[0]) / 2 - (way * 1e-7 * (b[1] - a[1])) / size,
+          (a[1] + b[1]) / 2 + (way * 1e-7 * (b[0] - a[0])) / size,
+        ] as const;
+        const inside = all.filter((o, j) => j !== i && contains(o, q)).length;
+        if (contains(loop, q)) expect(inside, `${name} twice at ${q.join()}`).toBe(0);
+      }
+    }
+  });
+}
+
+const REASONS = new Set<string>();
+describe('at least 20 sets of values per bevel and component', () => {
+  const cases = (Object.keys(PARTS) as PartKind[]).flatMap((part): [PartKind, WeldKind | undefined][] =>
+    weldsFor(part).length ? weldsFor(part).map((w) => [part, w]) : [[part, undefined]],
+  );
+  test.each(cases)('%s %s', (part, weld) => {
+    const random = series(cases.findIndex((c) => c[0] === part && c[1] === weld) + 1);
+    let drawn = 0;
+    for (let i = 0; i < 3000 && drawn < 25; i++) {
+      const p: Project = {
+        ...defaultProject('Test'),
+        part: { kind: part, ...pick('part', PARTS[part], random) } as Part,
+        weld: weld ? ({ kind: weld, ...pick('weld', WELDS[weld], random) } as Weld) : null,
+      };
+      const problem = findProblem(p);
+      if (problem) {
+        // The reason is one a person can act on, never "the outline is broken".
+        expect(['outlineOpen', 'shapeCrosses', 'wrongValue'], JSON.stringify(p)).not.toContain(problem.code);
+        REASONS.add(problem.code);
+        continue;
+      }
+      sound(p, `${part} ${weld} ${i}`);
+      drawn++;
+    }
+    expect(drawn).toBe(25);
+  });
+});
+
+test('each component and each weld can be chosen from any other', () => {
+  let p = defaultProject('T');
+  for (const a of Object.keys(PARTS) as PartKind[]) {
+    p = withPart(p, a);
+    expect(findProblem(p), a).toBeNull();
+    for (const w of weldsFor(a)) {
+      p = withWeld(p, w);
+      expect(findProblem(p), `${a} ${w}`).toBeNull();
+      expect(p.weld?.kind).toBe(w);
+    }
+  }
+});
+
+test('values both components have are kept', () => {
+  const p = project('plate', 'double-v', { haz: 0.013 }, { thickness: 0.024 });
+  const pipe = withPart(p, 'pipe-girth');
+  expect(pipe.part).toMatchObject({ kind: 'pipe-girth', thickness: 0.024 });
+  expect(pipe.weld).toMatchObject({ kind: 'double-v', haz: 0.013 });
+});
+
+test('a U does not take the angle of a V, nor a ring the height of a flange', () => {
+  expect(withWeld(project('plate', 'single-v'), 'single-u').weld).toMatchObject({
+    bevel: WELDS['single-u'].bevel,
+  });
+  expect(withPart(project('flange'), 'forging').part).toEqual({ kind: 'forging', ...PARTS.forging });
+});
+
+test('impossible values give a reason', () => {
+  const why = (p: Project) => findProblem(p)?.code;
+  expect(why(project('plate', 'single-v', { rootFace: 0.021 }))).toBe('rootFaceTooThick');
+  expect(why(project('plate', 'single-v', { rootGap: -0.001 }))).toBe('tooLow');
+  expect(why(project('plate', 'double-v', { grooveDepth: 0.019 }))).toBe('grooveTooDeep');
+  expect(why(project('plate', 'single-u', { radius: 0.04 }))).toBe('radiusTooLarge');
+  expect(why(project('plate', 'single-v', { haz: 0.095 }))).toBe('partTooNarrow');
+  expect(why(project('plate', 'single-v', { hiLo: 0.02 }))).toBe('hiLoTooLarge');
+  expect(why(project('pipe-long', undefined, {}, { od: 0.02 }))).toBe('wallTooThick');
+  expect(why(project('shaft', undefined, {}, { bore: 0.13 }))).toBe('boreTooLarge');
+  expect(why(project('shaft', undefined, {}, { keywayStart: 0.05 }))).toBe('keywayOutside');
+  expect(why(project('k-joint', undefined, {}, { branchGap: 0 }))).toBe('branchesMeet');
+  expect(why(project('flange', undefined, {}, { neckDiameter: 0.2 }))).toBe('stepOrder');
+});
+
+// ISO 68-1 basic profile, M48 x 5: 5/8 x 0.8660254 x 5 = 2.70633 mm
+test('thread depth', () => expect(threadDepth(5)).toBeCloseTo(2.70633, 5));
+
+// Ring 400 / 150 x 120 mm: two rectangles 125 x 120. Flange: 2 (32 x (142.5-51) + 54 x ((57-51) + (73-51)) / 2)
+test('areas of parts without a weld', () => {
+  expect(mm2(sectionOf(project('forging')).solids)).toBeCloseTo(30000, 6);
+  const flange = { part: { kind: 'flange', ...PARTS.flange } as Part, weld: null };
+  expect(mm2(sectionOf(flange).solids)).toBeCloseTo(2 * (32 * 91.5 + (54 * (6 + 22)) / 2), 6);
+});
+
+// Section across a 508 x 12.7 mm pipe, without cap: the ring piece of 200 mm width on the outside
+test('long weld in a pipe', () => {
+  const p = project('pipe-long', 'single-v', flat, { od: 0.508, thickness: 0.0127, width: 0.2 });
+  const angle = 100 / 254;
+  expect(mm2(sectionOf(p).solids) + weldArea(p)).toBeCloseTo(angle * (254 ** 2 - 241.3 ** 2), 0);
+});

@@ -22,11 +22,11 @@ Every phase ends the same way: all tests pass, I check the screenshots myself, s
 **Builds:** all components and bevels, DXF import, materials, probes and wedges with editor, search, CSV and JSON.
 
 **Done when**
-- [ ] Every bevel type draws correctly for 20 sets of values each, also at the limits; outlines are closed and never cross themselves
-- [ ] Impossible values (root face thicker than the wall, gap below zero) give a reason in words
-- [ ] Every library record has a link and a date; records with missing values are marked and cannot be used silently
-- [ ] The one complete public pair (5L16-A1 on SA1-N60S) gives its nominal angle by ray tracing, or the difference is written down
-- [ ] Search answers within 50 ms with 2,000 records
+- [x] Every bevel type draws correctly for 20 sets of values each, also at the limits; outlines are closed and never cross themselves
+- [x] Impossible values (root face thicker than the wall, gap below zero) give a reason in words
+- [x] Every library record has a link and a date; records with missing values are marked and cannot be used silently
+- [x] The one complete public pair (5L16-A1 on SA1-N60S) gives its nominal angle by ray tracing, or the difference is written down: 61.06° against 60° (VALIDATION.md)
+- [x] Search answers within 50 ms with 2,000 records
 
 **You check:** weld shapes and names.
 

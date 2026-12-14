@@ -10,7 +10,8 @@ import { say, usePrefs, useUi } from './ui.ts';
 const overlay = 'fixed inset-0 z-[1000] bg-black/55';
 const box =
   'fixed start-1/2 z-[1001] w-[min(34rem,calc(100vw-2rem))] -translate-x-1/2 rtl:translate-x-1/2 rounded border border-line bg-panel p-5 shadow-[0_12px_40px_rgb(0_0_0/0.45)]';
-const plain = 'min-h-8 rounded border border-line bg-panel px-3 hover:border-accent pointer-coarse:min-h-11';
+export const plain =
+  'min-h-8 rounded border border-line bg-panel px-3 hover:border-accent disabled:opacity-45 pointer-coarse:min-h-11';
 const main = 'min-h-9 rounded bg-accent px-4 font-medium text-accent-ink pointer-coarse:min-h-11';
 
 const close = () => useUi.setState({ dialog: null });
@@ -38,7 +39,7 @@ export function Welcome() {
   );
 }
 
-function Window(props: { open: boolean; className: string; title: ReactNode; children: ReactNode }) {
+export function Window(props: { open: boolean; className: string; title: ReactNode; children: ReactNode }) {
   return (
     <Dialog.Root open={props.open} onOpenChange={(o) => !o && close()}>
       <Dialog.Portal>

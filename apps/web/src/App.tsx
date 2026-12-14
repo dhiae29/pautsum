@@ -7,6 +7,7 @@ import { Phone, Tablet } from './Compact.tsx';
 import { CommandWindow, Message, ProjectsWindow, Welcome } from './Dialogs.tsx';
 import { Dock } from './Dock.tsx';
 import { direction } from './i18n/index.ts';
+import { LibraryWindow } from './LibraryWindow.tsx';
 import { useMedia } from './ui.ts';
 
 const allows = (layout: Layout) => (c: Command) =>
@@ -34,6 +35,7 @@ export function App() {
       </div>
       <CommandWindow allowed={allows(layout)} />
       <ProjectsWindow />
+      <LibraryWindow />
       <Message />
       <Welcome />
     </Direction.Provider>

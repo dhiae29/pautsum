@@ -1,6 +1,7 @@
 import { defaultProject } from '@ultrasim/core';
 import { resetLayout } from './Dock.tsx';
 import i18n from './i18n/index.ts';
+import { importDxf } from './library.ts';
 import { copyLink, newProject, openFile, saveFile } from './projects.ts';
 import { useProject } from './store.ts';
 import { usePrefs, useUi } from './ui.ts';
@@ -36,6 +37,12 @@ export const COMMANDS = {
   projects: { label: t('command.projects'), run: () => useUi.setState({ dialog: 'projects' }) },
   open: { label: t('command.open'), run: openFile, key: 'o' },
   save: { label: t('command.save'), run: saveFile, key: 's' },
+  dxf: { label: t('command.dxf'), run: importDxf, edit: true },
+  library: {
+    label: t('command.library'),
+    run: () => useUi.setState({ dialog: 'library' }),
+    edit: true,
+  },
   link: { label: t('command.link'), run: () => void copyLink() },
   undo: { label: t('command.undo'), run: () => useProject.getState().undo(), key: 'z', edit: true },
   redo: { label: t('command.redo'), run: () => useProject.getState().redo(), key: 'shift+z', edit: true },
@@ -56,6 +63,16 @@ export const COMMANDS = {
   selectWeld: {
     label: t('command.selectWeld'),
     run: () => useUi.setState({ selected: 'weld', checks: false }),
+    edit: true,
+  },
+  selectMaterial: {
+    label: t('command.selectMaterial'),
+    run: () => useUi.setState({ selected: 'material', checks: false }),
+    edit: true,
+  },
+  selectProbe: {
+    label: t('command.selectProbe'),
+    run: () => useUi.setState({ selected: 'probe', checks: false }),
     edit: true,
   },
   wider: { label: t('command.wider'), run: () => resize(40), dock: true },
@@ -94,7 +111,7 @@ export function startShortcuts(allowed: (c: Command) => boolean) {
     const { dialog } = useUi.getState();
     if (key === 'k') {
       e.preventDefault();
-      if (dialog !== 'projects') useUi.setState({ dialog: dialog ? null : 'commands' });
+      if (!dialog || dialog === 'commands') useUi.setState({ dialog: dialog ? null : 'commands' });
       return;
     }
     const command = commandList().find((c) => c.key === key);

@@ -1,4 +1,14 @@
-import { defaultProject, findProblem, type Problem, type Project } from '@ultrasim/core';
+import {
+  defaultProject,
+  findProblem,
+  PARTS,
+  PROBE_FIELDS,
+  WELDS,
+  withValue,
+  type Problem,
+  type Project,
+  type RecordType,
+} from '@ultrasim/core';
 import { create } from 'zustand';
 
 const KEEP = 200;
@@ -56,15 +66,64 @@ export const useProject = create<Store>()((set, get) => ({
   open: (project, id = crypto.randomUUID()) => set({ id, project, past: [], future: [], dragging: false }),
 }));
 
-export type Section = 'part' | 'weld';
-export type FieldPath = `${Section}.${string}`;
+export type Section = 'part' | 'weld' | 'material' | 'probe';
+type Group = 'part' | 'weld' | RecordType;
+export type Value = number | string | null;
 
-export function getField(project: Project, field: string): number {
-  const [group, key] = field.split('.') as [Section, string];
-  return (project[group] as unknown as Record<string, number>)[key] as number;
+const split = (field: string) => field.split('.') as [Group, string];
+const isRecord = (group: Group): group is RecordType => group !== 'part' && group !== 'weld';
+
+/** null: not known, or this project has no such part. */
+export function getField(project: Project, field: string): Value {
+  const [group, key] = split(field);
+  return (project[group] as unknown as Record<string, Value> | null)?.[key] ?? null;
 }
 
-export function setField(project: Project, field: string, value: number): Project {
-  const [group, key] = field.split('.') as [Section, string];
+export function setField(project: Project, field: string, value: Value): Project {
+  const [group, key] = split(field);
+  if (isRecord(group)) {
+    const record = project[group];
+    return record ? { ...project, [group]: withValue(record, key, value) } : project;
+  }
   return { ...project, [group]: { ...project[group], [key]: value } };
 }
+
+/** Every field a section of this project has, in the order of the screen. */
+export function fieldsOf(project: Project, section: Section): string[] {
+  const { part, weld, probe, wedge } = project;
+  const own = (group: string, o: object) =>
+    Object.keys(o)
+      .filter((k) => k !== 'kind')
+      .map((k) => `${group}.${k}`);
+  if (section === 'part') return part.kind === 'profile' ? [] : own('part', PARTS[part.kind]);
+  if (section === 'weld') return weld ? own('weld', WELDS[weld.kind]) : [];
+  if (section === 'material') return MATERIAL_FIELDS;
+  return [
+    ...(probe ? ['probe.kind', ...PROBE_FIELDS[probe.kind]] : []),
+    ...(wedge
+      ? wedge.contour === 'flat'
+        ? WEDGE_FIELDS.filter((f) => f !== 'wedge.radius')
+        : WEDGE_FIELDS
+      : []),
+  ];
+}
+
+const MATERIAL_FIELDS = ['group', 'cL', 'cT', 'density', 'coarse', 'attL1', 'attL4', 'attT1', 'attT4'].map(
+  (k) => `material.${k}`,
+);
+const WEDGE_FIELDS = [
+  'wave',
+  'nominal',
+  'angle',
+  'velocity',
+  'reference',
+  'height',
+  'front',
+  'side',
+  'roof',
+  'contour',
+  'radius',
+  'length',
+  'width',
+  'tall',
+].map((k) => `wedge.${k}`);

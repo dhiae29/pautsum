@@ -1,5 +1,11 @@
 export * from './checks.ts';
+export * from './dxf.ts';
+export * from './fields.ts';
+export * from './geometry.ts';
+export * from './library/index.ts';
 export * from './link.ts';
+export * from './parts.ts';
 export * from './project.ts';
+export * from './section.ts';
 export * from './units.ts';
-export * from './weld.ts';
+export { threadDepth, type Corner } from './solids.ts';

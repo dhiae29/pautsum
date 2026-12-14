@@ -1,3 +1,4 @@
+import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page } from '@playwright/test';
 
 /** Opens the app with the first notice already read. */
@@ -16,7 +17,7 @@ export const stored = (page: Page) =>
     (await indexedDB.databases()).length === 0
       ? []
       : new Promise<{ id: string; project: Record<string, never> & { name: string } }[]>((resolve) => {
-          const open = indexedDB.open('ultrasim', 1);
+          const open = indexedDB.open('ultrasim');
           open.onsuccess = () => {
             const all = open.result.transaction('projects').objectStore('projects').getAll();
             all.onsuccess = () => {
@@ -26,3 +27,18 @@ export const stored = (page: Page) =>
           };
         }),
   );
+
+export const command = async (page: Page, words: string) => {
+  await page.keyboard.press('Control+k');
+  await page.getByPlaceholder('Find a command').fill(words);
+  await page.keyboard.press('Enter');
+  await expect(page.getByPlaceholder('Find a command')).toBeHidden();
+};
+export const axe = async (page: Page) => {
+  const { violations } = await new AxeBuilder({ page }).analyze();
+  expect(
+    violations
+      .filter((v) => v.impact === 'serious' || v.impact === 'critical')
+      .map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`),
+  ).toEqual([]);
+};

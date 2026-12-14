@@ -32,7 +32,7 @@ test('one drag is one step, and a drag back to the start is none', () => {
   s().endDrag();
   expect(s().past).toHaveLength(1);
   s().undo();
-  expect(s().project.weld.haz).toBe(0.01);
+  expect(s().project.weld?.haz).toBe(0.01);
   s().beginDrag();
   s().endDrag();
   expect(s().past).toHaveLength(0);
@@ -52,5 +52,5 @@ test('a new change after undo forgets the old future', () => {
   s().undo();
   set('weld.haz', 0.014);
   s().redo();
-  expect(s().project.weld.haz).toBe(0.014);
+  expect(s().project.weld?.haz).toBe(0.014);
 });

@@ -1,4 +1,4 @@
-import { formatLength, toUnit, type Field } from '@ultrasim/core';
+import { toUnit, type Field } from '@ultrasim/core';
 import {
   dimensions,
   drawDimensions,
@@ -24,8 +24,8 @@ function ValueLabel({ field }: { field: Field }) {
   const value = useProject((s) => getField(s.project, field));
   return (
     <span className="rounded bg-field px-1 whitespace-nowrap text-mute">
-      {t(`short.${field}` as 'short.weld.haz')}{' '}
-      <span className="num text-ink">{valueText(field, value, unit)}</span>
+      {t(`short.${field}` as 'short.weld.haz', { defaultValue: t(`field.${field}`) })}{' '}
+      <span className="num text-ink">{valueText(t, field, value, unit)}</span>
     </span>
   );
 }
@@ -52,6 +52,7 @@ export function SectionView({ readOnly = false }: { readOnly?: boolean }) {
   }
   const label = readOnly ? LABEL.text : LABEL.field;
   const view = own ?? fitView(project, size.w, size.h, label);
+  const drawn = dimensions(project, view, label);
 
   useEffect(() => {
     const el = holder.current;
@@ -115,8 +116,13 @@ export function SectionView({ readOnly = false }: { readOnly?: boolean }) {
           role="img"
           tabIndex={0}
           aria-label={t('section.label', {
-            thickness: `${formatLength(project.part.thickness, unit)} ${unit}`,
-            bevel: project.weld.bevel,
+            part: t(`part.${project.part.kind}`),
+            weld: project.weld ? t(`part.${project.weld.kind}`) : t('step.noWeld'),
+            values: drawn
+              .map(
+                (d) => `${t(`field.${d.field}`)} ${valueText(t, d.field, getField(project, d.field), unit)}`,
+              )
+              .join(', '),
           })}
           className="absolute inset-0 size-full cursor-grab touch-none -outline-offset-2 active:cursor-grabbing"
           onKeyDown={keys}
@@ -149,13 +155,17 @@ export function SectionView({ readOnly = false }: { readOnly?: boolean }) {
           onPointerCancel={() => (drag.current = null)}
         />
         {size.w > 0 &&
-          dimensions(project, view, label).map((d) => (
+          drawn.map((d) => (
             <div
               key={d.field}
               className={`absolute -translate-x-1/2 -translate-y-1/2 ${readOnly ? 'pointer-events-none' : ''}`}
               style={{ left: d.at[0], top: d.at[1] }}
             >
-              {readOnly ? <ValueLabel field={d.field} /> : <NumberField field={d.field} look="drawing" />}
+              {readOnly ? (
+                <ValueLabel field={d.field} />
+              ) : (
+                <NumberField field={d.field} look="drawing" up={d.side === 'below'} />
+              )}
             </div>
           ))}
       </div>

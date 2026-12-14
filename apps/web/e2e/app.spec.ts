@@ -1,7 +1,6 @@
-import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
-import { start, stored } from './helpers.ts';
+import { axe, command, start, stored } from './helpers.ts';
 
 const field = (page: Page, name: string) =>
   page.locator('[dir] section').getByRole('textbox', { name, exact: true });
@@ -9,21 +8,6 @@ const type = async (page: Page, name: string, value: string) => {
   await field(page, name).fill(value);
   await field(page, name).press('Enter');
 };
-const command = async (page: Page, words: string) => {
-  await page.keyboard.press('Control+k');
-  await page.getByPlaceholder('Find a command').fill(words);
-  await page.keyboard.press('Enter');
-  await expect(page.getByPlaceholder('Find a command')).toBeHidden();
-};
-const axe = async (page: Page) => {
-  const { violations } = await new AxeBuilder({ page }).analyze();
-  expect(
-    violations
-      .filter((v) => v.impact === 'serious' || v.impact === 'critical')
-      .map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`),
-  ).toEqual([]);
-};
-
 let problems: string[];
 test.beforeEach(({ page }) => {
   problems = [];
@@ -153,7 +137,7 @@ test('a saved file opens with no difference, a broken one changes nothing', asyn
   await expect(field(page, 'HAZ width')).toHaveValue('10');
   for (const [content, words] of [
     [text.slice(0, 80), 'not a complete UltraSim project'],
-    [text.replace('"version": 1', '"version": 2'), 'newer version'],
+    [text.replace('"version": 2', '"version": 3'), 'newer version'],
     [text.replace('"bevel": 30', '"bevel": 80'), 'Bevel angle: the largest value is 60°'],
   ] as const) {
     await open(content);
@@ -255,7 +239,7 @@ test('works with the keyboard only', async ({ page }) => {
   await page.keyboard.press('Shift+ArrowUp');
   await expect(field(page, 'Wall thickness')).toHaveValue('25.5');
   const name = await page.locator('canvas').getAttribute('aria-label');
-  expect(name).toContain('25.5 mm thick');
+  expect(name).toContain('Wall thickness 25.5 mm');
 });
 
 test('a click on the drawing chooses what to edit', async ({ page }) => {

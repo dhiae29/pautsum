@@ -81,3 +81,12 @@ Rule for the library: treat any velocity from a table as a typical value, label 
 - Imasonic, Doppler, Phoenix, Sonotron, SIUI official data.
 - The probe-to-wedge mapping inside the Waygate tables.
 - That the Olympus sample sheet matches any wedge in current production.
+
+## 7. Sources used in the built-in library (read 2026-12-14)
+
+The link is in every record. Only numbers were taken, no text, pictures or logos.
+
+- Materials: Jordan University table (metals), Onda tables (solids, plastics), signal-processing.com table, the Rexolite 1422 page on knowde.com. Loss of L waves: Ono 2020, Applied Sciences 10 (CC BY 4.0).
+- Probes and wedges: Evident web pages, Olympus catalog of 2016 (qnde.ca), Eddyfi catalog of 2023, Waygate catalog r2, Zetec catalog.
+- Left empty because two places in the same catalog disagree: pitch of Eddyfi 2.25L64-A12-48X10, 2.25L64-A12-38.4X12 and 2.25DM2x30-MED.
+- Left out: Evident SA15-N60S and the SNW rows ending in AQ, for the same reason.
