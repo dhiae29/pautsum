@@ -1,0 +1,37 @@
+import { defineConfig, devices } from '@playwright/test';
+
+// Tests run against the production build, so the offline worker and the security policy are real.
+// PW_CHANNEL=msedge uses the installed Edge instead of Playwright's own browser download.
+const channel = process.env.PW_CHANNEL ? { channel: process.env.PW_CHANNEL } : {};
+
+export default defineConfig({
+  testDir: 'apps/web/e2e',
+  timeout: 45_000,
+  forbidOnly: !!process.env.CI,
+  reporter: [['list']],
+  use: { baseURL: 'http://localhost:4173/', trace: 'retain-on-failure', ...channel },
+  webServer: {
+    command: 'npm run preview',
+    url: 'http://localhost:4173/',
+    reuseExistingServer: !process.env.CI,
+  },
+  projects: [
+    {
+      name: 'desktop',
+      testMatch: 'app.spec.ts',
+      use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 }, ...channel },
+    },
+    {
+      name: 'tablet',
+      grep: /tablet: /,
+      testMatch: 'compact.spec.ts',
+      use: { ...devices['Galaxy Tab S4 landscape'], ...channel },
+    },
+    {
+      name: 'phone',
+      grep: /phone: /,
+      testMatch: 'compact.spec.ts',
+      use: { ...devices['Pixel 5'], ...channel },
+    },
+  ],
+});

@@ -1,0 +1,14 @@
+{
+  "name": "@ultrasim/core",
+  "version": "2.0.0-dev",
+  "private": true,
+  "license": "Apache-2.0",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "zod": "^4.6.7"
+  }
+}

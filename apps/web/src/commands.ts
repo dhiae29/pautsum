@@ -1,0 +1,109 @@
+import { defaultProject } from '@ultrasim/core';
+import { resetLayout } from './Dock.tsx';
+import i18n from './i18n/index.ts';
+import { copyLink, newProject, openFile, saveFile } from './projects.ts';
+import { useProject } from './store.ts';
+import { usePrefs, useUi } from './ui.ts';
+
+const PANELS = ['project', 'section', 'properties', 'checks', 'signals'] as const;
+
+export interface Command {
+  id: string;
+  label: string;
+  run: () => void;
+  /** Letter pressed with Ctrl, or Cmd on a Mac. "shift+z" needs Shift too. */
+  key?: string;
+  /** Needs the dock, so it is not offered on a tablet or phone. */
+  dock?: boolean;
+  /** Changes the project, so it is not offered on a phone. */
+  edit?: boolean;
+}
+
+const t = i18n.t;
+
+function resize(by: number) {
+  const group = useUi.getState().dock?.activeGroup;
+  group?.api.setSize({ width: Math.max(160, group.api.width + by) });
+}
+
+/** One list for the menus, the command window and the shortcuts. */
+export const COMMANDS = {
+  new: {
+    label: t('command.new'),
+    run: () => void newProject(defaultProject(t('newName'))),
+    edit: true,
+  },
+  projects: { label: t('command.projects'), run: () => useUi.setState({ dialog: 'projects' }) },
+  open: { label: t('command.open'), run: openFile, key: 'o' },
+  save: { label: t('command.save'), run: saveFile, key: 's' },
+  link: { label: t('command.link'), run: () => void copyLink() },
+  undo: { label: t('command.undo'), run: () => useProject.getState().undo(), key: 'z', edit: true },
+  redo: { label: t('command.redo'), run: () => useProject.getState().redo(), key: 'shift+z', edit: true },
+  unit: {
+    label: t('command.unit'),
+    run: () => usePrefs.setState((s) => ({ unit: s.unit === 'mm' ? 'inch' : 'mm' })),
+  },
+  theme: {
+    label: t('command.theme'),
+    run: () => usePrefs.setState((s) => ({ theme: s.theme === 'dark' ? 'light' : 'dark' })),
+  },
+  fit: { label: t('command.fit'), run: () => useUi.setState((s) => ({ fit: s.fit + 1 })) },
+  selectPart: {
+    label: t('command.selectPart'),
+    run: () => useUi.setState({ selected: 'part', checks: false }),
+    edit: true,
+  },
+  selectWeld: {
+    label: t('command.selectWeld'),
+    run: () => useUi.setState({ selected: 'weld', checks: false }),
+    edit: true,
+  },
+  wider: { label: t('command.wider'), run: () => resize(40), dock: true },
+  narrower: { label: t('command.narrower'), run: () => resize(-40), dock: true },
+  reset: { label: t('command.reset'), run: resetLayout, dock: true },
+} satisfies Record<string, Omit<Command, 'id'>>;
+
+export const commandList = (): Command[] => [
+  ...Object.entries(COMMANDS).map(([id, c]) => ({ id, ...c })),
+  ...PANELS.map((p) => ({
+    id: `go-${p}`,
+    label: t('command.goTo', { panel: t(`panel.${p}`) }),
+    dock: true,
+    run: () => {
+      const panel = useUi.getState().dock?.getPanel(p);
+      panel?.api.setActive();
+      panel?.focus();
+    },
+  })),
+];
+
+const mac = /Mac|iPhone|iPad/.test(navigator.userAgent);
+export const keyText = (key: string) => {
+  const parts = key.split('+').map((k) => (k === 'shift' ? (mac ? '⇧' : 'Shift') : k.toUpperCase()));
+  return [mac ? '⌘' : 'Ctrl', ...parts].join(' ');
+};
+
+/** Shortcuts. `allowed` leaves out what the present layout does not offer. */
+export function startShortcuts(allowed: (c: Command) => boolean) {
+  const down = (e: KeyboardEvent) => {
+    if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+    // On an Arabic or Russian keyboard `key` is not a Latin letter. Then the place of the key counts.
+    const letter = /^[a-z]$/i.test(e.key) ? e.key.toLowerCase() : e.code.replace('Key', '').toLowerCase();
+    const key = letter === 'y' ? 'shift+z' : (e.shiftKey ? 'shift+' : '') + letter;
+    if (!usePrefs.getState().noticeRead) return;
+    const { dialog } = useUi.getState();
+    if (key === 'k') {
+      e.preventDefault();
+      if (dialog !== 'projects') useUi.setState({ dialog: dialog ? null : 'commands' });
+      return;
+    }
+    const command = commandList().find((c) => c.key === key);
+    if (!command || dialog || !allowed(command)) return;
+    // Text that is still being typed has its own undo.
+    if (command.edit && e.target instanceof HTMLElement && e.target.dataset.typing) return;
+    e.preventDefault();
+    command.run();
+  };
+  addEventListener('keydown', down);
+  return () => removeEventListener('keydown', down);
+}

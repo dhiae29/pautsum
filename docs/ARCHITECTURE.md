@@ -43,7 +43,7 @@ interface Project {
   groups: Group[];          // 1 to 8; probe, wedge, technique, scan position
   flaws: Flaw[];
   scan: ScanAxis;           // start, end and step along the weld
-  settings: { coverageRule: 'beam' | 'minus6dB'; unit: 'mm' | 'inch' };
+  settings: { coverageRule: 'beam' | 'minus6dB' };   // unit, theme and language belong to the person, not the project
 }
 ```
 

@@ -1,0 +1,119 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/inter';
+@import '@fontsource-variable/jetbrains-mono';
+@import 'dockview-react/dist/styles/dockview.css' layer(base);
+
+/* Tokens from docs/DESIGN_SYSTEM.md. Drawings read the same names, so a theme is one list. */
+:root {
+  --bg: #171b21;
+  --panel: #20262e;
+  --field: #12161b;
+  --ink: #eef2f6;
+  --mute: #a3afbc;
+  --line: #39424e;
+  --accent: #ffb020;
+  --accent-ink: #171b21;
+  --gap: #ff6b6b;
+  --ok: #5fd0a5;
+  --steel: #2c3540;
+  --weld: #46525f;
+  --dim: #c9d3dd;
+  color-scheme: dark;
+}
+:root[data-theme='light'] {
+  --bg: #dfe4e9;
+  --panel: #f7f9fb;
+  --field: #ffffff;
+  --ink: #12181f;
+  --mute: #4d5965;
+  --line: #b6c0ca;
+  --accent: #8a5200;
+  --accent-ink: #ffffff;
+  --gap: #c62828;
+  --ok: #0b6b4c;
+  --steel: #d5dce3;
+  --weld: #b3bfca;
+  --dim: #35414d;
+  color-scheme: light;
+}
+
+@theme inline {
+  --color-*: initial;
+  --color-bg: var(--bg);
+  --color-panel: var(--panel);
+  --color-field: var(--field);
+  --color-ink: var(--ink);
+  --color-mute: var(--mute);
+  --color-line: var(--line);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-gap: var(--gap);
+  --color-ok: var(--ok);
+  --font-sans: 'Inter Variable', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono Variable', ui-monospace, monospace;
+  --text-*: initial;
+  --text-xs: 12px;
+  --text-sm: 13px;
+  --text-base: 14px;
+  --text-lg: 17px;
+  --text-xl: 24px;
+  --radius-*: initial;
+  --radius: 4px;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font: 400 13px/1.45 var(--font-sans);
+    overflow: hidden;
+  }
+  button:not(:disabled),
+  [role='menuitem'] {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+  }
+}
+
+@utility num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* The panel library, in our tokens. */
+.dock {
+  --dv-group-view-background-color: var(--panel);
+  --dv-tabs-and-actions-container-background-color: var(--bg);
+  --dv-tabs-and-actions-container-height: 32px;
+  --dv-activegroup-visiblepanel-tab-background-color: var(--panel);
+  --dv-activegroup-hiddenpanel-tab-background-color: var(--bg);
+  --dv-inactivegroup-visiblepanel-tab-background-color: var(--panel);
+  --dv-inactivegroup-hiddenpanel-tab-background-color: var(--bg);
+  --dv-activegroup-visiblepanel-tab-color: var(--ink);
+  --dv-activegroup-hiddenpanel-tab-color: var(--mute);
+  --dv-inactivegroup-visiblepanel-tab-color: var(--ink);
+  --dv-inactivegroup-hiddenpanel-tab-color: var(--mute);
+  --dv-tab-divider-color: var(--line);
+  --dv-separator-border: var(--line);
+  --dv-active-sash-color: var(--accent);
+  --dv-drag-over-background-color: color-mix(in srgb, var(--accent) 22%, transparent);
+  --dv-icon-hover-background-color: var(--line);
+  --dv-tabs-container-scrollbar-color: var(--line);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}

@@ -32,4 +32,5 @@ Free UT, PAUT, TOFD and TFM scan planner and simulator for inspectors. Runs in t
   `$env:Path = [Environment]::GetEnvironmentVariable('Path','Machine') + ';' + [Environment]::GetEnvironmentVariable('Path','User'); $env:PW_CHANNEL='msedge'`
 
 ## State
-Phases 0 to 2 are written and wait for the owner's approval (2026-12-14). No code of the rebuild exists yet. Until phase 3 moves it, the old app is still in apps/ and packages/.
+Phase 3 is done (2026-12-14): the new app runs, with a plate and a single-V weld, no simulation yet. Next: phase 4. The owner approved the plan and asked to go on without waiting; still ask before anything public or hard to undo.
+Where things are: numbers and units `packages/core/src/units.ts`, project file `project.ts`, drawing `packages/render/src/section.ts`, commands and shortcuts `apps/web/src/commands.ts`, texts `apps/web/src/i18n/en.json`. The old app is in `legacy/`; do not change it.

@@ -9,13 +9,13 @@ Every phase ends the same way: all tests pass, I check the screenshots myself, s
 **Builds:** old app moved to `legacy/`, new skeleton, design system, window with panels, units, save, open, undo, link, offline, CI.
 
 **Done when**
-- [ ] The old app still opens from `legacy/`, and the tag `legacy-v1` is untouched
-- [ ] Panels dock, resize and keep their place after a reload
-- [ ] 40 mixed changes, 40 times undo, 40 times redo: same project as before
-- [ ] A saved file opens again with no difference. A broken file or one from a newer version gives a clear message and changes nothing
-- [ ] mm to inch and back changes no stored value
-- [ ] Everything works with the keyboard only; axe finds nothing serious; right-to-left layout holds
-- [ ] Opens without internet after the first visit
+- [x] The old app still opens from `legacy/`, and the tag `legacy-v1` is untouched
+- [x] Panels dock, resize and keep their place after a reload
+- [x] 40 mixed changes, 40 times undo, 40 times redo: same project as before
+- [x] A saved file opens again with no difference. A broken file or one from a newer version gives a clear message and changes nothing
+- [x] mm to inch and back changes no stored value
+- [x] Everything works with the keyboard only; axe finds nothing serious; right-to-left layout holds
+- [x] Opens without internet after the first visit
 
 ## Phase 4: Geometry and libraries
 

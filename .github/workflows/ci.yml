@@ -24,7 +24,7 @@ jobs:
       - run: npm run build
       - run: npm run test:e2e
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: failure()
         with:
-          name: validation-report
-          path: docs/validation-report.md
+          name: browser-test-traces
+          path: test-results

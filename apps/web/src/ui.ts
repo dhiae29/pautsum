@@ -1,0 +1,64 @@
+import type { DockviewApi } from 'dockview-react';
+import type { Unit } from '@ultrasim/core';
+import { useSyncExternalStore } from 'react';
+import { create } from 'zustand';
+import { persist } from 'zustand/middleware';
+import type { Section } from './store.ts';
+
+interface Prefs {
+  unit: Unit;
+  theme: 'dark' | 'light';
+  noticeRead: boolean;
+}
+
+/** Choices of this person on this device. They are not part of a project, so undo and links leave them alone. */
+export const usePrefs = create<Prefs>()(
+  persist((): Prefs => ({ unit: 'mm', theme: 'dark', noticeRead: false }), {
+    name: 'ultrasim-prefs',
+    merge: (saved, start) => {
+      const s = (saved ?? {}) as Partial<Prefs>;
+      return {
+        unit: s.unit === 'inch' ? 'inch' : start.unit,
+        theme: s.theme === 'light' ? 'light' : start.theme,
+        noticeRead: s.noticeRead === true,
+      };
+    },
+  }),
+);
+
+const applyTheme = (p: Prefs) => void (document.documentElement.dataset.theme = p.theme);
+applyTheme(usePrefs.getState());
+usePrefs.subscribe(applyTheme);
+
+interface Ui {
+  selected: Section;
+  /** Tablet: the checks are shown instead of the fields. */
+  checks: boolean;
+  dialog: 'commands' | 'projects' | null;
+  message: { text: string; bad: boolean } | null;
+  dock: DockviewApi | null;
+  /** Counts requests to fit the drawing. */
+  fit: number;
+}
+
+export const useUi = create<Ui>()(() => ({
+  selected: 'weld',
+  checks: false,
+  dialog: null,
+  message: null,
+  dock: null,
+  fit: 0,
+}));
+
+export const say = (text: string, bad = false) => useUi.setState({ message: { text, bad } });
+
+export function useMedia(query: string): boolean {
+  return useSyncExternalStore(
+    (changed) => {
+      const m = matchMedia(query);
+      m.addEventListener('change', changed);
+      return () => m.removeEventListener('change', changed);
+    },
+    () => matchMedia(query).matches,
+  );
+}

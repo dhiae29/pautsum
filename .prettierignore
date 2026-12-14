@@ -1,0 +1,8 @@
+legacy/
+docs/
+*.md
+package-lock.json
+**/dist/
+playwright-report/
+test-results/
+.claude/

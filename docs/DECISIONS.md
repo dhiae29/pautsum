@@ -1,6 +1,6 @@
 # Decisions for the rebuild
 
-Sensible defaults chosen without asking. Earlier decisions for the old version are in [../DECISIONS.md](../DECISIONS.md). Say so if you want one changed.
+Sensible defaults chosen without asking. Earlier decisions for the old version are in [../legacy/DECISIONS.md](../legacy/DECISIONS.md). Say so if you want one changed.
 
 | # | Decision | Reason | Other option |
 |---|---|---|---|
@@ -25,3 +25,11 @@ Sensible defaults chosen without asking. Earlier decisions for the old version a
 | 19 | Beam field from many small sources carried along rays, not Gaussian beams | One model for single probes and arrays at any angle. Gaussian beams fail at steep angles | Gaussian beams, faster for one round probe |
 | 20 | Formulas from papers are written by us. If a piece of arim (MIT) is ever copied, its notice comes with it | Clear rights | - |
 | 21 | Hosting is decided in phase 9 | The build is plain files and runs on any of the three hosts | - |
+| 22 | Design 1 is the main screen, with typing on the drawing from 2 and the tablet layout from 3 | Approved by the owner on 2026-12-14 | - |
+| 23 | Unit, theme, language and panel places are stored per person, not in the project | Undo and links must not change how someone else's screen looks | Unit in the project |
+| 24 | Project file version 1 holds only a plate with a single-V weld. Later parts raise the version and old files are converted | No empty fields that nothing reads | All fields from the start |
+| 25 | Links are packed with the browser's own compression, 2 MB at most when unpacked | No extra library; a small link cannot fill the memory | fflate |
+| 26 | A comma is always a decimal sign. `1,234.5` is refused, not guessed | A wrong guess is wrong by 1000 | Guess from the place of the comma |
+| 27 | The panel library (dockview, MIT) sells its keyboard functions. We use the free part, and our own commands move between panels and change their width | No cost, no licence question | Buy it |
+| 28 | The right-to-left layout can be tested with `?lng=ar`, with English words. French and Arabic go live after an inspector has read them | A wrong technical word is worse than none | Machine translation |
+| 29 | The plate drawing shows cap and root as smooth arcs. Only their height is a parameter | Their true shape is not known | - |

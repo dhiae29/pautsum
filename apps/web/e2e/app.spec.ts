@@ -1,0 +1,318 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test, type Locator, type Page } from '@playwright/test';
+import { readFile } from 'node:fs/promises';
+import { start, stored } from './helpers.ts';
+
+const field = (page: Page, name: string) =>
+  page.locator('[dir] section').getByRole('textbox', { name, exact: true });
+const type = async (page: Page, name: string, value: string) => {
+  await field(page, name).fill(value);
+  await field(page, name).press('Enter');
+};
+const command = async (page: Page, words: string) => {
+  await page.keyboard.press('Control+k');
+  await page.getByPlaceholder('Find a command').fill(words);
+  await page.keyboard.press('Enter');
+  await expect(page.getByPlaceholder('Find a command')).toBeHidden();
+};
+const axe = async (page: Page) => {
+  const { violations } = await new AxeBuilder({ page }).analyze();
+  expect(
+    violations
+      .filter((v) => v.impact === 'serious' || v.impact === 'critical')
+      .map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`),
+  ).toEqual([]);
+};
+
+let problems: string[];
+test.beforeEach(({ page }) => {
+  problems = [];
+  page.on('console', (m) => m.type() === 'error' && problems.push(m.text()));
+  page.on('pageerror', (e) => problems.push(String(e)));
+});
+test.afterEach(() => expect(problems).toEqual([]));
+
+test('the notice comes first, once', async ({ page }) => {
+  await page.goto('./');
+  await expect(page.getByRole('alertdialog')).toContainText('not a replacement for a qualified procedure');
+  await page.keyboard.press('Control+k');
+  await expect(page.getByPlaceholder('Find a command')).toBeHidden();
+  await axe(page);
+  await page.getByRole('button', { name: 'I understand' }).click();
+  await page.reload();
+  await expect(page.locator('footer')).toBeVisible();
+  await expect(page.getByRole('alertdialog')).toBeHidden();
+});
+
+test('typing on the drawing and in the properties is the same number', async ({ page }) => {
+  await start(page);
+  const onDrawing = page.locator('#drawing-weld\\.haz');
+  await onDrawing.fill('12,5');
+  await onDrawing.press('Enter');
+  await expect(field(page, 'HAZ width')).toHaveValue('12.5');
+  await type(page, 'HAZ width', '1/2"');
+  await expect(onDrawing).toHaveValue('12.7');
+});
+
+test('a wrong number goes back and says why', async ({ page }) => {
+  await start(page);
+  await type(page, 'Bevel angle', 'thirty');
+  await expect(field(page, 'Bevel angle')).toHaveValue('30');
+  await expect(page.getByRole('alert').filter({ hasText: /./ })).toContainText('Type a number');
+  await type(page, 'Root face', '21');
+  await expect(field(page, 'Root face')).toHaveValue('2');
+  await expect(page.getByRole('alert').filter({ hasText: /./ }).last()).toContainText(
+    'cannot be thicker than the wall',
+  );
+  await type(page, 'Bevel angle', '70');
+  await expect(page.getByRole('alert').filter({ hasText: /./ }).first()).toContainText(
+    'the largest value is 60°',
+  );
+  await type(page, 'Bevel angle', '35');
+  await expect(field(page, 'Bevel angle')).toHaveAttribute('aria-invalid', 'false');
+});
+
+test('the reason on the drawing can be read whole', async ({ page }) => {
+  await start(page);
+  for (const f of ['weld.rootGap', 'weld.haz', 'weld.bevel', 'part.thickness']) {
+    await page.locator(`[id="drawing-${f}"]`).fill('9999');
+    await page.keyboard.press('Enter');
+    const text = await page.locator(`[id="drawing-${f}-error"]`).boundingBox();
+    const view = await page.locator('canvas').boundingBox();
+    expect((text?.y ?? 0) + (text?.height ?? 0)).toBeLessThan((view?.y ?? 0) + (view?.height ?? 0));
+    expect(text?.y).toBeGreaterThan(view?.y ?? 0);
+  }
+});
+
+test('one drag on a label is one undo step', async ({ page }) => {
+  await start(page);
+  const label = page.locator('label[for="form-weld.haz"]');
+  const at = await label.boundingBox();
+  if (!at) throw new Error('no label');
+  await page.mouse.move(at.x + 10, at.y + 5);
+  await page.mouse.down();
+  await page.mouse.move(at.x + 50, at.y + 5, { steps: 10 });
+  await page.mouse.up();
+  await expect(field(page, 'HAZ width')).toHaveValue('15');
+  await page.keyboard.press('Control+z');
+  await expect(field(page, 'HAZ width')).toHaveValue('10');
+  await expect(page.getByRole('button', { name: 'Undo' })).toBeDisabled();
+  await page.keyboard.press('Control+Shift+z');
+  await expect(field(page, 'HAZ width')).toHaveValue('15');
+});
+
+test('undo while typing belongs to the text', async ({ page }) => {
+  await start(page);
+  await type(page, 'HAZ width', '14');
+  await field(page, 'Root gap').click();
+  await page.keyboard.type('9');
+  await page.keyboard.press('Control+z');
+  await expect(field(page, 'HAZ width')).toHaveValue('14');
+});
+
+test('mm to inch and back changes no stored value', async ({ page }) => {
+  await start(page);
+  await type(page, 'HAZ width', '10.13');
+  await expect.poll(async () => (await stored(page))[0]?.project).toBeTruthy();
+  const before = await stored(page);
+  await page.getByRole('button', { name: 'Units: mm' }).click();
+  await expect(field(page, 'HAZ width')).toHaveValue('0.3988');
+  // Going through every box must not round what is stored.
+  for (let i = 0; i < 12; i++) await page.keyboard.press('Tab');
+  await page.getByRole('button', { name: 'Units: inch' }).click();
+  await expect(field(page, 'HAZ width')).toHaveValue('10.13');
+  await page.waitForTimeout(600);
+  expect(await stored(page)).toEqual(before);
+});
+
+test('a change is there after a reload, also right after typing', async ({ page }) => {
+  await start(page);
+  await type(page, 'HAZ width', '17');
+  await page.reload();
+  await expect(field(page, 'HAZ width')).toHaveValue('17');
+});
+
+test('a saved file opens with no difference, a broken one changes nothing', async ({ page }) => {
+  await start(page);
+  await page.getByRole('textbox', { name: 'Project name' }).fill('Line 4: 1/2" test');
+  await type(page, 'HAZ width', '11');
+  const download = page.waitForEvent('download');
+  await page.keyboard.press('Control+s');
+  const file = await download;
+  expect(file.suggestedFilename()).toBe('Line 4- 1-2- test.ultrasim.json');
+  const text = await readFile(await file.path(), 'utf8');
+
+  const open = async (content: string) => {
+    const chooser = page.waitForEvent('filechooser');
+    await page.keyboard.press('Control+o');
+    await (
+      await chooser
+    ).setFiles({ name: 'p.json', mimeType: 'application/json', buffer: Buffer.from(content) });
+  };
+  await command(page, 'New project');
+  await expect(field(page, 'HAZ width')).toHaveValue('10');
+  for (const [content, words] of [
+    [text.slice(0, 80), 'not a complete UltraSim project'],
+    [text.replace('"version": 1', '"version": 2'), 'newer version'],
+    [text.replace('"bevel": 30', '"bevel": 80'), 'Bevel angle: the largest value is 60°'],
+  ] as const) {
+    await open(content);
+    await expect(page.locator('#message')).toContainText(words);
+    await expect(page.getByRole('textbox', { name: 'Project name' })).toHaveValue('New project');
+  }
+  await open(text);
+  await expect(page.getByRole('textbox', { name: 'Project name' })).toHaveValue('Line 4: 1/2" test');
+  await expect
+    .poll(async () => (await stored(page)).filter((p) => p.project.name === JSON.parse(text).name).length)
+    .toBe(2);
+  const same = (await stored(page)).filter((p) => p.project.name === JSON.parse(text).name);
+  expect(same[0]?.project).toEqual(JSON.parse(text));
+  expect(same[1]?.project).toEqual(JSON.parse(text));
+});
+
+test('a link holds the project and leaves the address after opening', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await start(page);
+  await type(page, 'Root gap', '4.5');
+  await command(page, 'Copy a link');
+  await expect(page.locator('#message')).toContainText('Link copied');
+  const link = await page.evaluate(() => navigator.clipboard.readText());
+  const other = await context.newPage();
+  await start(other, link);
+  await expect(field(other, 'Root gap')).toHaveValue('4.5');
+  expect(other.url()).not.toContain('#');
+  await start(other, link.slice(0, -9));
+  await expect(other.locator('#message')).toContainText('Not opened');
+});
+
+test('projects on the device: open another, delete asks first', async ({ page }) => {
+  await start(page);
+  await type(page, 'HAZ width', '21');
+  await page.getByRole('textbox', { name: 'Project name' }).fill('First');
+  await page.keyboard.press('Enter');
+  await command(page, 'New project');
+  await command(page, 'Projects on this');
+  await page.getByRole('button', { name: 'Delete First' }).click();
+  await expect(page.getByRole('alertdialog')).toContainText('cannot be undone');
+  await axe(page);
+  await page.getByRole('button', { name: 'Cancel' }).click();
+  await page.getByRole('button', { name: 'Open First' }).click();
+  await expect(field(page, 'HAZ width')).toHaveValue('21');
+});
+
+test('panels move, resize and keep their place after a reload', async ({ page }) => {
+  await start(page);
+  const panel = (name: string) => page.getByRole('tab', { name, exact: true });
+  const x = async (name: string) => Math.round((await panel(name).boundingBox())?.x ?? -1);
+  expect(await x('Section')).toBe(230);
+  expect(await x('Checks')).toBe(1140);
+  const from = await panel('Checks').boundingBox();
+  const to = await panel('Signals').boundingBox();
+  if (!from || !to) throw new Error('no tabs');
+  await page.mouse.move(from.x + 20, from.y + 15);
+  await page.mouse.down();
+  await page.mouse.move(from.x + 5, from.y + 20, { steps: 5 });
+  await page.mouse.move(to.x + 20, to.y + 15, { steps: 20 });
+  await page.waitForTimeout(200);
+  await page.mouse.up();
+  await expect.poll(() => x('Checks')).toBeLessThan(900);
+
+  const edge = await x('Properties');
+  await page.mouse.move(edge, 300);
+  await page.mouse.down();
+  await page.mouse.move(edge - 80, 300, { steps: 6 });
+  await page.mouse.up();
+  const moved = await x('Properties');
+  expect(Math.abs(moved - (edge - 80))).toBeLessThan(12);
+  const checks = await x('Checks');
+  await page.waitForTimeout(400);
+  await page.reload();
+  await expect.poll(() => x('Properties')).toBe(moved);
+  expect(await x('Checks')).toBe(checks);
+
+  await command(page, 'Put all panels back');
+  await expect.poll(() => x('Checks')).toBeGreaterThan(900);
+});
+
+test('works with the keyboard only', async ({ page }) => {
+  await start(page);
+  await command(page, 'Go to panel: Properties');
+  const before = (await page.getByRole('tab', { name: 'Properties' }).boundingBox())?.x ?? 0;
+  await command(page, 'Make this panel wider');
+  await expect
+    .poll(async () => (await page.getByRole('tab', { name: 'Properties' }).boundingBox())?.x ?? 0)
+    .toBeLessThan(before - 20);
+  await command(page, 'Edit the component');
+  for (
+    let i = 0;
+    i < 60 && !(await field(page, 'Wall thickness').evaluate((e) => e === document.activeElement));
+    i++
+  )
+    await page.keyboard.press('Tab');
+  await expect(field(page, 'Wall thickness')).toBeFocused();
+  await page.keyboard.press('ArrowUp');
+  await expect(field(page, 'Wall thickness')).toHaveValue('20.5');
+  await page.keyboard.press('Shift+ArrowUp');
+  await expect(field(page, 'Wall thickness')).toHaveValue('25.5');
+  const name = await page.locator('canvas').getAttribute('aria-label');
+  expect(name).toContain('25.5 mm thick');
+});
+
+test('a click on the drawing chooses what to edit', async ({ page }) => {
+  await start(page);
+  const c = await page.locator('canvas').boundingBox();
+  if (!c) throw new Error('no drawing');
+  await page.mouse.click(c.x + 30, c.y + c.height / 2);
+  await expect(field(page, 'Wall thickness')).toBeVisible();
+  await page.mouse.click(c.x + c.width / 2, c.y + c.height / 2);
+  await expect(field(page, 'Bevel angle')).toBeVisible();
+});
+
+test('checks say what is missing', async ({ page }) => {
+  await start(page);
+  await expect(page.getByText('Nothing wrong with the geometry')).toBeVisible();
+  await type(page, 'HAZ width', '0');
+  await expect(page.getByRole('button', { name: /HAZ width is zero/ })).toBeVisible();
+});
+
+for (const theme of ['dark', 'light'])
+  test(`no serious accessibility fault, ${theme}`, async ({ page }) => {
+    await start(page);
+    if (theme === 'light') await command(page, 'light and dark');
+    await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+    await axe(page);
+    await page.keyboard.press('Control+k');
+    await axe(page);
+    await page.keyboard.press('Escape');
+    await page.getByRole('button', { name: 'File' }).click();
+    await axe(page);
+  });
+
+test('right to left: panels swap sides, the drawing does not', async ({ page }) => {
+  await start(page, './?lng=ar');
+  await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
+  const x = async (name: string) =>
+    (await page.getByRole('tab', { name, exact: true }).boundingBox())?.x ?? -1;
+  expect(await x('Project')).toBeGreaterThan(await x('Section'));
+  expect(await x('Properties')).toBeLessThan(await x('Section'));
+  const wide = async (what: Locator) => Math.round((await what.boundingBox())?.width ?? 0);
+  expect(await wide(page.getByRole('navigation', { name: 'Steps' }))).toBe(230);
+  expect(await wide(page.locator('section', { has: page.locator('[id="form-weld.haz"]') }))).toBe(300);
+  expect(await page.locator('canvas').evaluate((c) => getComputedStyle(c).direction)).toBe('ltr');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.keyboard.press('Control+k');
+  const box = await page.getByRole('dialog').boundingBox();
+  expect(Math.abs((box?.x ?? 0) + (box?.width ?? 0) / 2 - 720)).toBeLessThan(3);
+});
+
+test('opens without internet after the first visit, and asks nobody else', async ({ page, context }) => {
+  const asked = new Set<string>();
+  page.on('request', (r) => asked.add(new URL(r.url()).origin));
+  await start(page);
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => 1));
+  await context.setOffline(true);
+  await page.reload();
+  await type(page, 'HAZ width', '13');
+  await expect(field(page, 'HAZ width')).toHaveValue('13');
+  expect([...asked].filter((o) => o.startsWith('http'))).toEqual(['http://localhost:4173']);
+});

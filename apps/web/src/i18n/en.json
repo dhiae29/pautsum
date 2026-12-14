@@ -1,0 +1,139 @@
+{
+  "app": {
+    "notice": "Planning and training only. Not a replacement for a qualified procedure or a performance demonstration.",
+    "model": "Drawing to scale. No simulation yet."
+  },
+  "welcome": {
+    "title": "Before you start",
+    "text": "UltraSim NDT helps you plan and learn. It is not a replacement for a qualified procedure, a calibration on real blocks or a performance demonstration. It never says accept or reject.",
+    "privacy": "Your projects stay on this device. Nothing is sent anywhere.",
+    "ok": "I understand"
+  },
+  "bar": {
+    "name": "Project name",
+    "file": "File",
+    "view": "View",
+    "undo": "Undo",
+    "redo": "Redo",
+    "commands": "Commands",
+    "unit": "Units: {{unit}}",
+    "mm": "mm",
+    "inch": "inch"
+  },
+  "command": {
+    "find": "Find a command",
+    "none": "No command has that name",
+    "new": "New project",
+    "projects": "Projects on this device",
+    "open": "Open a project file",
+    "save": "Save as a project file",
+    "link": "Copy a link to this project",
+    "undo": "Undo",
+    "redo": "Redo",
+    "unit": "Switch between mm and inch",
+    "theme": "Switch between light and dark",
+    "selectPart": "Edit the component",
+    "selectWeld": "Edit the weld",
+    "goTo": "Go to panel: {{panel}}",
+    "wider": "Make this panel wider",
+    "narrower": "Make this panel narrower",
+    "reset": "Put all panels back",
+    "fit": "Fit the drawing"
+  },
+  "panel": {
+    "project": "Project",
+    "section": "Section",
+    "properties": "Properties",
+    "checks": "Checks",
+    "signals": "Signals"
+  },
+  "step": {
+    "title": "Steps",
+    "component": "Component",
+    "weld": "Weld",
+    "material": "Material",
+    "probe": "Probe and wedge",
+    "groups": "Groups",
+    "coverage": "Coverage",
+    "flaws": "Flaws",
+    "report": "Report",
+    "later": "not built yet"
+  },
+  "part": { "plate": "Plate", "single-v": "Single-V weld" },
+  "field": {
+    "part.thickness": "Wall thickness",
+    "part.width": "Plate width",
+    "weld.bevel": "Bevel angle",
+    "weld.rootGap": "Root gap",
+    "weld.rootFace": "Root face",
+    "weld.capHeight": "Cap height",
+    "weld.rootHeight": "Root bead height",
+    "weld.haz": "HAZ width"
+  },
+  "short": {
+    "part.thickness": "Wall",
+    "weld.bevel": "Bevel",
+    "weld.rootGap": "Gap",
+    "weld.haz": "HAZ"
+  },
+  "hint": { "scrub": "Drag left or right to change. Arrow keys work in the field." },
+  "problem": {
+    "notNumber": "Type a number, for example 12.5 or 1/2",
+    "tooLow": "{{field}}: the smallest value is {{limit}}",
+    "tooHigh": "{{field}}: the largest value is {{limit}}",
+    "rootFaceTooThick": "The root face cannot be thicker than the wall",
+    "plateTooNarrow": "The plate is narrower than the weld and its HAZ",
+    "wrongValue": "A value is missing or wrong: {{path}}"
+  },
+  "read": {
+    "tooLarge": "Not opened: the file is too large for a project",
+    "notProject": "Not opened: this is not a complete UltraSim project",
+    "newer": "Not opened: this project comes from a newer version of UltraSim. Reload the page to update",
+    "invalid": "Not opened. {{problem}}"
+  },
+  "check": {
+    "none": "Nothing wrong with the geometry",
+    "noneMore": "Coverage is checked once the plan has a probe",
+    "noWeldArea": "The weld has no area",
+    "noWeldAreaDo": "Give it a bevel angle or a root gap",
+    "noHaz": "The HAZ width is zero",
+    "noHazDo": "Coverage will look at the weld only"
+  },
+  "signals": {
+    "title": "No signals yet",
+    "text": "A-scans, sector scans and TOFD images will appear here. They need a probe and a flaw, and those parts are not built yet."
+  },
+  "section": {
+    "label": "Section through a plate {{thickness}} thick with a single-V weld, {{bevel}}° bevel on each side. Arrow keys move, plus and minus zoom, 0 fits.",
+    "fit": "Fit",
+    "zoomIn": "Zoom in",
+    "zoomOut": "Zoom out",
+    "cursor": "x {{x}}, depth {{z}} {{unit}}",
+    "point": "Point at the part"
+  },
+  "projects": {
+    "title": "Projects on this device",
+    "empty": "No saved project yet. Every change you make is saved here by itself.",
+    "note": "The browser can delete these when it cleans up. Save a project file for anything you want to keep.",
+    "open": "Open {{name}}",
+    "current": "open now",
+    "delete": "Delete",
+    "deleteLabel": "Delete {{name}}",
+    "deleteTitle": "Delete \"{{name}}\" from this device?",
+    "deleteText": "This cannot be undone. Project files you saved are not touched.",
+    "cancel": "Cancel",
+    "close": "Close"
+  },
+  "message": {
+    "linkCopied": "Link copied. It holds the whole project",
+    "linkLong": "Link copied. It is long ({{count}} characters), and some mail programs cut it. A project file is safer",
+    "linkFailed": "The link could not be copied. Save a project file instead",
+    "opened": "Opened: {{name}}",
+    "storage": "Changes cannot be saved on this device. Save a project file before you leave",
+    "dismiss": "Close message"
+  },
+  "compact": { "readOnly": "Phone view: read only. Use a tablet or a computer to change the plan" },
+  "newName": "New project",
+  "on": "on",
+  "off": "off"
+}

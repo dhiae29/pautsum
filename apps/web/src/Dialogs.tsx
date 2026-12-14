@@ -1,0 +1,213 @@
+import { Command as Palette } from 'cmdk';
+import { AlertDialog, Dialog } from 'radix-ui';
+import { useEffect, useState, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
+import { commandList, keyText, type Command } from './commands.ts';
+import { deleteProject, listProjects, openSaved, type Saved } from './projects.ts';
+import { useProject } from './store.ts';
+import { say, usePrefs, useUi } from './ui.ts';
+
+const overlay = 'fixed inset-0 z-[1000] bg-black/55';
+const box =
+  'fixed start-1/2 z-[1001] w-[min(34rem,calc(100vw-2rem))] -translate-x-1/2 rtl:translate-x-1/2 rounded border border-line bg-panel p-5 shadow-[0_12px_40px_rgb(0_0_0/0.45)]';
+const plain = 'min-h-8 rounded border border-line bg-panel px-3 hover:border-accent pointer-coarse:min-h-11';
+const main = 'min-h-9 rounded bg-accent px-4 font-medium text-accent-ink pointer-coarse:min-h-11';
+
+const close = () => useUi.setState({ dialog: null });
+
+/** Shown once, before the first use. */
+export function Welcome() {
+  const { t } = useTranslation();
+  const read = usePrefs((s) => s.noticeRead);
+  return (
+    <AlertDialog.Root open={!read}>
+      <AlertDialog.Portal>
+        <AlertDialog.Overlay className={overlay} />
+        <AlertDialog.Content className={`${box} top-[22vh]`}>
+          <AlertDialog.Title className="text-lg font-semibold">{t('welcome.title')}</AlertDialog.Title>
+          <AlertDialog.Description className="mt-2 text-base">{t('welcome.text')}</AlertDialog.Description>
+          <p className="mt-2 text-base text-mute">{t('welcome.privacy')}</p>
+          <div className="mt-4 flex justify-end">
+            <AlertDialog.Action className={main} onClick={() => usePrefs.setState({ noticeRead: true })}>
+              {t('welcome.ok')}
+            </AlertDialog.Action>
+          </div>
+        </AlertDialog.Content>
+      </AlertDialog.Portal>
+    </AlertDialog.Root>
+  );
+}
+
+function Window(props: { open: boolean; className: string; title: ReactNode; children: ReactNode }) {
+  return (
+    <Dialog.Root open={props.open} onOpenChange={(o) => !o && close()}>
+      <Dialog.Portal>
+        <Dialog.Overlay className={overlay} />
+        <Dialog.Content aria-describedby={undefined} className={`${box} ${props.className}`}>
+          {props.title}
+          {props.children}
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
+  );
+}
+
+export function CommandWindow({ allowed }: { allowed: (c: Command) => boolean }) {
+  const { t } = useTranslation();
+  const open = useUi((s) => s.dialog === 'commands');
+  return (
+    <Window
+      open={open}
+      className="top-[12vh] !p-0"
+      title={<Dialog.Title className="sr-only">{t('bar.commands')}</Dialog.Title>}
+    >
+      <Palette label={t('command.find')} loop>
+        <Palette.Input
+          placeholder={t('command.find')}
+          className="h-12 w-full border-b border-line bg-transparent px-4 text-base outline-none placeholder:text-mute"
+        />
+        <Palette.List className="max-h-[50vh] overflow-auto p-1.5">
+          <Palette.Empty className="p-3 text-mute">{t('command.none')}</Palette.Empty>
+          {commandList()
+            .filter(allowed)
+            .map((c) => (
+              <Palette.Item
+                key={c.id}
+                value={c.label}
+                onSelect={() => {
+                  close();
+                  // After the window has given the focus back, so the command can move it.
+                  setTimeout(c.run);
+                }}
+                className="flex min-h-9 cursor-pointer items-center justify-between gap-4 rounded px-2.5 data-[selected=true]:bg-accent data-[selected=true]:text-accent-ink pointer-coarse:min-h-11"
+              >
+                <span>{c.label}</span>
+                {c.key && (
+                  <kbd dir="ltr" className="num text-xs">
+                    {keyText(c.key)}
+                  </kbd>
+                )}
+              </Palette.Item>
+            ))}
+        </Palette.List>
+      </Palette>
+    </Window>
+  );
+}
+
+export function ProjectsWindow() {
+  const { t } = useTranslation();
+  const open = useUi((s) => s.dialog === 'projects');
+  return (
+    <Window
+      open={open}
+      className="top-[12vh]"
+      title={<Dialog.Title className="text-lg font-semibold">{t('projects.title')}</Dialog.Title>}
+    >
+      <ProjectList />
+      <p className="mt-3 text-mute">{t('projects.note')}</p>
+      <div className="mt-4 flex justify-end">
+        <Dialog.Close className={plain}>{t('projects.close')}</Dialog.Close>
+      </div>
+    </Window>
+  );
+}
+
+function ProjectList() {
+  const { t, i18n } = useTranslation();
+  const current = useProject((s) => s.id);
+  const [saved, setSaved] = useState<Saved[] | null>(null);
+  useEffect(() => {
+    listProjects().then(setSaved, () => {
+      setSaved([]);
+      say(t('message.storage'), true);
+    });
+  }, [t]);
+  if (!saved) return null;
+  if (!saved.length) return <p className="mt-3">{t('projects.empty')}</p>;
+  const date = new Intl.DateTimeFormat(i18n.language, { dateStyle: 'medium', timeStyle: 'short' });
+  const remove = (id: string) =>
+    deleteProject(id).then(
+      () => setSaved(saved.filter((s) => s.id !== id)),
+      () => say(t('message.storage'), true),
+    );
+  return (
+    <ul className="mt-3 max-h-[50vh] divide-y divide-line overflow-auto rounded border border-line">
+      {saved.map((p) => (
+        <li key={p.id} className="flex items-center gap-2 p-2">
+          <button
+            className="min-w-0 flex-1 rounded p-1 text-start hover:text-accent"
+            aria-label={t('projects.open', { name: p.project.name })}
+            onClick={() => void openSaved(p).then(close)}
+          >
+            <span className="block truncate font-medium">{p.project.name}</span>
+            <span className="text-xs text-mute">
+              {p.id === current ? t('projects.current') : date.format(p.changed)}
+            </span>
+          </button>
+          {/* The open project would come back with the next change, so it cannot be deleted here. */}
+          {p.id !== current && (
+            <AlertDialog.Root>
+              <AlertDialog.Trigger
+                className={plain}
+                aria-label={t('projects.deleteLabel', { name: p.project.name })}
+              >
+                {t('projects.delete')}
+              </AlertDialog.Trigger>
+              <AlertDialog.Portal>
+                <AlertDialog.Overlay className={overlay} />
+                <AlertDialog.Content className={`${box} top-[25vh]`}>
+                  <AlertDialog.Title className="text-lg font-semibold break-words">
+                    {t('projects.deleteTitle', { name: p.project.name })}
+                  </AlertDialog.Title>
+                  <AlertDialog.Description className="mt-2">
+                    {t('projects.deleteText')}
+                  </AlertDialog.Description>
+                  <div className="mt-4 flex justify-end gap-2">
+                    <AlertDialog.Cancel className={plain}>{t('projects.cancel')}</AlertDialog.Cancel>
+                    <AlertDialog.Action className={main} onClick={() => void remove(p.id)}>
+                      {t('projects.delete')}
+                    </AlertDialog.Action>
+                  </div>
+                </AlertDialog.Content>
+              </AlertDialog.Portal>
+            </AlertDialog.Root>
+          )}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** One short message at a time. Good news leaves by itself; a problem stays until it is closed. */
+export function Message() {
+  const { t } = useTranslation();
+  const message = useUi((s) => s.message);
+  useEffect(() => {
+    if (!message || message.bad) return;
+    const timer = setTimeout(() => useUi.setState({ message: null }), 6000);
+    return () => clearTimeout(timer);
+  }, [message]);
+  return (
+    <div
+      id="message"
+      role="status"
+      className="pointer-events-none fixed inset-x-0 bottom-12 z-[900] flex justify-center px-4"
+    >
+      {message && (
+        <div
+          className={`pointer-events-auto flex max-w-xl items-center gap-3 rounded border bg-panel py-2 ps-4 pe-2 ${message.bad ? 'border-gap' : 'border-line'}`}
+        >
+          <span>{message.text}</span>
+          <button
+            className="grid size-8 shrink-0 place-items-center rounded hover:bg-bg pointer-coarse:size-11"
+            aria-label={t('message.dismiss')}
+            onClick={() => useUi.setState({ message: null })}
+          >
+            <span aria-hidden>×</span>
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}

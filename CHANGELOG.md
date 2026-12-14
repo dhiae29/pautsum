@@ -1,5 +1,15 @@
 # Changelog
 
+## Rebuild, Phase 3: foundation (2026-12-14)
+
+- New app from zero, in `packages/core`, `packages/render` and `apps/web`. The old app is complete in `legacy/` and still builds there.
+- Window with panels that move, resize and keep their place. Dark and light. Command list on `Ctrl K`.
+- Section drawing to scale: plate with a single-V weld. Type on the dimension lines, drag a label, or use the arrow keys.
+- mm and inch. Reads `12,5`, `1/2"`, `3 1/8 in` and Arabic digits. A wrong or impossible value gives a reason in words.
+- Undo and redo, projects on the device, project file, link that holds the project.
+- Tablet layout with large keys, read-only phone view, right-to-left layout, works without internet.
+- No simulation yet. The page says so.
+
 ## Rebuild, Phase 2: plan, waiting for approval (2026-12-14)
 
 - New: `docs/SPEC.md`, `docs/ARCHITECTURE.md`, `docs/DESIGN_SYSTEM.md`, `docs/PLAN.md`, `docs/DECISIONS.md` and a short `CLAUDE.md`.
