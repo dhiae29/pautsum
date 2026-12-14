@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { CHOICES, LIMITS, type ChoiceField, type Field } from './fields.ts';
-import { materialSchema, probeSchema, wedgeSchema } from './library/records.ts';
+import { groupSchema, MOST_GROUPS, newGroup, type GroupReason } from './groups.ts';
+import { materialSchema, type Probe, type Wedge } from './library/records.ts';
 import { defaultMaterial } from './library/materials.ts';
 import { PARTS, WELDS, weldsFor, type PartKind, type WeldKind } from './parts.ts';
 import { Impossible, sectionOf, type Reason } from './section.ts';
@@ -65,13 +66,16 @@ const weldSchema = z.discriminatedUnion(
 export const projectSchema = z
   .object({
     format: z.literal('ultrasim-project'),
-    version: z.literal(2),
+    version: z.literal(3),
     name: z.string().trim().min(1).max(120),
     part: partSchema,
     weld: weldSchema.nullable(),
     material: materialSchema,
-    probe: probeSchema.nullable(),
-    wedge: wedgeSchema.nullable(),
+    groups: z.array(groupSchema).max(MOST_GROUPS),
+    plan: z.object({
+      /** A beam further than this from square to a fusion face may miss lack of fusion, degrees. Set by the user. */
+      bevelLimit: z.number().min(LIMITS['plan.bevelLimit'][0]).max(LIMITS['plan.bevelLimit'][1]),
+    }),
   })
   .superRefine(({ part, weld }, ctx) => {
     const fitting = weldsFor(part.kind);
@@ -90,15 +94,17 @@ export type Project = z.infer<typeof projectSchema>;
 const partOf = (kind: PartKind) => ({ kind, ...PARTS[kind] }) as Part;
 const weldOf = (kind: WeldKind) => ({ kind, ...WELDS[kind] }) as Weld;
 
+const PLAN = { bevelLimit: 10 };
+
 export const defaultProject = (name: string): Project => ({
   format: 'ultrasim-project',
-  version: 2,
+  version: 3,
   name,
   part: partOf('plate'),
   weld: weldOf('single-v'),
   material: defaultMaterial,
-  probe: null,
-  wedge: null,
+  groups: [],
+  plan: PLAN,
 });
 
 /**
@@ -142,16 +148,22 @@ export function withWeld(project: Project, kind: WeldKind): Project {
 
 /** Why a project is refused. The screen turns this into words. */
 export interface Problem {
-  code: 'tooLow' | 'tooHigh' | 'wrongValue' | Reason;
-  /** Path in the project, for example "weld.rootFace". */
+  code: 'tooLow' | 'tooHigh' | 'wrongValue' | Reason | GroupReason;
+  /** Name of the field, for example "weld.rootFace" or "group.offset". */
   field: string;
+  /** Which group it belongs to. */
+  group?: number;
 }
 
 const problemOf = (issue: z.core.$ZodIssue): Problem => {
-  const field = issue.path.join('.');
-  if (issue.code === 'custom') return { code: issue.message as Problem['code'], field };
+  // groups.2.offset is group.offset of group 2; groups.2.probe.pitch is its probe.pitch.
+  const [top, index, ...rest] = issue.path;
+  const inGroup = top === 'groups' && rest.length > 0;
+  const field = inGroup ? (rest.length > 1 ? rest : ['group', ...rest]).join('.') : issue.path.join('.');
+  const group = inGroup ? { group: index as number } : {};
+  if (issue.code === 'custom') return { code: issue.message as Problem['code'], field, ...group };
   const code = issue.code === 'too_small' ? 'tooLow' : issue.code === 'too_big' ? 'tooHigh' : 'wrongValue';
-  return { code: field in LIMITS ? code : 'wrongValue', field };
+  return { code: field in LIMITS ? code : 'wrongValue', field, ...group };
 };
 
 export function findProblem(value: unknown): Problem | null {
@@ -166,11 +178,20 @@ export type ReadResult =
 
 const MAX_CHARS = 2_000_000;
 
-/** Version 1 had a plate with a single-V weld and no material, probe or wedge. */
 function upgrade(raw: Record<string, unknown>): unknown {
-  if (raw.version !== 1) return raw;
-  const weld = raw.weld && typeof raw.weld === 'object' ? { ...raw.weld, hiLo: 0 } : raw.weld;
-  return { ...raw, version: 2, weld, material: defaultMaterial, probe: null, wedge: null };
+  let now = raw;
+  if (now.version === 1) {
+    // A plate with a single-V weld, and no material, probe or wedge.
+    const weld = now.weld && typeof now.weld === 'object' ? { ...now.weld, hiLo: 0 } : now.weld;
+    now = { ...now, version: 2, weld, material: defaultMaterial, probe: null, wedge: null };
+  }
+  if (now.version === 2) {
+    // One probe and one wedge for the whole project.
+    const { probe, wedge, ...rest } = now as { probe: Probe | null; wedge: Wedge | null };
+    const groups = probe || wedge ? [newGroup('1', probe, wedge)] : [];
+    now = { ...rest, version: 3, groups, plan: PLAN };
+  }
+  return now;
 }
 
 /** Reads a project from a file or a link. Nothing from outside enters the app by another way. */
@@ -184,7 +205,7 @@ export function readProject(text: string): ReadResult {
   }
   const head = z.looseObject({ format: z.literal('ultrasim-project'), version: z.number() }).safeParse(raw);
   if (!head.success) return { ok: false, reason: 'notProject' };
-  if (head.data.version > 2) return { ok: false, reason: 'newer' };
+  if (head.data.version > 3) return { ok: false, reason: 'newer' };
   const full = projectSchema.safeParse(upgrade(head.data));
   return full.success
     ? { ok: true, project: full.data }

@@ -70,6 +70,7 @@ export function solidSection(part: { kind: string }): Section {
     solids,
     welds: [],
     haz: [],
+    hazAreas: [],
     dims,
     focus: null,
   });
@@ -224,5 +225,5 @@ function profileSection(loops: Corner[][]): Section {
       return { ...e, role: steep ? 'side' : dx > 0 ? 'scan' : 'back' };
     });
   });
-  return { solids, welds: [], haz: [], dims: [], focus: null };
+  return { solids, welds: [], haz: [], hazAreas: [], dims: [], focus: null };
 }

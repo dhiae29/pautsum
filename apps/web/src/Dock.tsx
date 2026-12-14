@@ -4,14 +4,14 @@ import {
   type DockviewApi,
   type IDockviewPanelProps,
 } from 'dockview-react';
-import type { FunctionComponent } from 'react';
+import { lazy, Suspense, type FunctionComponent } from 'react';
 import i18n, { direction } from './i18n/index.ts';
 import { ChecksPanel, PropertiesPanel, SignalsPanel, StepsPanel } from './panels.tsx';
 import { SectionView } from './SectionView.tsx';
 import { useUi } from './ui.ts';
 
 const rtl = direction === 'rtl';
-const SAVED = `ultrasim-layout-1${rtl ? '-rtl' : ''}`;
+const SAVED = `ultrasim-layout-2${rtl ? '-rtl' : ''}`;
 
 // The dock itself always runs left to right, because its drag maths does. The default layout is mirrored instead,
 // and the words inside the panels follow the language.
@@ -24,9 +24,16 @@ const inLanguage = (Panel: FunctionComponent): FunctionComponent<IDockviewPanelP
     );
   };
 
+// The 3D library is large. It loads when the view is opened.
+const SpaceView = lazy(() => import('./SpaceView.tsx'));
 const components = {
   project: inLanguage(StepsPanel),
   section: inLanguage(SectionView),
+  space: inLanguage(() => (
+    <Suspense fallback={<p className="p-3 text-mute">{i18n.t('space.loading')}</p>}>
+      <SpaceView />
+    </Suspense>
+  )),
   properties: inLanguage(PropertiesPanel),
   checks: inLanguage(ChecksPanel),
   signals: inLanguage(SignalsPanel),
@@ -40,7 +47,7 @@ function defaultLayout(api: DockviewApi) {
   const add = (
     id: Id,
     beside?: Id,
-    side: 'left' | 'right' | 'below' = 'right',
+    side: 'left' | 'right' | 'below' | 'within' = 'right',
     size: { initialHeight?: number } = {},
   ) =>
     api.addPanel({
@@ -51,6 +58,7 @@ function defaultLayout(api: DockviewApi) {
       ...size,
     });
   add('section');
+  add('space', 'section', 'within');
   add('project', 'section', rtl ? 'right' : 'left');
   add('properties', 'section', rtl ? 'left' : 'right');
   add('checks', 'properties', 'below', { initialHeight: 220 });

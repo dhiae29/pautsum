@@ -1,5 +1,15 @@
 # Changelog
 
+## Rebuild, Phase 5: rays and scan plan (2026-12-14)
+
+- Up to eight groups: sector, linear, compound, one beam, single probe, pitch-catch, tandem and TOFD. From any face, with skew, focus and several legs.
+- Beams on the drawing, to scale. A probe is dragged on the drawing. Every beam has its sound path, its angle and the share of energy that stays the same wave at each wall.
+- Coverage of weld and HAZ, with the missed places in stripes, and the angle of the beams on the fusion faces.
+- Numbers with a "?" button: formula, values, source and test.
+- Warnings: grating lobe, changed wave, beams that the wedge cannot make, missing values.
+- 3D view, six templates, focal laws as CSV, drawing as PNG, and a report to print or save as PDF.
+- Model level 1, rays. No beam width and no echoes yet. The page says so.
+
 ## Rebuild, Phase 4: geometry and libraries (2026-12-14)
 
 - 15 components: plate, pipe with girth or long weld, counterbore, two thicknesses, T, Y and K joint, nozzle set-on and set-in, shaft, bolt, stud, flange, forging. 13 weld types. Each drawn to scale as closed outlines of lines and arcs.

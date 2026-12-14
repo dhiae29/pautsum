@@ -85,12 +85,14 @@ export function Bar({ layout }: { layout: Layout }) {
       <Menu
         label={t('bar.file')}
         items={[
-          ...(edit ? (['new'] as const) : []),
+          ...(edit ? (['new', 'template'] as const) : []),
           'projects',
           'open',
           'save',
           'link',
           ...(edit ? (['dxf'] as const) : []),
+          'print',
+          'picture',
         ]}
       />
       <Menu

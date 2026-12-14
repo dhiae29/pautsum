@@ -9,6 +9,7 @@
     ".": "./src/index.ts"
   },
   "dependencies": {
-    "@ultrasim/core": "2.0.0-dev"
+    "@ultrasim/core": "2.0.0-dev",
+    "@ultrasim/physics": "2.0.0-dev"
   }
 }

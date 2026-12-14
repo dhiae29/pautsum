@@ -1,0 +1,306 @@
+import { pointsOf, sectionOf, type Group, type Point, type Project } from '@ultrasim/core';
+import { skewOf, type GroupPlan } from '@ultrasim/physics';
+import { useEffect, useRef, type KeyboardEvent } from 'react';
+import { useTranslation } from 'react-i18next';
+import {
+  AmbientLight,
+  Box3,
+  BufferGeometry,
+  Color,
+  DirectionalLight,
+  DoubleSide,
+  Float32BufferAttribute,
+  LineBasicMaterial,
+  LineSegments,
+  Mesh,
+  MeshLambertMaterial,
+  PerspectiveCamera,
+  Scene,
+  Sphere,
+  ShapeUtils,
+  Spherical,
+  Vector2,
+  Vector3,
+  WebGLRenderer,
+} from 'three';
+import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import i18n from './i18n/index.ts';
+import { plansOf } from './plan.ts';
+import { useProject } from './store.ts';
+import { say, usePrefs } from './ui.ts';
+import { colorsOf } from './words.ts';
+
+/** Moves a point of the section to its place at a step t of the body, 0 to 1. */
+type Sweep = (p: Point, t: number) => [number, number, number];
+
+/** The body behind the section: turned when it is round, else a straight piece. x right, -z up, away from the eye. */
+function sweepOf(project: Project): { sweep: Sweep; steps: number; keep: (p: Point) => number } {
+  const { part } = project;
+  const turned = (radius: number) => ({
+    // Around an axis along x, at the depth of the radius. Half of it, so that the section stays visible.
+    sweep: ([x, z]: Point, t: number): [number, number, number] => {
+      const r = radius - z;
+      return [x, r * Math.cos(Math.PI * t) - radius, -r * Math.sin(Math.PI * t)];
+    },
+    steps: 48,
+    keep: ([, z]: Point) => radius - z,
+  });
+  if (part.kind === 'pipe-girth' || part.kind === 'counterbore') return turned(part.od / 2);
+  if (part.kind === 'shaft' || part.kind === 'bolt' || part.kind === 'stud') {
+    const zs = sectionOf(project).solids.flatMap((loop) => loop.map((e) => e.a[1]));
+    return turned((Math.min(...zs) + Math.max(...zs)) / 2);
+  }
+  if (part.kind === 'flange' || part.kind === 'forging')
+    return {
+      sweep: ([x, z], t) => [x * Math.cos(Math.PI * t), -z, -x * Math.sin(Math.PI * t)],
+      steps: 48,
+      keep: ([x]) => x,
+    };
+  const xs = sectionOf(project).solids.flatMap((loop) => loop.map((e) => e.a[0]));
+  const long = Math.min(0.3, (Math.max(...xs) - Math.min(...xs)) / 2);
+  return { sweep: ([x, z], t) => [x, -z, -long * t], steps: 1, keep: () => 1 };
+}
+
+/** The part of an outline where `keep` is not below zero. */
+function cut(points: readonly Point[], keep: (p: Point) => number): Point[] {
+  return points.flatMap((b, i) => {
+    const a = points.at(i - 1) as Point;
+    const [ka, kb] = [keep(a), keep(b)];
+    const t = ka / (ka - kb);
+    const at: Point = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+    return [...(ka * kb < 0 ? [at] : []), ...(kb >= 0 ? [b] : [])];
+  });
+}
+
+/** Walls and both end faces of outlines swept through space. An outline inside another one is a hole. */
+function bodyOf(outlines: Point[][], sweep: Sweep, steps: number): BufferGeometry {
+  const at: number[] = [];
+  const put = (...corners: [number, number, number][]) => corners.forEach((c) => at.push(...c));
+  for (const loop of outlines)
+    loop.forEach((b, i) => {
+      const a = loop.at(i - 1) as Point;
+      for (let k = 0; k < steps; k++) {
+        const [t, u] = [k / steps, (k + 1) / steps];
+        put(sweep(a, t), sweep(b, t), sweep(b, u), sweep(a, t), sweep(b, u), sweep(a, u));
+      }
+    });
+  const area = (loop: Point[]) => Math.abs(ShapeUtils.area(loop.map(([x, z]) => new Vector2(x, z))));
+  const inside = ([x, z]: Point, loop: Point[]) =>
+    loop.reduce((odd, [bx, bz], i) => {
+      const [ax, az] = loop.at(i - 1) as Point;
+      return az > z !== bz > z && x < ax + ((z - az) / (bz - az)) * (bx - ax) ? !odd : odd;
+    }, false);
+  const sorted = [...outlines].sort((a, b) => area(b) - area(a));
+  const holeOf = sorted.map((loop, i) => {
+    const around = sorted.slice(0, i).filter((big) => inside(loop[0] as Point, big));
+    return around.length % 2 ? (around.at(-1) as Point[]) : null;
+  });
+  sorted.forEach((loop, i) => {
+    if (holeOf[i]) return;
+    const holes = sorted.filter((_, k) => holeOf[k] === loop);
+    const flat = [loop, ...holes].map((l) => l.map(([x, z]) => new Vector2(x, z)));
+    const all = [loop, ...holes].flat();
+    for (const corners of ShapeUtils.triangulateShape(flat[0] as Vector2[], flat.slice(1)))
+      for (const t of [0, 1]) put(...corners.map((c) => sweep(all[c] as Point, t)));
+  });
+  const body = new BufferGeometry();
+  body.setAttribute('position', new Float32BufferAttribute(at, 3));
+  body.computeVertexNormals();
+  return body;
+}
+
+function linesOf(plans: GroupPlan[], groups: Group[], leg: number): BufferGeometry {
+  const at: number[] = [];
+  plans.forEach((plan, i) => {
+    const group = groups[i] as Group;
+    const tan = Math.tan((skewOf(group) * Math.PI) / 180);
+    for (const { legs } of plan.beams) {
+      // Off the section a skewed beam goes as far as it goes forwards, times tan(skew).
+      const first = legs[0]?.a[0] ?? 0;
+      const l = legs[leg];
+      if (!l) continue;
+      for (const [x, z] of [l.a, l.b]) at.push(x, -z, Math.abs(x - first) * tan);
+    }
+  });
+  const lines = new BufferGeometry();
+  lines.setAttribute('position', new Float32BufferAttribute(at, 3));
+  return lines;
+}
+
+function sceneOf(project: Project, color: (name: string) => Color): Scene {
+  const scene = new Scene();
+  scene.background = color('field');
+  scene.add(new AmbientLight(0xffffff, 1.6));
+  const sun = new DirectionalLight(0xffffff, 2);
+  sun.position.set(-0.4, 1, 1.2);
+  scene.add(sun);
+  const { solids, welds } = sectionOf(project);
+  const { sweep, steps, keep } = sweepOf(project);
+  const add = (loops: typeof solids, name: string) => {
+    const outlines = loops.map((l) => cut(pointsOf(l), keep)).filter((l) => l.length > 2);
+    const paint = new MeshLambertMaterial({
+      color: color(name),
+      side: DoubleSide,
+      polygonOffset: true,
+      polygonOffsetFactor: 1,
+    });
+    if (outlines.length) scene.add(new Mesh(bodyOf(outlines, sweep, steps), paint));
+  };
+  add(solids, 'mute');
+  add(welds, 'ok');
+  const plans = plansOf(project);
+  plans.forEach((plan, i) => {
+    const { probe, wedge } = project.groups[i] as Group;
+    const wide = wedge?.width ?? probe?.elevation ?? probe?.diameter ?? probe?.width ?? 0.01;
+    const paint = new MeshLambertMaterial({
+      color: color('accent'),
+      side: DoubleSide,
+      transparent: true,
+      opacity: 0.75,
+    });
+    for (const { body } of plan.shapes)
+      scene.add(
+        new Mesh(
+          bodyOf([body], ([x, z], t) => [x, -z, (0.5 - t) * wide], 1),
+          paint,
+        ),
+      );
+  });
+  ['leg1', 'leg2', 'leg3', 'leg1', 'leg2', 'leg3', 'leg1', 'leg2'].forEach((name, leg) => {
+    const paint = new LineBasicMaterial({ color: color(name), transparent: true, opacity: 0.8 });
+    const lines = new LineSegments(linesOf(plans, project.groups, leg), paint);
+    lines.renderOrder = 1;
+    scene.add(lines);
+  });
+  return scene;
+}
+
+interface Stage {
+  /** Takes a new picture. It is built when it can be seen: not while the panel is behind another one. */
+  show: (build: () => Scene, look: boolean) => void;
+  turn: (across: number, up: number, near: number) => void;
+  close: () => void;
+}
+function open(holder: HTMLElement, canvas: HTMLCanvasElement): Stage {
+  const renderer = new WebGLRenderer({ canvas, antialias: true });
+  const camera = new PerspectiveCamera(35, 1, 0.001, 100);
+  const controls = new OrbitControls(camera, canvas);
+  let scene = new Scene();
+  let waiting: (() => void) | null = null;
+  let lookLater = false;
+  const draw = () => renderer.render(scene, camera);
+  controls.addEventListener('change', draw);
+  const watch = new ResizeObserver(() => {
+    const [w, h] = [holder.clientWidth, holder.clientHeight];
+    if (!w || !h) return;
+    renderer.setPixelRatio(Math.min(2, devicePixelRatio));
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+    waiting?.();
+    draw();
+  });
+  watch.observe(holder);
+  const clear = (old: Scene) =>
+    old.traverse((o) => {
+      if (!(o instanceof Mesh || o instanceof LineSegments)) return;
+      (o.geometry as BufferGeometry).dispose();
+      (o.material as LineBasicMaterial).dispose();
+    });
+  return {
+    show: (build, look) => {
+      const again = waiting !== null;
+      const lookNow = look || (again && lookLater);
+      lookLater = lookNow;
+      waiting = () => {
+        waiting = null;
+        const old = scene;
+        scene = build();
+        if (lookNow) {
+          const ball = new Box3().setFromObject(scene).getBoundingSphere(new Sphere());
+          controls.target.copy(ball.center);
+          camera.position.copy(ball.center).add(new Vector3(-0.9, 0.9, 2.6).multiplyScalar(ball.radius));
+          controls.update();
+        }
+        draw();
+        // After the new picture: what both use, such as shaders, is then kept.
+        clear(old);
+      };
+      if (holder.clientWidth) waiting();
+    },
+    turn: (across, up, near) => {
+      const from = new Spherical().setFromVector3(camera.position.clone().sub(controls.target));
+      from.theta += across;
+      from.phi += up;
+      from.radius *= near;
+      camera.position.copy(controls.target).add(new Vector3().setFromSpherical(from.makeSafe()));
+      controls.update();
+      draw();
+    },
+    close: () => {
+      watch.disconnect();
+      controls.dispose();
+      clear(scene);
+      renderer.dispose();
+    },
+  };
+}
+
+/** The part in space, with the probes and the middle lines of the beams. */
+export default function SpaceView() {
+  const { t } = useTranslation();
+  const holder = useRef<HTMLDivElement>(null);
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const stage = useRef<Stage | null>(null);
+  /** The shape that is in view. Another shape is looked at anew; a moved probe leaves the eye where it is. */
+  const seen = useRef('');
+  const project = useProject((s) => s.project);
+  const theme = usePrefs((s) => s.theme);
+
+  useEffect(() => {
+    if (!holder.current || !canvas.current) return;
+    try {
+      stage.current = open(holder.current, canvas.current);
+    } catch {
+      say(i18n.t('space.none'), true);
+    }
+    return () => {
+      stage.current?.close();
+      stage.current = null;
+    };
+  }, []);
+  useEffect(() => {
+    const read = colorsOf(document.documentElement);
+    const color = (name: string) => new Color(read(name));
+    const key = JSON.stringify(project.part);
+    stage.current?.show(() => sceneOf(project, color), seen.current !== key);
+    seen.current = key;
+  }, [project, theme]);
+
+  const keys = (e: KeyboardEvent) => {
+    const turns: Record<string, [number, number, number]> = {
+      ArrowLeft: [0.1, 0, 1],
+      ArrowRight: [-0.1, 0, 1],
+      ArrowUp: [0, -0.1, 1],
+      ArrowDown: [0, 0.1, 1],
+      '+': [0, 0, 0.85],
+      '-': [0, 0, 1.18],
+    };
+    const by = turns[e.key];
+    if (!by || e.ctrlKey || e.metaKey || e.altKey) return;
+    e.preventDefault();
+    stage.current?.turn(...by);
+  };
+  return (
+    <div ref={holder} dir="ltr" className="relative h-full overflow-hidden bg-field">
+      <canvas
+        ref={canvas}
+        role="img"
+        tabIndex={0}
+        aria-label={t('space.label')}
+        className="absolute inset-0 h-full w-full touch-none"
+        onKeyDown={keys}
+      />
+    </div>
+  );
+}

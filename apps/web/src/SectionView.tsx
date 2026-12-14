@@ -1,21 +1,26 @@
-import { toUnit, type Field } from '@ultrasim/core';
+import { isPair, sectionOf, toUnit, type Field, type Group } from '@ultrasim/core';
+import { nearestTo, surfaceOf, type Surface } from '@ultrasim/physics';
 import {
   dimensions,
+  drawBeams,
+  drawCoverage,
   drawDimensions,
   drawSection,
   fitView,
   LABEL,
   pick,
+  pickShape,
   toPart,
   zoomView,
   type View,
 } from '@ultrasim/render';
-import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { NumberField } from './NumberField.tsx';
-import { getField, useProject } from './store.ts';
+import { plansOf, useCoverage } from './plan.ts';
+import { activeIndex, getField, useProject, withGroup } from './store.ts';
 import { usePrefs, useUi } from './ui.ts';
-import { valueText } from './words.ts';
+import { colorsOf, valueText } from './words.ts';
 
 /** The number on a dimension line where it cannot be typed on: phone and tablet. */
 function ValueLabel({ field }: { field: Field }) {
@@ -30,13 +35,39 @@ function ValueLabel({ field }: { field: Field }) {
   );
 }
 
-/** Cross-section, to scale. Its dimension numbers are fields. */
-export function SectionView({ readOnly = false }: { readOnly?: boolean }) {
+/** Steps of a dragged probe: 0.1 mm. */
+const snap = (v: number) => Math.round(v * 1e4) / 1e4;
+
+/** A probe that is being dragged: what it was when the drag began. */
+interface Held {
+  surface: Surface;
+  start: number;
+  shape: number;
+  group: Group;
+}
+/** One probe follows the pointer. Two probes keep their middle, and the distance between them changes. */
+function follow({ start, shape, group }: Held, s: number) {
+  const by = s - start;
+  const { project, change } = useProject.getState();
+  change(
+    withGroup(project, (g) =>
+      isPair(g.kind)
+        ? { ...g, pcs: snap(group.pcs + (shape ? 2 : -2) * by) }
+        : { ...g, offset: snap(group.offset + (g.side === 'before' ? -by : by)) },
+    ),
+  );
+}
+
+/** Cross-section, to scale, with the beams on it. Its dimension numbers are fields. */
+export function SectionView({ readOnly = false, fixed = false }: { readOnly?: boolean; fixed?: boolean }) {
   const { t } = useTranslation();
   const project = useProject((s) => s.project);
   const { unit, theme } = usePrefs();
   const selected = useUi((s) => s.selected);
-  const fit = useUi((s) => s.fit);
+  const { fit, show, beam } = useUi();
+  const active = useProject(activeIndex);
+  const coverage = useCoverage((s) => s.coverage);
+  const plans = show.beams ? plansOf(project) : [];
   const holder = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const readout = useRef<HTMLSpanElement>(null);
@@ -44,14 +75,14 @@ export function SectionView({ readOnly = false }: { readOnly?: boolean }) {
   // null = fitted to the panel, and stays fitted when the panel or the part changes.
   const [own, setOwn] = useState<View | null>(null);
   const [fitSeen, setFitSeen] = useState(fit);
-  const drag = useRef<{ x: number; y: number; view: View; moved: boolean } | null>(null);
+  const drag = useRef<{ x: number; y: number; view: View; moved: boolean; held: Held | null } | null>(null);
 
   if (fitSeen !== fit) {
     setFitSeen(fit);
     setOwn(null);
   }
   const label = readOnly ? LABEL.text : LABEL.field;
-  const view = own ?? fitView(project, size.w, size.h, label);
+  const view = own ?? fitView(project, size.w, size.h, label, plansOf(project));
   const drawn = dimensions(project, view, label);
 
   useEffect(() => {
@@ -64,18 +95,23 @@ export function SectionView({ readOnly = false }: { readOnly?: boolean }) {
     return () => o.disconnect();
   }, []);
 
-  useEffect(() => {
+  // In the same frame as the numbers on it, so that nothing trails behind a dragged probe.
+  useLayoutEffect(() => {
     const g = canvas.current?.getContext('2d');
     if (!g || !size.w) return;
-    g.canvas.width = Math.round(size.w * size.dpr);
-    g.canvas.height = Math.round(size.h * size.dpr);
+    const [w, h] = [Math.round(size.w * size.dpr), Math.round(size.h * size.dpr)];
+    // Setting the size makes a new picture, also when it is the same size.
+    if (g.canvas.width !== w) g.canvas.width = w;
+    if (g.canvas.height !== h) g.canvas.height = h;
     g.setTransform(size.dpr, 0, 0, size.dpr, 0, 0);
-    const css = getComputedStyle(document.documentElement);
-    const color = (name: string) => css.getPropertyValue(`--${name}`);
+    g.clearRect(0, 0, size.w, size.h);
+    const color = colorsOf(document.documentElement);
     drawSection(g, project, view, color, selected);
+    if (coverage && show.coverage) drawCoverage(g, coverage, view, color);
+    if (show.beams) drawBeams(g, plansOf(project), view, color, active, beam);
     drawDimensions(g, dimensions(project, view, label), color);
     // `theme` is read through the CSS variables.
-  }, [project, view, label, size, selected, theme]);
+  }, [project, view, label, size, selected, theme, coverage, show, active, beam]);
 
   // React listens to the wheel passively, and then the page would scroll too.
   useEffect(() => {
@@ -93,6 +129,20 @@ export function SectionView({ readOnly = false }: { readOnly?: boolean }) {
   const place = (e: PointerEvent) => {
     const r = e.currentTarget.getBoundingClientRect();
     return [e.clientX - r.left, e.clientY - r.top] as const;
+  };
+  /** The probe under the pointer. Its group becomes the one on the screen. */
+  const hold = (at: readonly [number, number]): Held | null => {
+    const found = pickShape(plans, at, active, 4 / view.scale);
+    const group = found && project.groups[found.group];
+    const surface = group && surfaceOf(sectionOf(project), group.face);
+    if (!found || !group || !surface) return null;
+    if (found.group !== active) {
+      useProject.setState({ active: found.group });
+      useUi.setState({ beam: 0 });
+    }
+    return group.kind === 'tandem'
+      ? null
+      : { surface, start: nearestTo(surface, at), shape: found.shape, group };
   };
   const keys = (e: KeyboardEvent) => {
     const by = { ArrowLeft: [40, 0], ArrowRight: [-40, 0], ArrowUp: [0, 40], ArrowDown: [0, -40] }[e.key];
@@ -129,7 +179,10 @@ export function SectionView({ readOnly = false }: { readOnly?: boolean }) {
           onPointerDown={(e) => {
             if (e.button !== 0) return;
             e.currentTarget.setPointerCapture(e.pointerId);
-            drag.current = { x: e.clientX, y: e.clientY, view, moved: false };
+            const at = toPart(view, ...place(e));
+            const held = fixed ? null : hold(at);
+            if (held) useProject.getState().beginDrag();
+            drag.current = { x: e.clientX, y: e.clientY, view, moved: false, held };
           }}
           onPointerMove={(e) => {
             const d = drag.current;
@@ -138,7 +191,12 @@ export function SectionView({ readOnly = false }: { readOnly?: boolean }) {
               const dy = e.clientY - d.y;
               if (d.moved || Math.hypot(dx, dy) > 4) {
                 d.moved = true;
-                setOwn({ ...d.view, x: d.view.x + dx, y: d.view.y + dy });
+                // The drawing stands still while a probe moves over it.
+                if (!d.held) setOwn({ ...d.view, x: d.view.x + dx, y: d.view.y + dy });
+                else {
+                  if (!own) setOwn(d.view);
+                  follow(d.held, nearestTo(d.held.surface, toPart(view, ...place(e))));
+                }
               }
             }
             const [x, z] = toPart(view, ...place(e));
@@ -149,10 +207,18 @@ export function SectionView({ readOnly = false }: { readOnly?: boolean }) {
           onPointerUp={(e) => {
             const d = drag.current;
             drag.current = null;
+            if (d?.held) {
+              useProject.getState().endDrag();
+              if (!d.moved) useUi.setState({ selected: 'group' });
+              return;
+            }
             const hit = d && !d.moved && pick(project, toPart(view, ...place(e)));
             if (hit) useUi.setState({ selected: hit });
           }}
-          onPointerCancel={() => (drag.current = null)}
+          onPointerCancel={() => {
+            if (drag.current?.held) useProject.getState().endDrag();
+            drag.current = null;
+          }}
         />
         {size.w > 0 &&
           drawn.map((d) => (

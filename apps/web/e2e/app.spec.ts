@@ -137,7 +137,7 @@ test('a saved file opens with no difference, a broken one changes nothing', asyn
   await expect(field(page, 'HAZ width')).toHaveValue('10');
   for (const [content, words] of [
     [text.slice(0, 80), 'not a complete UltraSim project'],
-    [text.replace('"version": 2', '"version": 3'), 'newer version'],
+    [text.replace('"version": 3', '"version": 4'), 'newer version'],
     [text.replace('"bevel": 30', '"bevel": 80'), 'Bevel angle: the largest value is 60°'],
   ] as const) {
     await open(content);
@@ -254,7 +254,7 @@ test('a click on the drawing chooses what to edit', async ({ page }) => {
 
 test('checks say what is missing', async ({ page }) => {
   await start(page);
-  await expect(page.getByText('Nothing wrong with the geometry')).toBeVisible();
+  await expect(page.getByText('Nothing to report')).toBeVisible();
   await type(page, 'HAZ width', '0');
   await expect(page.getByRole('button', { name: /HAZ width is zero/ })).toBeVisible();
 });

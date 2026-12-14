@@ -189,6 +189,13 @@ export function boxOf(edges: readonly Edge[]): Box {
   return box;
 }
 
+/** Closed outline between two open chains that run the same way. */
+export const closeBetween = (one: readonly Edge[], two: readonly Edge[]): Edge[] => {
+  const [a, b] = [one[0] as Edge, one.at(-1) as Edge];
+  const [c, d] = [two[0] as Edge, two.at(-1) as Edge];
+  return [...one, line(b.b, d.b, 'side'), ...reversed(two), line(c.a, a.a, 'side')].filter(hasLength);
+};
+
 /** Does each edge start where the one before it ends, and the first where the last ends? */
 export const isClosed = (loop: readonly Edge[]) =>
   loop.length > 1 && loop.every((e, i) => distance(e.a, (loop.at(i - 1) as Edge).b) < 1e-8);

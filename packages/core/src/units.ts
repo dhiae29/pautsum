@@ -42,10 +42,19 @@ export function formatLength(metres: number, unit: Unit, language = 'en'): strin
   return formatNumber(toUnit(metres, unit), unit === 'mm' ? 2 : 4, language);
 }
 
+/** Making a formatter takes far longer than using one. */
+const formatters = new Map<string, Intl.NumberFormat>();
+
 export function formatNumber(value: number, digits: number, language = 'en'): string {
-  return new Intl.NumberFormat(language, {
-    maximumFractionDigits: digits,
-    useGrouping: false,
-    numberingSystem: 'latn',
-  }).format(value === 0 ? 0 : value);
+  const key = `${language} ${digits}`;
+  let formatter = formatters.get(key);
+  if (!formatter) {
+    formatter = new Intl.NumberFormat(language, {
+      maximumFractionDigits: digits,
+      useGrouping: false,
+      numberingSystem: 'latn',
+    });
+    formatters.set(key, formatter);
+  }
+  return formatter.format(value === 0 ? 0 : value);
 }

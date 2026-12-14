@@ -28,7 +28,7 @@ test('tablet: large keys change the weld', async ({ page }) => {
   );
   expect(small).toEqual([]);
   await page.getByRole('tab', { name: 'Checks' }).click();
-  await expect(page.getByText('Nothing wrong with the geometry')).toBeVisible();
+  await expect(page.getByText('Nothing to report')).toBeVisible();
 });
 
 test('phone: shows the plan, changes nothing', async ({ page }) => {

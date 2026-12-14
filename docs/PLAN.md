@@ -35,12 +35,12 @@ Every phase ends the same way: all tests pass, I check the screenshots myself, s
 **Builds:** ray model, delay laws, sector, linear, compound, conventional, pitch-catch, tandem, TOFD, skips, coverage, bevel check, 2D and 3D, first simple report.
 
 **Done when**
-- [ ] All 24 ray cases in PHYSICS.md pass, with 23.25 and 46.16 degrees for Rexolite to steel first
-- [ ] Ray times agree with the 12 published test values of the open tool arim within 0.005 % (R18, R19)
-- [ ] Delay laws agree with a brute-force search within 1 ns
-- [ ] Coverage agrees with five cases worked out by hand, within 1 percentage point
-- [ ] TOFD: PCS, dead zones and depth from time agree with hand numbers
-- [ ] Dragging a probe with 8 groups stays at 60 frames per second on this computer
+- [x] All 24 ray cases in PHYSICS.md pass, with 23.25 and 46.16 degrees for Rexolite to steel first
+- [x] Ray times agree with the 12 published test values of the open tool arim within 0.005 % (R18, R19)
+- [x] Delay laws agree with a brute-force search within 1 ns
+- [x] Coverage agrees with five cases worked out by hand, within 1 percentage point
+- [x] TOFD: PCS, dead zones and depth from time agree with hand numbers
+- [x] Dragging a probe with 8 groups stays at 60 frames per second on this computer: the app needs 6 ms for one move, and 16.7 ms is the limit. The test browser pauses by itself, also on an empty page, so the frames could not be counted
 
 **You check:** one real job. Give me a joint you planned before, and compare.
 

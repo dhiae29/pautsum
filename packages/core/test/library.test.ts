@@ -7,6 +7,7 @@ import {
   fromCsv,
   LIBRARY,
   missing,
+  newGroup,
   readLibrary,
   SCHEMAS,
   search,
@@ -53,9 +54,9 @@ test('a missing number is named, never filled in', () => {
   expect(missing(named('Aluminium 6262-T9'))).toEqual(['material.cT']);
   const probe = named('5DS-5.08X7.62-DC3-RM');
   expect(missing(probe)).toEqual(['probe.bandwidth']);
-  const p = { ...defaultProject('T'), probe: named('5L64-A32').record as Probe };
+  const p = { ...defaultProject('T'), groups: [newGroup('1', named('5L64-A32').record as Probe)] };
   expect(checkProject(p)).toEqual([
-    { code: 'missing', step: 'probe', type: 'probe', fields: ['probe.bandwidth', 'probe.gap'] },
+    { code: 'missing', step: 'probe', type: 'probe', fields: ['probe.bandwidth', 'probe.gap'], group: 0 },
   ]);
 });
 

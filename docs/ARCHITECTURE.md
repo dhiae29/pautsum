@@ -35,17 +35,18 @@ Arrows go down only. `core` knows nothing about the others. A lint rule stops wr
 
 ```ts
 interface Project {
-  version: 1;
+  format: 'ultrasim-project';
+  version: 3;
   name: string;
-  part: Component;          // kind + parameters
+  part: Part;               // kind + parameters
   weld: Weld | null;
-  materialId: string;
-  groups: Group[];          // 1 to 8; probe, wedge, technique, scan position
-  flaws: Flaw[];
-  scan: ScanAxis;           // start, end and step along the weld
-  settings: { coverageRule: 'beam' | 'minus6dB' };   // unit, theme and language belong to the person, not the project
+  material: Material;       // a full copy of the record, like probe and wedge
+  groups: Group[];          // 0 to 8; probe, wedge, technique, scan position
+  plan: { bevelLimit: number };
 }
 ```
+
+Flaws and the scan along the weld join it in phase 6.
 
 Everything else is worked out from this object. Results are never stored in the file. Undo keeps earlier copies of this object.
 
@@ -54,8 +55,8 @@ Everything else is worked out from this object. Results are never stored in the 
 ```
 user changes a field
   -> store: new Project, checked by zod
-  -> quick path, same frame: outline, rays, coverage, checks        (main thread, under 8 ms)
-  -> slow path: job { kind, input, id } to a worker or the GPU      (beam, scans, TFM, full wave)
+  -> quick path, same frame: outline, rays, checks                  (main thread, under 8 ms)
+  -> slow path: job { kind, input, id } to a worker or the GPU      (coverage, beam, scans, TFM, full wave)
   -> result with the same id; an older id is thrown away
   -> render package draws
 ```
@@ -83,7 +84,8 @@ Measured on the old version or worked out by hand; to be measured again on a nor
 |---|---|---|---|
 | TFM image, 2 legs | 64 elements, 512 x 512 | 50 s | under 1 s GPU, under 8 s workers |
 | TFM preview while dragging | 64 elements, 128 x 128 | - | under 100 ms GPU |
-| Coverage, 8 groups | 0.25 mm grid, 25 mm wall | - | under 8 ms |
+| Beams of 8 groups | 208 beams | - | 2 ms measured, main thread |
+| Coverage, 8 groups | 0.25 mm grid | - | 60 ms measured, in a worker |
 | Beam field | 400 x 300 points, 32 elements | - | under 200 ms GPU |
 | Full wave, preview | 40 x 60 mm steel at 5 MHz, 10 points per shear wavelength: about 570,000 cells, 5,500 steps for 30 us | - | 30 pictures per second on the GPU |
 | Full wave, exact | 100 x 50 mm, 15 points: 2.7 million cells, 12,000 steps | - | 80 to 90 s on a laptop GPU (estimate, not measured), with progress and stop |
@@ -117,7 +119,7 @@ Same input, GPU and CPU: a test compares both. Allowed difference 0.1 %, because
 | Zustand | 5.1.0 | store; undo is our own short code |
 | Tailwind CSS, Radix, shadcn, cmdk | 4.3.5, 1.8.4, 4.24.1, 1.1.1 | controls, dialogs, command palette |
 | dockview-react | 8.11.1 | dockable panels |
-| three, @react-three/fiber | 0.187.0, 9.8.2 | 3D view |
+| three | 0.187.0 | 3D view, see decision 50 |
 | zod | 4.6.7 | schemas |
 | i18next, react-i18next | 27.2.12, 18.0.3 | languages |
 | vite-plugin-pwa | 2.0.0 | offline |

@@ -34,11 +34,15 @@ interface Ui {
   selected: Section;
   /** Tablet: the checks are shown instead of the fields. */
   checks: boolean;
-  dialog: 'commands' | 'projects' | 'library' | null;
+  dialog: 'commands' | 'projects' | 'library' | 'templates' | null;
   /** The table of the library that is open. */
   library: RecordType;
   message: { text: string; bad: boolean } | null;
   dock: DockviewApi | null;
+  /** The beam of the active group that is drawn thick, counted from 0. */
+  beam: number;
+  /** What lies over the drawing. */
+  show: { beams: boolean; coverage: boolean };
   /** Counts requests to fit the drawing. */
   fit: number;
 }
@@ -50,6 +54,8 @@ export const useUi = create<Ui>()(() => ({
   library: 'probe',
   message: null,
   dock: null,
+  beam: 0,
+  show: { beams: true, coverage: true },
   fit: 0,
 }));
 

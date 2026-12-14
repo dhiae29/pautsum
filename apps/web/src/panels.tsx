@@ -1,25 +1,32 @@
 import {
-  checkProject,
-  CHOICES,
   emptyRecord,
-  isChoice,
   PARTS,
   weldsFor,
   withWeld,
-  type Field,
-  type Material,
   type PartKind,
-  type Probe,
+  type Project,
   type RecordType,
-  type Wedge,
   type WeldKind,
 } from '@ultrasim/core';
-import { useState } from 'react';
+import { memo, useDeferredValue } from 'react';
 import { useTranslation } from 'react-i18next';
+import { button, Choice, Fields, TextField, ValueField } from './form.tsx';
+import { CoverageForm, GroupForm, ReportForm } from './GroupPanels.tsx';
 import { choosePart, importDxf, keepRecord, putRecord } from './library.ts';
-import { NumberField } from './NumberField.tsx';
-import { fieldsOf, getField, setField, useProject, type Section } from './store.ts';
-import { useUi } from './ui.ts';
+import { noteText, notesOf, placeOf } from './notes.ts';
+import { plansOf, useCoverage } from './plan.ts';
+import {
+  activeIndex,
+  fieldsOf,
+  groupAt,
+  recordOf,
+  useProject,
+  withGroup,
+  withRecord,
+  type Section,
+} from './store.ts';
+import { usePrefs, useUi } from './ui.ts';
+import { percent } from './words.ts';
 
 const select = (selected: Section) => {
   useUi.setState({ selected, checks: false });
@@ -32,17 +39,25 @@ export const STEPS = [
   ['weld', 'weld'],
   ['material', 'material'],
   ['probe', 'probe'],
+  ['groups', 'group'],
+  ['coverage', 'coverage'],
+  ['report', 'report'],
 ] as const;
 
 export function StepsPanel() {
   const { t } = useTranslation();
   const selected = useUi((s) => s.selected);
-  const { part, weld, material, probe } = useProject((s) => s.project);
+  const { part, weld, material, groups } = useProject((s) => s.project);
+  const probe = useProject((s) => groupAt(s.project, s.active)?.probe);
+  const coverage = useCoverage((s) => s.coverage);
   const now: Record<Section, string> = {
     part: t(`part.${part.kind}`),
     weld: weld ? t(`part.${weld.kind}`) : t('step.noWeld'),
     material: material.name,
     probe: probe?.name ?? t('step.none'),
+    group: groups.length ? t('step.groupCount', { count: groups.length }) : t('step.none'),
+    coverage: coverage ? percent(coverage.weld) : t('step.noCoverage'),
+    report: t('step.print'),
   };
   const row = 'flex w-full items-baseline justify-between gap-2 rounded px-2 py-1.5 text-start';
   return (
@@ -65,95 +80,12 @@ export function StepsPanel() {
             </button>
           </li>
         ))}
-        {(['groups', 'coverage', 'flaws', 'report'] as const).map((step) => (
-          <li key={step} className={`${row} text-mute`}>
-            <span>{t(`step.${step}`)}</span>
-            <span className="text-xs">{t('step.later')}</span>
-          </li>
-        ))}
+        <li className={`${row} text-mute`}>
+          <span>{t('step.flaws')}</span>
+          <span className="text-xs">{t('step.later')}</span>
+        </li>
       </ol>
     </nav>
-  );
-}
-
-const button = 'min-h-8 rounded border border-line bg-panel px-3 hover:border-accent pointer-coarse:min-h-11';
-
-function Choice(props: {
-  id: string;
-  label: string;
-  value: string;
-  options: [value: string, text: string][];
-  onChange: (v: string) => void;
-}) {
-  return (
-    <div className="flex items-center justify-between gap-2 py-1">
-      <label htmlFor={props.id} className="text-mute">
-        {props.label}
-      </label>
-      <select
-        id={props.id}
-        className="h-7.5 w-40 min-w-0 rounded border border-line bg-field px-1 pointer-coarse:h-12 pointer-coarse:text-base"
-        value={props.value}
-        onChange={(e) => props.onChange(e.target.value)}
-      >
-        {props.options.map(([v, text]) => (
-          <option key={v} value={v}>
-            {text}
-          </option>
-        ))}
-      </select>
-    </div>
-  );
-}
-
-/** One value of the project: a number to type, or a list to choose from. */
-function ValueField({ field, big }: { field: string; big: boolean }) {
-  const { t } = useTranslation();
-  const value = useProject((s) => getField(s.project, field));
-  if (!isChoice(field)) return <NumberField field={field} look={big ? 'keys' : 'form'} />;
-  return (
-    <Choice
-      id={`form-${field}`}
-      label={t(`field.${field}`)}
-      value={String(value)}
-      options={CHOICES[field].map((v) => [v, t(`choice.${field}.${v}` as 'choice.wedge.wave.T')])}
-      onChange={(v) => {
-        const { project, change } = useProject.getState();
-        change(setField(project, field, v));
-      }}
-    />
-  );
-}
-
-function RecordName({ type, name }: { type: RecordType; name: string }) {
-  const { t } = useTranslation();
-  const [draft, setDraft] = useState<string | null>(null);
-  const finish = () => {
-    const next = draft?.trim();
-    setDraft(null);
-    const { project, change } = useProject.getState();
-    if (next && next !== name) change({ ...project, [type]: { ...project[type], name: next } });
-  };
-  return (
-    <div className="py-1">
-      <label htmlFor={`name-${type}`} className="mb-1 block text-mute">
-        {t('record.name')}
-      </label>
-      <input
-        id={`name-${type}`}
-        dir="auto"
-        maxLength={120}
-        className="h-7.5 w-full rounded border border-line bg-field px-1.5 pointer-coarse:h-12 pointer-coarse:text-base"
-        data-typing={(draft !== null && draft !== name) || undefined}
-        value={draft ?? name}
-        onChange={(e) => setDraft(e.target.value)}
-        onBlur={finish}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter') finish();
-          if (e.key === 'Escape') setDraft(null);
-        }}
-      />
-    </div>
   );
 }
 
@@ -161,7 +93,7 @@ function RecordName({ type, name }: { type: RecordType; name: string }) {
 function RecordForm({ type, big, onlyOne }: { type: RecordType; big: boolean; onlyOne?: boolean }) {
   const { t } = useTranslation();
   const project = useProject((s) => s.project);
-  const record: Material | Probe | Wedge | null = project[type];
+  const record = useProject((s) => recordOf(s.project, type, s.active));
   const title = t(`record.${type}`);
   const fields = fieldsOf(project, type === 'material' ? 'material' : 'probe').filter((f) =>
     f.startsWith(`${type}.`),
@@ -194,7 +126,7 @@ function RecordForm({ type, big, onlyOne }: { type: RecordType; big: boolean; on
           <button
             className={button}
             aria-label={t('record.removeOf', { name: title })}
-            onClick={() => useProject.getState().change({ ...project, [type]: null })}
+            onClick={() => useProject.getState().change(withRecord(project, type, null))}
           >
             {t('record.remove')}
           </button>
@@ -204,7 +136,20 @@ function RecordForm({ type, big, onlyOne }: { type: RecordType; big: boolean; on
         <p className="text-mute">{t(`record.no-${type as 'probe'}`)}</p>
       ) : (
         <>
-          <RecordName key={record.name} type={type} name={record.name} />
+          <TextField
+            key={record.name}
+            id={`name-${type}`}
+            label={t('record.name')}
+            value={record.name}
+            most={120}
+            onChange={(name) => {
+              const { project: now, change } = useProject.getState();
+              const old = recordOf(now, type);
+              // Only the name: the technique and the angles of the group stay.
+              if (type === 'material') change({ ...now, material: { ...now.material, name } });
+              else if (old) change(withGroup(now, (g) => ({ ...g, [type]: { ...old, name } })));
+            }}
+          />
           {(record.source || record.note) && (
             <p className="mb-1 text-xs text-mute">
               {record.note}{' '}
@@ -223,17 +168,6 @@ function RecordForm({ type, big, onlyOne }: { type: RecordType; big: boolean; on
         </>
       )}
     </section>
-  );
-}
-
-function Fields({ section, big }: { section: Section; big: boolean }) {
-  const project = useProject((s) => s.project);
-  return (
-    <div className={big ? 'grid gap-x-10 md:grid-cols-2' : ''}>
-      {fieldsOf(project, section).map((f) => (
-        <ValueField key={f} field={f} big={big} />
-      ))}
-    </div>
   );
 }
 
@@ -285,6 +219,23 @@ function WeldForm({ big }: { big: boolean }) {
   );
 }
 
+/** Which group the probe belongs to, when there are several. */
+function WhichGroup() {
+  const { t } = useTranslation();
+  const groups = useProject((s) => s.project.groups);
+  const active = useProject(activeIndex);
+  if (groups.length < 2) return null;
+  return (
+    <Choice
+      id="probe-group"
+      label={t('group.title')}
+      value={String(active)}
+      options={groups.map((g, i) => [String(i), t('group.ofGroup', { name: g.name })])}
+      onChange={(i) => useProject.setState({ active: Number(i) })}
+    />
+  );
+}
+
 export function PropertiesPanel({ big = false }: { big?: boolean }) {
   const { t } = useTranslation();
   const selected = useUi((s) => s.selected);
@@ -295,8 +246,12 @@ export function PropertiesPanel({ big = false }: { big?: boolean }) {
       {selected === 'part' && <PartForm big={big} />}
       {selected === 'weld' && <WeldForm big={big} />}
       {selected === 'material' && <RecordForm type="material" big={big} onlyOne />}
+      {selected === 'group' && <GroupForm big={big} />}
+      {selected === 'coverage' && <CoverageForm />}
+      {selected === 'report' && <ReportForm />}
       {selected === 'probe' && (
         <>
+          <WhichGroup />
           <RecordForm type="probe" big={big} />
           <RecordForm type="wedge" big={big} />
         </>
@@ -306,8 +261,15 @@ export function PropertiesPanel({ big = false }: { big?: boolean }) {
 }
 
 export function ChecksPanel() {
-  const { t } = useTranslation();
-  const found = checkProject(useProject((s) => s.project));
+  // While something is dragged the drawing comes first, and the checks follow when there is time.
+  return <Notes project={useDeferredValue(useProject((s) => s.project))} />;
+}
+
+const Notes = memo(function Notes({ project }: { project: Project }) {
+  const { t, i18n } = useTranslation();
+  const unit = usePrefs((s) => s.unit);
+  const { coverage, of } = useCoverage();
+  const found = notesOf(project, plansOf(project), of === project ? coverage : null);
   return (
     <section aria-live="polite" className="h-full overflow-auto p-3">
       {found.length === 0 && (
@@ -317,22 +279,20 @@ export function ChecksPanel() {
         </>
       )}
       <ul className="grid gap-2">
-        {found.map((c) => {
-          const names = 'fields' in c ? c.fields.map((f: Field) => t(`field.${f}`)).join(', ') : '';
+        {found.map((n, i) => {
+          const { title, text, group } = noteText(t, n, project, unit, i18n.language);
           return (
-            <li key={c.code + ('type' in c ? c.type : '')}>
+            <li key={i}>
               <button
                 className="w-full rounded border border-line p-2 text-start hover:border-accent"
-                onClick={() => select(c.step)}
+                onClick={() => {
+                  if ('group' in n && n.group !== undefined) useProject.setState({ active: n.group });
+                  select(placeOf(n));
+                }}
               >
-                <span className="block font-medium text-gap">
-                  {c.code === 'missing'
-                    ? t('check.missing', { what: t(`record.${c.type}`) })
-                    : t(`check.${c.code}`)}
-                </span>
-                <span className="text-mute">
-                  {c.code === 'missing' ? t('check.missingDo', { names }) : t(`check.${c.code}Do`)}
-                </span>
+                {group && <span className="block text-xs text-mute">{group}</span>}
+                <span className="block font-medium text-gap">{title}</span>
+                <span className="text-mute">{text}</span>
               </button>
             </li>
           );
@@ -340,7 +300,7 @@ export function ChecksPanel() {
       </ul>
     </section>
   );
-}
+});
 
 export function SignalsPanel() {
   const { t } = useTranslation();

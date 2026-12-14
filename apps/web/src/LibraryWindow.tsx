@@ -14,7 +14,7 @@ import {
   useOwn,
   putRecord,
 } from './library.ts';
-import { useProject, type Value } from './store.ts';
+import { groupAt, useProject, type Value } from './store.ts';
 import { usePrefs, useUi } from './ui.ts';
 import { valueText } from './words.ts';
 
@@ -99,7 +99,7 @@ function Browser() {
   const { t } = useTranslation();
   const type = useUi((s) => s.library);
   const own = useOwn((s) => s.own);
-  const probe = useProject((s) => s.project.probe);
+  const probe = useProject((s) => groupAt(s.project, s.active)?.probe ?? null);
   const [text, setText] = useState('');
   const [maker, setMaker] = useState('');
   const [complete, setComplete] = useState(false);

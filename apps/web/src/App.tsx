@@ -4,10 +4,11 @@ import { useTranslation } from 'react-i18next';
 import { Bar, type Layout } from './Bar.tsx';
 import { startShortcuts, type Command } from './commands.ts';
 import { Phone, Tablet } from './Compact.tsx';
-import { CommandWindow, Message, ProjectsWindow, Welcome } from './Dialogs.tsx';
+import { CommandWindow, Message, ProjectsWindow, TemplateWindow, Welcome } from './Dialogs.tsx';
 import { Dock } from './Dock.tsx';
 import { direction } from './i18n/index.ts';
 import { LibraryWindow } from './LibraryWindow.tsx';
+import { Report } from './Report.tsx';
 import { useMedia } from './ui.ts';
 
 const allows = (layout: Layout) => (c: Command) =>
@@ -23,7 +24,7 @@ export function App() {
 
   return (
     <Direction.Provider dir={direction}>
-      <div className="flex h-full flex-col">
+      <div className="screen flex h-full flex-col">
         <Bar layout={layout} />
         <main className="min-h-0 flex-1">
           {layout === 'desk' ? <Dock /> : layout === 'tablet' ? <Tablet /> : <Phone />}
@@ -36,8 +37,10 @@ export function App() {
       <CommandWindow allowed={allows(layout)} />
       <ProjectsWindow />
       <LibraryWindow />
+      <TemplateWindow />
       <Message />
       <Welcome />
+      <Report />
     </Direction.Provider>
   );
 }

@@ -1,7 +1,7 @@
 import { LIMITS, quantityOf, UNITS, type Field, type Problem } from '@ultrasim/core';
-import { useRef, useState, type PointerEvent } from 'react';
+import { memo, useRef, useState, type PointerEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { getField, setField, useProject, type Value } from './store.ts';
+import { getField, recordOf, setField, useProject, type Value } from './store.ts';
 import { usePrefs } from './ui.ts';
 import { numberText, problemText, readNumber, unitSign } from './words.ts';
 
@@ -19,15 +19,15 @@ interface Props {
 }
 
 /** One number of the project: type, drag its label, or use the arrow keys. A wrong text goes back and says why. */
-export function NumberField({ field, look = 'form', up = false }: Props) {
+export const NumberField = memo(function NumberField({ field, look = 'form', up = false }: Props) {
   const { t, i18n } = useTranslation();
   const unit = usePrefs((s) => s.unit);
   const value = useProject((s) => getField(s.project, field)) as number | null;
   // Records may have empty numbers; a part may not.
   const canBeEmpty = /^(material|probe|wedge)\./.test(field);
   const typedHere = useProject((s) => {
-    const [group, key] = field.split('.') as ['probe', string];
-    return canBeEmpty && (s.project[group]?.typed.includes(key) ?? false);
+    const [type, key] = field.split('.') as ['probe', string];
+    return canBeEmpty && (recordOf(s.project, type)?.typed.includes(key) ?? false);
   });
   const [draft, setDraft] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -168,4 +168,4 @@ export function NumberField({ field, look = 'form', up = false }: Props) {
       )}
     </div>
   );
-}
+});

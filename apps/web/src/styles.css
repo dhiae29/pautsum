@@ -18,9 +18,13 @@
   --steel: #2c3540;
   --weld: #46525f;
   --dim: #c9d3dd;
+  --leg1: #56b4e9;
+  --leg2: #e69f00;
+  --leg3: #cc79a7;
   color-scheme: dark;
 }
-:root[data-theme='light'] {
+:root[data-theme='light'],
+[data-paper] {
   --bg: #dfe4e9;
   --panel: #f7f9fb;
   --field: #ffffff;
@@ -34,6 +38,9 @@
   --steel: #d5dce3;
   --weld: #b3bfca;
   --dim: #35414d;
+  --leg1: #0072b2;
+  --leg2: #a85f00;
+  --leg3: #7a2f7a;
   color-scheme: light;
 }
 
@@ -115,5 +122,74 @@
   ::after {
     transition: none !important;
     animation: none !important;
+  }
+}
+
+/* The printed report. On paper there is nothing else. */
+.report {
+  display: none;
+}
+@media print {
+  html,
+  body,
+  #root {
+    height: auto;
+    overflow: visible;
+  }
+  body {
+    background: none;
+  }
+  .screen,
+  #message {
+    display: none !important;
+  }
+  .report {
+    display: block;
+    color: var(--ink);
+    font-size: 8pt;
+  }
+  .report h1 {
+    font-size: 15pt;
+    font-weight: 600;
+  }
+  .report h2 {
+    margin-top: 8pt;
+    font-size: 10.5pt;
+    font-weight: 600;
+  }
+  .report .notice {
+    margin-block: 6pt;
+    border: 1px solid var(--ink);
+    padding: 4pt;
+    font-weight: 600;
+  }
+  .report img {
+    width: 100%;
+  }
+  .report .blocks {
+    columns: 3;
+    column-gap: 14pt;
+  }
+  .report h2 {
+    break-after: avoid;
+  }
+  .report tr {
+    break-inside: avoid;
+  }
+  .report table {
+    width: 100%;
+  }
+  .report tr {
+    border-top: 0.5pt solid var(--line);
+  }
+  .report th {
+    font-weight: 400;
+    text-align: start;
+  }
+  .report td {
+    text-align: end;
+  }
+  @page {
+    margin: 14mm;
   }
 }

@@ -8,6 +8,7 @@ import {
   type Point,
   type Project,
 } from '@ultrasim/core';
+import type { GroupPlan } from '@ultrasim/physics';
 
 /** Where the part sits on the screen: pixels per metre, and the pixel of x = 0, depth = 0. */
 export interface View {
@@ -27,10 +28,22 @@ const LABEL_HEIGHT = 30;
 /** From the part to a dimension line beside it. */
 const OFF = 26;
 
-/** Shows the weld, its HAZ and some metal beside it, with room for the dimension lines. */
-export function fitView(project: Project, width: number, height: number, label = LABEL.field): View {
+/** Shows the weld, its HAZ, some metal beside it and the probes, with room for the dimension lines. */
+export function fitView(
+  project: Project,
+  width: number,
+  height: number,
+  label = LABEL.field,
+  plans: readonly GroupPlan[] = [],
+): View {
   const section = sectionOf(project);
-  const box = focusOf(section);
+  const box = { ...focusOf(section) };
+  for (const [x, z] of plans.flatMap((p) => p.shapes.flatMap((s) => s.body))) {
+    box.x1 = Math.min(box.x1, x);
+    box.x2 = Math.max(box.x2, x);
+    box.z1 = Math.min(box.z1, z);
+    box.z2 = Math.max(box.z2, z);
+  }
   const room = (side: string) => (section.dims.some((d) => d.side === side) ? OFF + 2 * label + 12 : label);
   const left = room('left');
   const w = Math.max(60, width - left - room('right'));

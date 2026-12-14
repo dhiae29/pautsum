@@ -1,4 +1,5 @@
 import {
+  closeBetween,
   after,
   arcEdge,
   before,
@@ -309,6 +310,10 @@ export function buttSection(part: Values & { kind: string }, weld: Values & { ki
     solids: [toLeft(l.solid), toRight(r.solid)],
     welds: metal.length > 2 ? [metal] : [],
     haz: w.haz > 0 ? [toLeft(hazL.face), toRight(hazR.face)] : [],
+    hazAreas:
+      w.haz > 0
+        ? [closeBetween(toLeft(L.face), toLeft(hazL.face)), closeBetween(toRight(R.face), toRight(hazR.face))]
+        : [],
     dims,
     focus:
       part.kind === 'taper'

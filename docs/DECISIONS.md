@@ -45,3 +45,15 @@ Sensible defaults chosen without asking. Earlier decisions for the old version a
 | 39 | Where two pages of a catalog disagree, the number is left empty with a note | Never guess | Take the newest |
 | 40 | Text cells in CSV files that start like a formula get an apostrophe, and lose it again when read | Excel would run them | - |
 | 41 | First values of components and welds are ours, for a first drawing. They are not from a standard | The user types the real ones | - |
+| 42 | Project file version 3: a list of 1 to 8 groups, each with its own probe and wedge. Files of versions 1 and 2 are converted | Two sides need two probes | One probe for all groups |
+| 43 | The distance goes from the weld centre to the front of the wedge. When the size of the wedge is not known, it goes to the exit point | An inspector can measure it with a ruler | Exit point always |
+| 44 | Element 1 is the lowest one, at the back of the wedge | Common, and the wedge records say from where they measure | - |
+| 45 | A point is covered when it lies between two neighbour beams that are closer together than one beam is wide. Nothing outside the outer beams counts. Single beams and tandem pairs do not count | Careful, and can be checked by hand. The real field comes in phase 6 | Every point near a beam |
+| 46 | The angle on the fusion faces is shown as best, worst, and the part within a limit that the user types. It starts at 10° | There is no public number that fits every job | A fixed limit |
+| 47 | Only walls give the warning about a changed wave, when less than half of the energy stays the same wave | Cap and root turn the beam anyway | - |
+| 48 | A grating lobe gives a warning above -15 dB, worked out for one frequency | A short pulse makes lobes weaker than that, so the warning comes early, not late | - |
+| 49 | Six templates, with our own values and the example probes | A first plan in two clicks. They are not from a standard, and the window says so | Start from empty |
+| 50 | The 3D view uses three alone, without react-three-fiber. It loads when it is opened and draws only while it can be seen | One library less; drawing the hidden view made dragging slow | react-three-fiber |
+| 51 | Coverage runs in a worker. Beams are worked out on the main thread | Beams take 2 ms for eight groups, coverage 60 ms | Both in the worker |
+| 52 | The report is the print page of the browser. It saves PDF by itself | No PDF library, and the text can be searched | jsPDF |
+| 53 | Delay tables are a plain CSV: beam, angle, element, delay in ns | Set-up files of instruments are under licence (decision 13) | - |

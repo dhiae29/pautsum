@@ -1,4 +1,13 @@
-import { arcEdge, hasLength, line, lines, mapEdges, type Edge, type Point } from './geometry.ts';
+import {
+  arcEdge,
+  closeBetween,
+  hasLength,
+  line,
+  lines,
+  mapEdges,
+  type Edge,
+  type Point,
+} from './geometry.ts';
 import type { WeldKind } from './parts.ts';
 import { Impossible, type Dimension, type Section } from './section.ts';
 
@@ -29,6 +38,7 @@ interface Foot {
   solid: Edge[];
   welds: Edge[][];
   haz: Edge[][];
+  hazAreas: Edge[][];
   /** Parts of the main surface that touch weld metal, left to right. */
   fused: [number, number][];
   dims: Dimension[];
@@ -149,19 +159,24 @@ function footOf(b: Branch, w: CornerWeld): Foot {
   }
 
   const haz: Edge[][] = [];
+  const hazAreas: Edge[][] = [];
   const first = fused[0];
   const last = fused.at(-1);
   if (w.haz > 0 && first && last) {
     // Same distance from the fused strip everywhere in the main plate; moved along the branch in the branch.
-    haz.push([
+    const under: Edge[] = [
       arcEdge([first[0], 0], w.haz, Math.PI, Math.PI / 2, 'face'),
       ...lines('face', [first[0], w.haz], [last[1], w.haz]),
       arcEdge([last[1], 0], w.haz, Math.PI / 2, 0, 'face'),
-    ]);
+    ];
+    haz.push(under);
+    hazAreas.push([...under, line([last[1] + w.haz, 0], [first[0] - w.haz, 0], 'side')]);
     const path = full
       ? [faceL, ...(cutL > 0 ? [landL] : []), ...(cutR > 0 ? [landR] : []), faceR]
       : [faceL, faceR];
-    haz.push(lines('face', ...path.map((p) => move(p, along, w.haz))));
+    const above = lines('face', ...path.map((p) => move(p, along, w.haz)));
+    haz.push(above);
+    hazAreas.push(closeBetween(lines('face', ...path), above));
   }
 
   const dims: Dimension[] = [];
@@ -171,7 +186,7 @@ function footOf(b: Branch, w: CornerWeld): Foot {
     dims.push({ field: 'weld.bevel', side: 'above', a: landL, angle: [Math.PI, Math.PI + rad(w.bevel)] });
   if (w.legRight > 0) dims.push({ field: 'weld.legRight', side: 'below', a: [footR[0], 0], b: toeR });
 
-  return { solid, welds, haz, fused, dims, top: Math.min(faceL[1], faceR[1]), right: toeR[0] };
+  return { solid, welds, haz, hazAreas, fused, dims, top: Math.min(faceL[1], faceR[1]), right: toeR[0] };
 }
 
 const mirror = (f: Foot): Foot => {
@@ -181,6 +196,7 @@ const mirror = (f: Foot): Foot => {
     solid: turn(f.solid),
     welds: f.welds.map(turn),
     haz: f.haz.map(turn),
+    hazAreas: f.hazAreas.map(turn),
     fused: f.fused.map(([a, b]): [number, number] => [-b, -a]).reverse(),
     dims: [],
   };
@@ -247,6 +263,7 @@ export function cornerSection(part: Values, weld: Record<string, number> & { kin
       solids: [roles(turn(nozzle)), shell],
       welds: foot.welds.map(turn),
       haz: foot.haz.map(turn),
+      hazAreas: foot.hazAreas.map(turn),
       dims: [
         { field: 'part.thickness', side: 'right', a: [far, 0], b: [far, t] },
         { field: 'part.branchThickness', side: 'above', a: [-wall, -far], b: [0, -far] },
@@ -302,6 +319,7 @@ export function cornerSection(part: Values, weld: Record<string, number> & { kin
     solids: [main.map(inBore), ...feet.map((f) => f.solid.map(inBore))],
     welds: feet.flatMap((f) => f.welds),
     haz: feet.flatMap((f) => f.haz),
+    hazAreas: feet.flatMap((f) => f.hazAreas),
     dims,
     focus: {
       x1: Math.max(left, from - w.haz - t / 2) - (part.kind === 'k-joint' ? high / 2 : 0),

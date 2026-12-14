@@ -1,12 +1,13 @@
 import { defaultProject } from '@ultrasim/core';
 import { resetLayout } from './Dock.tsx';
+import { savePicture } from './exports.ts';
 import i18n from './i18n/index.ts';
 import { importDxf } from './library.ts';
 import { copyLink, newProject, openFile, saveFile } from './projects.ts';
 import { useProject } from './store.ts';
 import { usePrefs, useUi } from './ui.ts';
 
-const PANELS = ['project', 'section', 'properties', 'checks', 'signals'] as const;
+const PANELS = ['project', 'section', 'space', 'properties', 'checks', 'signals'] as const;
 
 export interface Command {
   id: string;
@@ -32,6 +33,11 @@ export const COMMANDS = {
   new: {
     label: t('command.new'),
     run: () => void newProject(defaultProject(t('newName'))),
+    edit: true,
+  },
+  template: {
+    label: t('command.template'),
+    run: () => useUi.setState({ dialog: 'templates' }),
     edit: true,
   },
   projects: { label: t('command.projects'), run: () => useUi.setState({ dialog: 'projects' }) },
@@ -75,6 +81,23 @@ export const COMMANDS = {
     run: () => useUi.setState({ selected: 'probe', checks: false }),
     edit: true,
   },
+  selectGroup: {
+    label: t('command.selectGroup'),
+    run: () => useUi.setState({ selected: 'group', checks: false }),
+    edit: true,
+  },
+  selectCoverage: {
+    label: t('command.selectCoverage'),
+    run: () => useUi.setState({ selected: 'coverage', checks: false }),
+    edit: true,
+  },
+  selectReport: {
+    label: t('command.selectReport'),
+    run: () => useUi.setState({ selected: 'report', checks: false }),
+    edit: true,
+  },
+  print: { label: t('command.print'), run: () => print(), key: 'p' },
+  picture: { label: t('command.picture'), run: savePicture },
   wider: { label: t('command.wider'), run: () => resize(40), dock: true },
   narrower: { label: t('command.narrower'), run: () => resize(-40), dock: true },
   reset: { label: t('command.reset'), run: resetLayout, dock: true },

@@ -1,0 +1,68 @@
+import { newGroup, withWedge, type Group } from './groups.ts';
+import { LIBRARY, type Probe, type Wedge } from './library/index.ts';
+import { PARTS, WELDS, type PartKind, type WeldKind } from './parts.ts';
+import { defaultProject, withPart, withWeld, type Part, type Project, type Weld } from './project.ts';
+
+const mm = (v: number) => v / 1000;
+/** Templates use the made-up example records, so that no maker is recommended. */
+const record = <T extends Probe | Wedge>(type: 'probe' | 'wedge', name: string) =>
+  LIBRARY.find((e) => e.type === type && e.record.name === name)?.record as T;
+const array = () => record<Probe>('probe', 'Example array 5 MHz 64 elements');
+const arrayWedge = () => record<Wedge>('wedge', 'Example wedge 55° shear for 64 elements');
+const small = () => record<Probe>('probe', 'Example array 5 MHz 16 elements');
+const smallWedge = () => record<Wedge>('wedge', 'Example wedge 60° shear for 16 elements');
+const round = () => record<Probe>('probe', 'Example probe 5 MHz 13 mm');
+const tofd = () => record<Probe>('probe', 'Example TOFD probe 5 MHz 6 mm');
+const tofdWedge = () => record<Wedge>('wedge', 'Example TOFD wedge 60° for a 6 mm probe');
+
+const part = (p: Project, kind: PartKind, values: object = {}): Project => {
+  const next = withPart(p, kind);
+  return { ...next, part: { ...next.part, ...PARTS[kind], ...values } as Part };
+};
+const weld = (p: Project, kind: WeldKind, values: object = {}): Project => {
+  const next = withWeld(p, kind);
+  return { ...next, weld: { ...next.weld, ...WELDS[kind], ...values } as Weld };
+};
+const both = (g: Group): Group[] => [
+  { ...g, name: '1' },
+  { ...g, name: '2', side: 'after' },
+];
+
+/** Set-ups to start from. Examples to learn with: they are not from a standard or a procedure. */
+export const TEMPLATES = {
+  plate: (p) => ({
+    ...weld(part(p, 'plate'), 'single-v'),
+    groups: both({ ...newGroup('1', array(), arrayWedge()), offset: mm(12), first: 20, legTo: 2 }),
+  }),
+  pipe: (p) => ({
+    ...weld(part(p, 'pipe-girth'), 'single-v'),
+    groups: both({ ...newGroup('1', small(), smallWedge()), offset: mm(12), legTo: 3 }),
+  }),
+  tofd: (p) => ({
+    ...weld(part(p, 'plate', { thickness: mm(40), width: mm(300) }), 'double-v', { grooveDepth: mm(19) }),
+    groups: [
+      ...both({ ...newGroup('1', array(), arrayWedge()), offset: mm(35), first: 20, legTo: 2 }),
+      { ...newGroup('3', tofd(), tofdWedge()), offset: 0, pcs: mm(92) },
+    ],
+  }),
+  nozzle: (p) => ({
+    ...part(p, 'nozzle-set-on'),
+    groups: [{ ...newGroup('1', small(), smallWedge()), face: 'right', offset: mm(25), legTo: 3 }],
+  }),
+  bolt: (p) => ({
+    ...part(p, 'bolt'),
+    groups: [end({ ...newGroup('1', round()), travel: mm(15), offset: mm(-14) })],
+  }),
+  shaft: (p) => ({
+    ...part(p, 'shaft'),
+    groups: [end({ ...newGroup('1', round()), travel: mm(40), offset: mm(-33) })],
+  }),
+} satisfies Record<string, (p: Project) => Project>;
+export type TemplateName = keyof typeof TEMPLATES;
+
+const end = (g: Group): Group => ({ ...withWedge(g, null), face: 'left', wave: 'L', angle: 0, legTo: 1 });
+
+export const fromTemplate = (template: TemplateName, name: string): Project => ({
+  ...TEMPLATES[template](defaultProject(name)),
+  name,
+});

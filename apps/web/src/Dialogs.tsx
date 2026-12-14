@@ -1,9 +1,10 @@
+import { fromTemplate, TEMPLATES, type TemplateName } from '@ultrasim/core';
 import { Command as Palette } from 'cmdk';
 import { AlertDialog, Dialog } from 'radix-ui';
 import { useEffect, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { commandList, keyText, type Command } from './commands.ts';
-import { deleteProject, listProjects, openSaved, type Saved } from './projects.ts';
+import { deleteProject, listProjects, newProject, openSaved, type Saved } from './projects.ts';
 import { useProject } from './store.ts';
 import { say, usePrefs, useUi } from './ui.ts';
 
@@ -107,6 +108,39 @@ export function ProjectsWindow() {
     >
       <ProjectList />
       <p className="mt-3 text-mute">{t('projects.note')}</p>
+      <div className="mt-4 flex justify-end">
+        <Dialog.Close className={plain}>{t('projects.close')}</Dialog.Close>
+      </div>
+    </Window>
+  );
+}
+
+export function TemplateWindow() {
+  const { t } = useTranslation();
+  const open = useUi((s) => s.dialog === 'templates');
+  return (
+    <Window
+      open={open}
+      className="top-[12vh]"
+      title={<Dialog.Title className="text-lg font-semibold">{t('template.title')}</Dialog.Title>}
+    >
+      <p className="mt-1 text-mute">{t('template.text')}</p>
+      <ul className="mt-3 max-h-[60vh] divide-y divide-line overflow-auto rounded border border-line">
+        {(Object.keys(TEMPLATES) as TemplateName[]).map((name) => (
+          <li key={name}>
+            <button
+              className="w-full p-2.5 text-start hover:bg-bg"
+              onClick={() => {
+                void newProject(fromTemplate(name, t(`template.${name}`)));
+                close();
+              }}
+            >
+              <span className="block font-medium">{t(`template.${name}`)}</span>
+              <span className="text-mute">{t(`template.${name}Text`)}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
       <div className="mt-4 flex justify-end">
         <Dialog.Close className={plain}>{t('projects.close')}</Dialog.Close>
       </div>

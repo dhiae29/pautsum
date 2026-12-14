@@ -43,9 +43,12 @@ export function pickFile(accept: string, then: (file: File) => Promise<void>) {
   input.click();
 }
 
-export function saveText(name: string, text: string, type: string) {
+export const saveText = (name: string, text: string, type: string) =>
+  saveBlob(name, new Blob([text], { type }));
+
+export function saveBlob(name: string, blob: Blob) {
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([text], { type }));
+  a.href = URL.createObjectURL(blob);
   // Characters that Windows, macOS or Linux refuse in file names.
   a.download = name.replace(/[\\/:*?"<>|\p{Cc}]/gu, '-');
   a.click();

@@ -2,6 +2,7 @@ import {
   fits,
   LIBRARY,
   missing,
+  newGroup,
   readDxf,
   readLibrary,
   search,
@@ -9,13 +10,12 @@ import {
   toJson,
   withPart,
   type Entry,
-  type Project,
   type RecordType,
 } from '@ultrasim/core';
 import { create } from 'zustand';
 import i18n from './i18n/index.ts';
 import { ask, pickFile, saveText } from './files.ts';
-import { useProject } from './store.ts';
+import { recordOf, useProject, withRecord } from './store.ts';
 import { say, usePrefs, useUi } from './ui.ts';
 import { problemText } from './words.ts';
 
@@ -64,7 +64,7 @@ export async function removeOwn(id: string) {
 
 /** Keeps the record of the open project in the own library, under its name. */
 export async function keepRecord(type: RecordType) {
-  const record = useProject.getState().project[type];
+  const record = recordOf(useProject.getState().project, type);
   if (!record) return;
   const id = `own:${type}:${record.name}`.slice(0, 80);
   if (await add([{ type, record: { ...record, id } } as Entry]))
@@ -74,7 +74,10 @@ export async function keepRecord(type: RecordType) {
 /** Puts a record into the open project. The project holds a copy, so a link or file needs no library. */
 export function putRecord({ type, record }: Entry) {
   const { project, change } = useProject.getState();
-  const problem = change({ ...project, [type]: record } as Project);
+  // The first probe or wedge starts the first group.
+  const ready =
+    type === 'material' || project.groups.length ? project : { ...project, groups: [newGroup('1')] };
+  const problem = change(withRecord(ready, type, record));
   if (problem) return say(problemText(t, problem, usePrefs.getState().unit), true);
   useUi.setState({ dialog: null, selected: type === 'material' ? 'material' : 'probe' });
 }

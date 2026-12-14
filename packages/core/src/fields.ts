@@ -76,6 +76,23 @@ export const LIMITS = {
   'wedge.width': [mm(1), mm(300)],
   'wedge.tall': [mm(1), mm(300)],
   'wedge.radius': [mm(5), mm(5000)],
+  'group.offset': [mm(-500), mm(5000)],
+  'group.travel': [0, mm(2000)],
+  'group.skew': [-60, 60],
+  'group.first': [1, 512],
+  'group.active': [1, 512],
+  'group.step': [1, 64],
+  'group.angle': [-80, 89],
+  'group.angleFrom': [-80, 89],
+  'group.angleTo': [-80, 89],
+  'group.angleStep': [0.1, 30],
+  'group.focus': [mm(1), mm(5000)],
+  'group.focusTilt': [0, 180],
+  'group.legFrom': [1, 8],
+  'group.legTo': [1, 8],
+  'group.pcs': [mm(2), mm(5000)],
+  'group.depth': [0, mm(1000)],
+  'plan.bevelLimit': [0, 90],
 } as const satisfies Record<string, readonly [number, number]>;
 
 export type Field = keyof typeof LIMITS;
@@ -107,6 +124,18 @@ const OTHER: Partial<Record<Field, Quantity>> = {
   'wedge.velocity': 'speed',
   'wedge.roof': 'angle',
   'wedge.nominal': 'angle',
+  'group.skew': 'angle',
+  'group.first': 'count',
+  'group.active': 'count',
+  'group.step': 'count',
+  'group.angle': 'angle',
+  'group.angleFrom': 'angle',
+  'group.angleTo': 'angle',
+  'group.angleStep': 'angle',
+  'group.focusTilt': 'angle',
+  'group.legFrom': 'count',
+  'group.legTo': 'count',
+  'plan.bevelLimit': 'angle',
 };
 export const quantityOf = (field: string): Quantity => OTHER[field as Field] ?? 'length';
 
@@ -154,6 +183,13 @@ export const CHOICES = {
   /** Which point of the array `height` and `front` belong to. Element 1 is the lowest, at the back. */
   'wedge.reference': ['first', 'centre'],
   'wedge.contour': ['flat', 'AOD', 'COD'],
+  'group.kind': ['sector', 'linear', 'compound', 'single', 'conventional', 'pitch-catch', 'tandem', 'tofd'],
+  'group.wave': ['T', 'L'],
+  /** The surface the probe stands on. left and right: an end, or the side of a branch. */
+  'group.face': ['top', 'bottom', 'left', 'right'],
+  /** Before the weld, looking forwards, or after it, looking back. On top: left and right of the weld. */
+  'group.side': ['before', 'after'],
+  'group.focusOn': ['none', 'depth', 'path', 'projection', 'plane'],
 } as const;
 export type ChoiceField = keyof typeof CHOICES;
 export const isChoice = (field: string): field is ChoiceField => field in CHOICES;

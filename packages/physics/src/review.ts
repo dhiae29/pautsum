@@ -1,0 +1,65 @@
+import { isArray, type Group, type Project } from '@ultrasim/core';
+import type { Beam, GroupPlan, Trouble } from './beams.ts';
+import { keptShare } from './trace.ts';
+import { DEG, gratingLobe, refract } from './waves.ts';
+
+/** Something a person should know about the beams of one group. */
+export type Note = { group: number } & (
+  | Trouble
+  /** Strongest grating lobe: its angle in the wedge, or in the part without one, and its level against the beam. */
+  | { code: 'lobe'; angle: number; level: number }
+  /** At a wall this much of the energy stays the same wave, at least. */
+  | { code: 'modeChange'; angle: number; share: number }
+);
+
+/** Weld beads and bevels turn a beam anyway. Only the walls count. */
+const WALLS = ['scan', 'back', 'bore'];
+/** A lobe weaker than this gives no warning, dB. Our choice. A short pulse makes it weaker than worked out here. */
+const QUIET = -15;
+
+/**
+ * Grating lobe of one beam, with its level for sending and receiving. One element sends less to the side:
+ * sin(x) / x with x = pi w sin(angle) / wavelength (PHYSICS.md 4.1 and 5.1).
+ */
+export function lobeOf(project: Project, group: Group, beam: Beam): { angle: number; level: number } | null {
+  const { probe, wedge } = group;
+  if (!isArray(group.kind) || !probe?.pitch || !probe.frequency) return null;
+  const c = (group.wave === 'L' ? project.material.cL : project.material.cT) ?? 0;
+  const c1 = wedge?.velocity ?? c;
+  const row = wedge?.angle ?? 0;
+  const steer = (wedge ? (refract(beam.angle, c, c1) ?? 0) : beam.angle) - row;
+  const wavelength = c1 / probe.frequency;
+  const found = gratingLobe(steer, wavelength, probe.pitch);
+  if (found === null) return null;
+  const element = probe.pitch - (probe.gap ?? 0);
+  const one = (angle: number) => {
+    const x = (Math.PI * element * Math.sin(angle * DEG)) / wavelength;
+    return Math.abs(x) < 1e-9 ? 1 : Math.abs(Math.sin(x) / x);
+  };
+  return { angle: row + found, level: 40 * Math.log10(Math.max(1e-6, one(found) / one(steer))) };
+}
+
+export function review(project: Project, plans: readonly GroupPlan[]): Note[] {
+  const notes: Note[] = [];
+  const { cL, cT } = project.material;
+  plans.forEach((plan, index) => {
+    const group = project.groups[index] as Group;
+    for (const t of plan.trouble) notes.push({ group: index, ...t });
+    const lobes = plan.beams.flatMap((b) => lobeOf(project, group, b) ?? []);
+    const worst = lobes.reduce<(typeof lobes)[number] | null>(
+      (a, b) => (a && a.level >= b.level ? a : b),
+      null,
+    );
+    if (worst && worst.level > QUIET) notes.push({ group: index, code: 'lobe', ...worst });
+    if (!cL || !cT) return;
+    let least: { angle: number; share: number } | null = null;
+    for (const { legs } of plan.beams)
+      for (const leg of legs.slice(0, -1)) {
+        if (!WALLS.includes(leg.end)) continue;
+        const share = keptShare(plan.wave, leg.angle, cL, cT);
+        if (!least || share < least.share) least = { angle: leg.angle, share };
+      }
+    if (least && least.share < 0.5) notes.push({ group: index, code: 'modeChange', ...least });
+  });
+  return notes;
+}

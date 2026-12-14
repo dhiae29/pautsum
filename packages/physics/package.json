@@ -1,0 +1,14 @@
+{
+  "name": "@ultrasim/physics",
+  "version": "2.0.0-dev",
+  "private": true,
+  "license": "Apache-2.0",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@ultrasim/core": "2.0.0-dev"
+  }
+}

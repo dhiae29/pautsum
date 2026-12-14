@@ -53,6 +53,8 @@ export interface Section {
   welds: Edge[][];
   /** Edges of the heat-affected zones, open lines. They can run out of the metal and are cut off in the drawing. */
   haz: Edge[][];
+  /** The same zones as closed outlines. What lies in a solid and in one of these is HAZ. */
+  hazAreas: Edge[][];
   dims: Dimension[];
   /** What to show first. null: everything. */
   focus: Box | null;

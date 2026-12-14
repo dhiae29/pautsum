@@ -1,10 +1,12 @@
+import type { Group } from '@ultrasim/core';
 import { Tabs } from 'radix-ui';
 import { useTranslation } from 'react-i18next';
+import { useCoverage } from './plan.ts';
 import { ChecksPanel, PropertiesPanel, STEPS } from './panels.tsx';
 import { SectionView } from './SectionView.tsx';
 import { fieldsOf, getField, useProject, type Section } from './store.ts';
 import { usePrefs, useUi } from './ui.ts';
-import { valueText } from './words.ts';
+import { percent, valueText } from './words.ts';
 
 const tab =
   'min-h-12 flex-1 rounded border border-line bg-panel px-4 text-base data-[state=active]:border-accent data-[state=active]:bg-accent data-[state=active]:font-medium data-[state=active]:text-accent-ink';
@@ -54,34 +56,51 @@ export function Phone() {
   const { t } = useTranslation();
   const project = useProject((s) => s.project);
   const unit = usePrefs((s) => s.unit);
-  const { part, weld, material, probe, wedge } = project;
+  const { part, weld, material, groups } = project;
+  const coverage = useCoverage((s) => s.coverage);
+  const steps = STEPS.filter(([, s]) => s !== 'report');
   const named = (s: Section) =>
     ({
       part: t(`part.${part.kind}`),
       weld: weld ? t(`part.${weld.kind}`) : t('step.noWeld'),
       material: material.name,
-      probe: [probe?.name, wedge?.name].filter(Boolean).join(', ') || t('step.none'),
+      probe: groups.length ? '' : t('step.none'),
+      group: groups.length ? '' : t('step.none'),
+      coverage: coverage
+        ? `${t('coverage.weld')} ${percent(coverage.weld)}${coverage.haz === null ? '' : `, ${t('coverage.haz')} ${percent(coverage.haz)}`}`
+        : t('step.noCoverage'),
+      report: '',
     })[s];
+  const ofGroup = (s: Section, i: number) =>
+    s === 'group'
+      ? t(`choice.group.kind.${(groups[i] as Group).kind}`)
+      : [groups[i]?.probe?.name, groups[i]?.wedge?.name].filter(Boolean).join(', ');
   return (
     <div tabIndex={0} className="h-full overflow-auto -outline-offset-2">
       <div className="h-72">
-        <SectionView readOnly />
+        <SectionView readOnly fixed />
       </div>
       <p className="border-y border-line bg-panel p-3 text-mute">{t('compact.readOnly')}</p>
-      {STEPS.map(([step, s]) => (
+      {steps.map(([step, s]) => (
         <section key={s} className="p-3">
           <h2 className="text-base font-semibold">{t(`step.${step}`)}</h2>
           <p>{named(s)}</p>
-          <dl>
-            {fieldsOf(project, s).map((f) => (
-              <div key={f} className="flex justify-between border-b border-line py-2">
-                <dt className="text-mute">{t(`field.${f}` as 'field.weld.haz')}</dt>
-                <dd dir="ltr" className="num">
-                  {valueText(t, f, getField(project, f), unit)}
-                </dd>
-              </div>
-            ))}
-          </dl>
+          {(s === 'group' || s === 'probe' ? groups : [null]).map((g, i) => (
+            <div key={i} className={g ? 'mt-2' : ''}>
+              {g && <h3 className="font-medium">{t('group.ofGroup', { name: g.name })}</h3>}
+              {g && <p>{ofGroup(s, i)}</p>}
+              <dl>
+                {fieldsOf(project, s, i).map((f) => (
+                  <div key={f} className="flex justify-between border-b border-line py-2">
+                    <dt className="text-mute">{t(`field.${f}` as 'field.weld.haz')}</dt>
+                    <dd dir="ltr" className="num">
+                      {valueText(t, f, getField(project, f, i), unit)}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
+          ))}
         </section>
       ))}
     </div>

@@ -1,13 +1,22 @@
 import {
   defaultProject,
   findProblem,
+  groupFields,
   PARTS,
   PROBE_FIELDS,
   WELDS,
+  withKind,
+  withProbe,
   withValue,
+  withWedge,
+  type Group,
+  type GroupKind,
+  type Material,
+  type Probe,
   type Problem,
   type Project,
   type RecordType,
+  type Wedge,
 } from '@ultrasim/core';
 import { create } from 'zustand';
 
@@ -21,6 +30,8 @@ interface Store {
   future: Project[];
   /** While a drag runs, all its changes are one undo step. */
   dragging: boolean;
+  /** The group on the screen. Not part of the project: undo leaves it alone. */
+  active: number;
   /** Applies a change, or refuses it and says why. Nothing invalid ever enters the store. */
   change: (next: Project) => Problem | null;
   beginDrag: () => void;
@@ -37,6 +48,7 @@ export const useProject = create<Store>()((set, get) => ({
   past: [],
   future: [],
   dragging: false,
+  active: 0,
   change: (next) => {
     const problem = findProblem(next);
     if (problem) return problem;
@@ -63,34 +75,84 @@ export const useProject = create<Store>()((set, get) => ({
       const [after, ...rest] = future;
       return after && !dragging ? { project: after, past: [...past, project], future: rest } : {};
     }),
-  open: (project, id = crypto.randomUUID()) => set({ id, project, past: [], future: [], dragging: false }),
+  open: (project, id = crypto.randomUUID()) =>
+    set({ id, project, past: [], future: [], dragging: false, active: 0 }),
 }));
 
-export type Section = 'part' | 'weld' | 'material' | 'probe';
-type Group = 'part' | 'weld' | RecordType;
+export type Section = 'part' | 'weld' | 'material' | 'probe' | 'group' | 'coverage' | 'report';
 export type Value = number | string | null;
 
-const split = (field: string) => field.split('.') as [Group, string];
-const isRecord = (group: Group): group is RecordType => group !== 'part' && group !== 'weld';
+const split = (field: string) => field.split('.') as [string, string];
+
+/** The group on the screen, or the last one when that was removed. null: there is none. */
+export const activeIndex = ({ project, active }: Pick<Store, 'project' | 'active'>) =>
+  Math.min(active, project.groups.length - 1);
+export const groupAt = (project: Project, index = useProject.getState().active): Group | null =>
+  project.groups[Math.min(index, project.groups.length - 1)] ?? null;
+
+/** The probe and the wedge are those of one group: the one on the screen, unless another is named. */
+export function recordOf(
+  project: Project,
+  type: RecordType,
+  index?: number,
+): Material | Probe | Wedge | null {
+  return type === 'material' ? project.material : (groupAt(project, index)?.[type] ?? null);
+}
+
+export const withGroup = (project: Project, change: (g: Group) => Group): Project => {
+  const i = activeIndex({ project, active: useProject.getState().active });
+  return { ...project, groups: project.groups.map((g, k) => (k === i ? change(g) : g)) };
+};
+
+/** Puts a record in its place, in the group on the screen when it is a probe or a wedge. */
+export function withRecord(
+  project: Project,
+  type: RecordType,
+  record: Material | Probe | Wedge | null,
+): Project {
+  if (type === 'material') return { ...project, material: record as Material };
+  return withGroup(project, (g) =>
+    type === 'probe' ? withProbe(g, record as Probe | null) : withWedge(g, record as Wedge | null),
+  );
+}
+
+const isRecord = (top: string): top is RecordType => ['material', 'probe', 'wedge'].includes(top);
 
 /** null: not known, or this project has no such part. */
-export function getField(project: Project, field: string): Value {
-  const [group, key] = split(field);
-  return (project[group] as unknown as Record<string, Value> | null)?.[key] ?? null;
+export function getField(project: Project, field: string, index?: number): Value {
+  const [top, key] = split(field);
+  const holder = isRecord(top)
+    ? recordOf(project, top, index)
+    : top === 'group'
+      ? groupAt(project, index)
+      : project[top as 'part' | 'weld' | 'plan'];
+  return (holder as unknown as Record<string, Value> | null)?.[key] ?? null;
 }
 
 export function setField(project: Project, field: string, value: Value): Project {
-  const [group, key] = split(field);
-  if (isRecord(group)) {
-    const record = project[group];
-    return record ? { ...project, [group]: withValue(record, key, value) } : project;
+  const [top, key] = split(field);
+  if (top === 'group')
+    return withGroup(project, (g) =>
+      key === 'kind' ? withKind(g, value as GroupKind) : { ...g, [key]: value },
+    );
+  if (isRecord(top)) {
+    const record = recordOf(project, top);
+    if (!record) return project;
+    const next = withValue(record, key, value);
+    // A typed number changes only itself: the angle of the group stays as it was typed.
+    return top === 'material'
+      ? { ...project, material: next as Material }
+      : withGroup(project, (g) => ({ ...g, [top]: next }));
   }
-  return { ...project, [group]: { ...project[group], [key]: value } };
+  const holder = project[top as 'part' | 'weld' | 'plan'];
+  return { ...project, [top]: { ...holder, [key]: value } };
 }
 
 /** Every field a section of this project has, in the order of the screen. */
-export function fieldsOf(project: Project, section: Section): string[] {
-  const { part, weld, probe, wedge } = project;
+export function fieldsOf(project: Project, section: Section, index?: number): string[] {
+  const { part, weld } = project;
+  const group = groupAt(project, index);
+  const { probe = null, wedge = null } = group ?? {};
   const own = (group: string, o: object) =>
     Object.keys(o)
       .filter((k) => k !== 'kind')
@@ -98,6 +160,8 @@ export function fieldsOf(project: Project, section: Section): string[] {
   if (section === 'part') return part.kind === 'profile' ? [] : own('part', PARTS[part.kind]);
   if (section === 'weld') return weld ? own('weld', WELDS[weld.kind]) : [];
   if (section === 'material') return MATERIAL_FIELDS;
+  if (section === 'group') return group ? groupFields(group) : [];
+  if (section !== 'probe') return [];
   return [
     ...(probe ? ['probe.kind', ...PROBE_FIELDS[probe.kind]] : []),
     ...(wedge

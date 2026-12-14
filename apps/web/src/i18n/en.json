@@ -1,7 +1,7 @@
 {
   "app": {
     "notice": "Planning and training only. Not a replacement for a qualified procedure or a performance demonstration.",
-    "model": "Drawing to scale. No simulation yet."
+    "model": "Model: rays, level 1. Beam paths and times only: no beam width, no echoes yet."
   },
   "welcome": {
     "title": "Before you start",
@@ -43,14 +43,22 @@
     "dxf": "Use a DXF drawing as the component",
     "library": "Open the library of probes, wedges and materials",
     "selectMaterial": "Edit the material",
-    "selectProbe": "Edit the probe and wedge"
+    "selectProbe": "Edit the probe and wedge",
+    "template": "New from a template",
+    "picture": "Save the drawing as a picture (PNG)",
+    "print": "Print the report, or save it as PDF",
+    "laws": "Save the focal laws as CSV",
+    "selectGroup": "Edit the groups",
+    "selectCoverage": "Show the coverage",
+    "selectReport": "Show the report"
   },
   "panel": {
     "project": "Project",
     "section": "Section",
     "properties": "Properties",
     "checks": "Checks",
-    "signals": "Signals"
+    "signals": "Signals",
+    "space": "3D view"
   },
   "step": {
     "title": "Steps",
@@ -65,7 +73,11 @@
     "later": "not built yet",
     "none": "not chosen",
     "noWeld": "no weld",
-    "noWeldText": "This component has no weld. Choose a plate, pipe, joint or nozzle to draw one."
+    "noWeldText": "This component has no weld. Choose a plate, pipe, joint or nozzle to draw one.",
+    "noCoverage": "no beams yet",
+    "print": "print or PDF",
+    "groupCount_one": "{{count}} group",
+    "groupCount_other": "{{count}} groups"
   },
   "part": {
     "plate": "Plate",
@@ -179,7 +191,29 @@
     "wedge.radius": "Radius of the face",
     "wedge.length": "Length",
     "wedge.width": "Width",
-    "wedge.tall": "Height of the wedge"
+    "wedge.tall": "Height of the wedge",
+    "group.kind": "Technique",
+    "group.wave": "Wave",
+    "group.face": "Probe stands on",
+    "group.side": "Probe is",
+    "group.offset": "Centre to probe front",
+    "group.travel": "Moves back by",
+    "group.skew": "Skew",
+    "group.first": "First element",
+    "group.active": "Active elements",
+    "group.step": "Elements per step",
+    "group.angle": "Angle in the part",
+    "group.angleFrom": "First angle",
+    "group.angleTo": "Last angle",
+    "group.angleStep": "Angle step",
+    "group.focusOn": "Focus",
+    "group.focus": "Focus distance",
+    "group.focusTilt": "Tilt of the focus line",
+    "group.legFrom": "Counts from leg",
+    "group.legTo": "Counts to leg",
+    "group.pcs": "Probe distance (PCS)",
+    "group.depth": "Depth of the zone",
+    "plan.bevelLimit": "Largest angle from square"
   },
   "short": {
     "part.thickness": "Wall",
@@ -199,7 +233,8 @@
     "part.od": "OD",
     "part.neckDiameter": "Neck",
     "part.height": "Height",
-    "part.bore": "Bore"
+    "part.bore": "Bore",
+    "group.offset": "Offset"
   },
   "hint": {
     "scrub": "Drag left or right to change. Arrow keys work in the field."
@@ -226,7 +261,11 @@
     "keywayOutside": "The keyway does not fit on the shaft",
     "stepOrder": "Each step must be at least as wide as the one before it",
     "outlineOpen": "These values give no closed outline",
-    "shapeCrosses": "These values give an outline that crosses itself"
+    "shapeCrosses": "These values give an outline that crosses itself",
+    "apertureTooLarge": "There are not so many elements after the first one",
+    "anglesSwapped": "The last angle is smaller than the first one",
+    "tooManyBeams": "More than 200 beams. Make the step larger",
+    "legsSwapped": "The last leg comes before the first one"
   },
   "read": {
     "tooLarge": "Not opened: the file is too large for a project",
@@ -235,8 +274,8 @@
     "invalid": "Not opened. {{problem}}"
   },
   "check": {
-    "none": "Nothing wrong with the geometry",
-    "noneMore": "Coverage is not checked yet. That part is not built",
+    "none": "Nothing to report",
+    "noneMore": "No numbers are missing and no beam gives a warning. This says nothing about your procedure.",
     "noWeldArea": "The weld has no area",
     "noWeldAreaDo": "Give it a bevel angle or a root gap",
     "noHaz": "The HAZ width is zero",
@@ -244,7 +283,35 @@
     "coarse": "Coarse grain: straight rays are not reliable here",
     "coarseDo": "The sound bends and scatters. Check on a real block of this material",
     "missing": "{{what}}: numbers are missing",
-    "missingDo": "{{names}}. Type them from the data sheet"
+    "missingDo": "{{names}}. Type them from the data sheet",
+    "needsGroup": "Group {{name}}",
+    "noProbe": "No probe yet",
+    "noProbeDo": "Choose one from the library",
+    "noFace": "There is no surface here to stand on",
+    "noFaceDo": "Choose another place for the probe",
+    "noSpeed": "The speed of this wave is not known",
+    "noSpeedDo": "Type it in the material, or choose the other wave",
+    "needs": "Beams need more numbers",
+    "needsDo": "{{names}}. Type them from the data sheet",
+    "overCap": "The probe does not lie on the surface",
+    "overCapDo": "It stands over the weld cap, a step or an end. Move it",
+    "skewOnCurve": "Skew works on flat parts only",
+    "skewOnCurveDo": "Set the skew to 0",
+    "exitOutside": "A beam leaves in front of the wedge",
+    "exitOutsideDo": "Use other elements, or a longer wedge",
+    "exitPoint": "The size of the wedge is not known",
+    "exitPointDo": "The distance counts to the beam exit point, not to the front",
+    "noWave_one": "{{count}} angle is not possible with this wedge",
+    "noWave_other": "{{count}} angles are not possible with this wedge",
+    "noWaveDo": "Beyond the critical angle there is no such wave",
+    "zoneOutside": "This zone cannot be reached",
+    "zoneOutsideDo": "The way there or back ends at a side, a cap or a bevel that sends it elsewhere. Change the depth or the angle",
+    "lobe": "Grating lobe at {{angle}}",
+    "lobeDo": "Up to {{level}} against the beam. It can give false echoes. Use a smaller pitch, or steer less",
+    "modeChange": "The wave changes at a wall, at {{angle}}",
+    "modeChangeDo": "Only {{share}} % of the energy stays the same wave there. The next leg is weak, and other waves appear",
+    "gap": "{{share}} % of the weld is not between beams",
+    "gapDo": "See the stripes on the drawing"
   },
   "signals": {
     "title": "No signals yet",
@@ -329,6 +396,37 @@
       "flat": "Flat",
       "AOD": "Curved around a pipe",
       "COD": "Curved along a pipe"
+    },
+    "group.kind": {
+      "sector": "Sector scan",
+      "linear": "Linear scan",
+      "compound": "Compound scan",
+      "single": "One beam of an array",
+      "conventional": "Single probe",
+      "pitch-catch": "Pitch-catch",
+      "tandem": "Tandem",
+      "tofd": "TOFD"
+    },
+    "group.wave": {
+      "T": "Shear",
+      "L": "Longitudinal"
+    },
+    "group.face": {
+      "top": "Top, outside",
+      "bottom": "Bottom, inside",
+      "left": "Left side or end",
+      "right": "Right side or end"
+    },
+    "group.side": {
+      "before": "Left of centre, above",
+      "after": "Right of centre, below"
+    },
+    "group.focusOn": {
+      "none": "No focus",
+      "depth": "At a depth",
+      "path": "At a sound path",
+      "projection": "At a distance in front",
+      "plane": "On a line through the weld"
     }
   },
   "value": {
@@ -402,5 +500,203 @@
     "crosses": "Not opened: an outline crosses itself",
     "shape": "Not opened: the drawing has a shape of type {{name}}. Only lines, arcs, circles and flat polylines can be used",
     "open": "Not opened: the outline has an open end near x {{x}}, y {{y}} {{unit}}"
+  },
+  "group": {
+    "title": "Groups",
+    "add": "Add a group",
+    "copy": "Copy to the other side",
+    "copySame": "Copy",
+    "remove": "Remove",
+    "name": "Name of the group",
+    "none": "No group yet. A group is one probe with its wedge, its place and its beams.",
+    "template": "Start from a template",
+    "most": "8 groups at most",
+    "beam": "Beam {{n}} of {{count}}",
+    "beamAt": "Beam {{n}} of {{count}}, {{angle}}",
+    "elements": "Elements {{from}} to {{to}}",
+    "legs": "Legs of this beam",
+    "leg": "Leg",
+    "path": "Sound path",
+    "wall": "Angle at its end",
+    "kept": "Stays the same wave",
+    "numbers": "Numbers of this group",
+    "pcsAt": "Cross at 2/3 of the wall",
+    "ofGroup": "Group {{name}}",
+    "noBeams": "No beams. See Checks.",
+    "laws": "Save focal laws (CSV)",
+    "flat-before": "from the left",
+    "flat-after": "from the right",
+    "side-before": "from above",
+    "side-after": "from below"
+  },
+  "coverage": {
+    "title": "Coverage",
+    "weld": "Weld seen",
+    "haz": "HAZ seen",
+    "none": "Coverage needs a weld and at least one group with beams.",
+    "busy": "Working it out",
+    "meaning": "Seen means: between two beams that are closer together than one beam is wide. It does not mean that every flaw there gives an echo.",
+    "bevel": "Angle on the fusion faces",
+    "bevelText": "0° is square to the face. Lack of fusion lies on these faces and echoes best when the beam meets it square.",
+    "face": "Face",
+    "faceLeft": "Left, z {{from}} to {{to}}",
+    "faceRight": "Right, z {{from}} to {{to}}",
+    "best": "Best",
+    "worst": "Worst",
+    "reached": "Reached",
+    "within": "Within {{limit}}",
+    "never": "not reached",
+    "skip_oneBeam": "Group {{name}}: one beam has no area. Give it a movement to count it.",
+    "skip_oneZone": "Group {{name}}: a tandem pair looks at one depth only. It is not counted.",
+    "skip_noPulse": "Group {{name}}: not counted, because the bandwidth or the size of the probe is not known.",
+    "showBeams": "Beams",
+    "showCoverage": "Coverage",
+    "faceFlat": "Flat, x {{from}} to {{to}}"
+  },
+  "explain": {
+    "open": "Explain: {{name}}",
+    "formula": "Formula",
+    "from": "With",
+    "source": "Source",
+    "test": "Checked by",
+    "close": "Close",
+    "wavelength": {
+      "name": "Wavelength",
+      "what": "One wave is this long in the part. Flaws much smaller than this echo weakly.",
+      "formula": "λ = c / f",
+      "source": "Krautkramer, Ultrasonic Testing of Materials, 1990",
+      "test": "Hand sums in ray.test.ts"
+    },
+    "inWedge": {
+      "name": "Angle in the wedge",
+      "what": "The beam leaves the wedge at this angle and bends at the surface (Snell).",
+      "formula": "sin θ₁ = sin θ · c₁ / c",
+      "source": "PHYSICS.md section 1. Snell",
+      "test": "Cases R01 to R05"
+    },
+    "entry": {
+      "name": "Centre to beam entry",
+      "what": "Distance along the surface from the weld centre, or from the middle of the face, to the place where this beam enters the part.",
+      "formula": "from the ray through the wedge",
+      "source": "PHYSICS.md section 4.2",
+      "test": "beams.test.ts, place of a beam by hand"
+    },
+    "nearField": {
+      "name": "Near field length",
+      "what": "Measured in the part without the wedge. Before this distance the beam has no regular shape. It can be focused only inside it.",
+      "formula": "round: N = (D² − λ²) / 4λ     array: N = k D² / 4λ, k from 0.99 to 1.37",
+      "source": "PHYSICS.md section 3.1 and 3.2. Schmerr, Fundamentals of Ultrasonic NDE, 2016",
+      "test": "ray.test.ts, near field by hand"
+    },
+    "spread": {
+      "name": "Beam spread, half angle",
+      "what": "At this angle beside the middle line an echo is 6 dB lower. For sending and receiving, far from the probe.",
+      "formula": "sin γ = K λ / D",
+      "source": "PHYSICS.md section 3.1",
+      "test": "Case B04, 3.492°"
+    },
+    "lobe": {
+      "name": "Grating lobe",
+      "what": "The array also sends to a second angle φ, because its pitch is large for the wave. The level is against the beam itself, for sending and receiving. A short pulse makes it lower.",
+      "formula": "sin φ = sin θ − λ / p",
+      "source": "PHYSICS.md section 4.1. Wooh and Shi, 1999",
+      "test": "Case R24, 3.389°"
+    },
+    "crossing": {
+      "name": "Depth where the beams cross",
+      "what": "The middle lines of the two beams meet at this depth.",
+      "formula": "d = PCS / (2 tan θ)",
+      "source": "PHYSICS.md section 8. Charlesworth and Temple, 2001",
+      "test": "Case R20"
+    },
+    "lateral": {
+      "name": "Lateral wave arrives",
+      "what": "The wave straight under the surface from probe to probe. Time without wedges and cables.",
+      "formula": "t = PCS / c",
+      "source": "PHYSICS.md section 8",
+      "test": "Case R20, 9.7525 µs"
+    },
+    "backWall": {
+      "name": "Back wall echo arrives",
+      "what": "Time without wedges and cables.",
+      "formula": "t = 2 √((PCS/2)² + T²) / c",
+      "source": "PHYSICS.md section 8",
+      "test": "Case R20, 12.9014 µs"
+    },
+    "near": {
+      "name": "Hidden under the surface",
+      "what": "Echoes from this layer start before the lateral wave has ended.",
+      "formula": "d = √((c tₚ/2)² + c tₚ PCS/2)",
+      "source": "PHYSICS.md section 8",
+      "test": "ray.test.ts, dead zones by hand"
+    },
+    "far": {
+      "name": "Hidden above the back wall",
+      "what": "Echoes from this layer end after the back wall echo has started. In the middle between the probes.",
+      "formula": "d = T − √((s − c tₚ/2)² − (PCS/2)²),  s = √((PCS/2)² + T²)",
+      "source": "PHYSICS.md section 8",
+      "test": "ray.test.ts, dead zones by hand"
+    },
+    "tandem": {
+      "name": "Distance between the two probes",
+      "what": "From beam to beam on the surface. One beam goes to the face at this depth, is thrown back like by a mirror, and comes up after the far wall.",
+      "formula": "on a straight face: 2 (T − d) tan θ",
+      "source": "Geometry of a mirror, traced with rays",
+      "test": "beams.test.ts, tandem on a square face"
+    },
+    "coverage": {
+      "name": "Coverage",
+      "what": "Share of the area of the weld, or of the HAZ, that lies between beams. Beams must be closer together than one beam is wide. TOFD: the area that both probes see, without the two hidden layers. Outside the first and last beam nothing counts.",
+      "formula": "width at −6 dB = 0.886 λ s / D",
+      "source": "PHYSICS.md section 3.1. The rule for counting is ours: DECISIONS.md",
+      "test": "beams.test.ts, five cases by hand, within 1 point"
+    },
+    "bevel": {
+      "name": "Angle on the fusion faces",
+      "what": "The smallest angle between any beam of any group and the line square to the face, at every millimetre of the face.",
+      "formula": "cos α = beam · normal",
+      "source": "Geometry of the rays",
+      "test": "beams.test.ts, angle on the fusion face"
+    }
+  },
+  "template": {
+    "title": "New from a template",
+    "text": "Examples to learn with. The values are ours, not from a standard or a procedure.",
+    "plate": "Plate, single V",
+    "plateText": "Sector scan from both sides, 64 elements",
+    "pipe": "Pipe, girth weld",
+    "pipeText": "Sector scan from both sides, 16 elements, three legs",
+    "tofd": "Thick plate, TOFD",
+    "tofdText": "TOFD with a sector scan from both sides",
+    "nozzle": "Nozzle, set-on",
+    "nozzleText": "Sector scan from the nozzle",
+    "bolt": "Bolt",
+    "boltText": "Straight beam from the end",
+    "shaft": "Shaft",
+    "shaftText": "Straight beam from the end"
+  },
+  "report": {
+    "title": "Report",
+    "text": "A report with the drawing, the groups, the coverage and the warnings. Your browser prints it, or saves it as PDF.",
+    "print": "Print or save as PDF",
+    "picture": "Save drawing (PNG)",
+    "heading": "Scan plan",
+    "date": "Date",
+    "by": "Prepared by",
+    "checked": "Checked by",
+    "component": "Component",
+    "weld": "Weld",
+    "material": "Material",
+    "group": "Group {{name}}",
+    "coverage": "Coverage",
+    "notes": "Warnings",
+    "noNotes": "None",
+    "model": "Model: rays, level 1. Beam paths, times and delays only. No beam width, no echoes.",
+    "app": "Made with UltraSim NDT"
+  },
+  "space": {
+    "label": "3D view of the part with its probes and beams. Drag or use the arrow keys to turn, wheel or plus and minus to zoom.",
+    "loading": "Loading the 3D view",
+    "none": "This device cannot show 3D"
   }
 }

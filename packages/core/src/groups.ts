@@ -1,0 +1,153 @@
+import { z } from 'zod';
+import { CHOICES, LIMITS, type ChoiceField, type Field } from './fields.ts';
+import { probeSchema, wedgeSchema, type Probe, type Wedge } from './library/records.ts';
+
+const number = (field: Field) => {
+  const [min, max] = LIMITS[field];
+  return z.number().min(min).max(max);
+};
+const whole = (field: Field) => number(field).int();
+
+/** One set-up: a probe, its wedge, where it stands and what its beams do. Every group holds every number. */
+export const groupSchema = z
+  .object({
+    name: z.string().trim().min(1).max(60),
+    probe: probeSchema.nullable(),
+    wedge: wedgeSchema.nullable(),
+    kind: z.enum(CHOICES['group.kind']),
+    wave: z.enum(CHOICES['group.wave']),
+    face: z.enum(CHOICES['group.face']),
+    side: z.enum(CHOICES['group.side']),
+    /** From the weld centre to the front of the wedge, along the surface. For pairs: to the middle of the pair. */
+    offset: number('group.offset'),
+    /** How far the probe is moved back from there while scanning. */
+    travel: number('group.travel'),
+    skew: number('group.skew'),
+    first: whole('group.first'),
+    active: whole('group.active'),
+    step: whole('group.step'),
+    angle: number('group.angle'),
+    angleFrom: number('group.angleFrom'),
+    angleTo: number('group.angleTo'),
+    angleStep: number('group.angleStep'),
+    focusOn: z.enum(CHOICES['group.focusOn']),
+    focus: number('group.focus'),
+    focusTilt: number('group.focusTilt'),
+    legFrom: whole('group.legFrom'),
+    legTo: whole('group.legTo'),
+    pcs: number('group.pcs'),
+    depth: number('group.depth'),
+  })
+  .superRefine((g, ctx) => {
+    const refuse = (path: string, message: GroupReason) =>
+      ctx.addIssue({ code: 'custom', path: [path], message });
+    const elements = g.probe?.elements ?? null;
+    if (isArray(g.kind) && elements !== null && g.first + g.active - 1 > elements)
+      refuse('active', 'apertureTooLarge');
+    if (g.angleFrom > g.angleTo) refuse('angleTo', 'anglesSwapped');
+    if ((g.angleTo - g.angleFrom) / g.angleStep > MOST_BEAMS) refuse('angleStep', 'tooManyBeams');
+    if (g.legFrom > g.legTo) refuse('legTo', 'legsSwapped');
+  });
+
+export const MOST_GROUPS = 8;
+export const MOST_BEAMS = 200;
+export type GroupReason = 'apertureTooLarge' | 'anglesSwapped' | 'tooManyBeams' | 'legsSwapped';
+export type Group = z.infer<typeof groupSchema>;
+export type GroupKind = Group['kind'];
+
+/** These steer with several elements. The others use one fixed beam. */
+export const isArray = (kind: GroupKind) => ['sector', 'linear', 'compound', 'single'].includes(kind);
+/** Two probes that face each other across the weld. */
+export const isPair = (kind: GroupKind) => kind === 'tofd' || kind === 'pitch-catch';
+const hasArray = (probe: Probe | null) => !!probe && probe.elements !== null;
+
+const mm = (v: number) => v / 1000;
+/** First values are ours, for a first look. They are not from a standard. */
+const START: Omit<Group, 'name' | 'probe' | 'wedge' | 'kind' | 'wave'> = {
+  face: 'top',
+  side: 'before',
+  offset: mm(15),
+  travel: 0,
+  skew: 0,
+  first: 1,
+  active: 16,
+  step: 1,
+  angle: 60,
+  angleFrom: 45,
+  angleTo: 70,
+  angleStep: 1,
+  focusOn: 'none',
+  focus: mm(30),
+  focusTilt: 90,
+  legFrom: 1,
+  legTo: 2,
+  pcs: mm(58),
+  depth: mm(10),
+};
+
+/** Another probe. The technique and the aperture follow when the old ones are not possible with it. */
+export function withProbe(group: Group, probe: Probe | null): Group {
+  const next = { ...group, probe };
+  if (!probe) return next;
+  if (probe.kind === 'tofd' && !isPair(group.kind)) next.kind = 'tofd';
+  else if (probe.elements === null && isArray(group.kind)) next.kind = 'conventional';
+  else if (hasArray(probe) && group.kind === 'conventional') next.kind = 'sector';
+  if (next.kind === 'tofd') next.wave = 'L';
+  if (probe.elements !== null) {
+    next.first = Math.min(group.first, probe.elements);
+    next.active = Math.min(group.active, probe.elements - next.first + 1);
+  }
+  return next;
+}
+
+/** Another wedge. The wave and the nominal angle come with it. */
+export function withWedge(group: Group, wedge: Wedge | null): Group {
+  if (!wedge) return { ...group, wedge };
+  const wave = group.kind === 'tofd' ? 'L' : (wedge.wave ?? group.wave);
+  return { ...group, wedge, wave, angle: wedge.nominal ?? group.angle };
+}
+
+/** Another technique, with the wave that it needs. */
+export const withKind = (group: Group, kind: GroupKind): Group => ({
+  ...group,
+  kind,
+  wave: kind === 'tofd' ? 'L' : group.wave,
+});
+
+export function newGroup(name: string, probe: Probe | null = null, wedge: Wedge | null = null): Group {
+  const kind = !probe || hasArray(probe) ? 'sector' : 'conventional';
+  return withWedge(withProbe({ name, ...START, kind, wave: 'T', probe, wedge: null }, probe), wedge);
+}
+
+/** The fields that mean something for this group, in the order of the screen. */
+export function groupFields(g: Group): (Field | ChoiceField)[] {
+  const fixed = g.wedge !== null && g.wedge.angle !== null && g.wedge.velocity !== null;
+  const array: (Field | ChoiceField)[] = ['group.first', 'group.active'];
+  const own: Record<GroupKind, (Field | ChoiceField)[]> = {
+    sector: [...array, 'group.angleFrom', 'group.angleTo', 'group.angleStep'],
+    linear: [...array, 'group.step', 'group.angle'],
+    compound: [...array, 'group.angleFrom', 'group.angleTo', 'group.angleStep'],
+    single: [...array, 'group.angle', 'group.travel'],
+    conventional: [...(fixed ? [] : (['group.angle'] as const)), 'group.travel', 'group.skew'],
+    tofd: ['group.pcs', ...(fixed ? [] : (['group.angle'] as const))],
+    'pitch-catch': ['group.pcs', ...(fixed ? [] : (['group.angle'] as const))],
+    tandem: ['group.depth', ...(fixed ? [] : (['group.angle'] as const))],
+  };
+  return [
+    'group.kind',
+    ...(g.kind === 'tofd' ? [] : (['group.wave'] as const)),
+    'group.face',
+    ...(isPair(g.kind) ? [] : (['group.side'] as const)),
+    ...(g.kind === 'tandem' ? [] : (['group.offset'] as const)),
+    ...own[g.kind],
+    ...(isArray(g.kind)
+      ? ([
+          'group.focusOn',
+          ...(g.focusOn === 'none' ? [] : (['group.focus'] as const)),
+          ...(g.focusOn === 'plane' ? (['group.focusTilt'] as const) : []),
+          'group.skew',
+        ] as const)
+      : []),
+    ...(isPair(g.kind) || g.kind === 'tandem' ? [] : (['group.legFrom', 'group.legTo'] as const)),
+  ];
+}

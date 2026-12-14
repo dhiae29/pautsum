@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { registerSW } from 'virtual:pwa-register';
 import { App } from './App.tsx';
 import { loadOwn } from './library.ts';
+import { startCoverage } from './plan.ts';
 import { openAtStart, startAutosave } from './projects.ts';
 import './styles.css';
 
@@ -12,6 +13,7 @@ registerSW({ immediate: true });
 void loadOwn();
 void openAtStart().then(() => {
   startAutosave();
+  startCoverage();
   createRoot(document.getElementById('root') as HTMLElement).render(
     <StrictMode>
       <App />
