@@ -2,6 +2,7 @@ import {
   isArray,
   isPair,
   sectionOf,
+  usesElements,
   type Edge,
   type Field,
   type Group,
@@ -72,6 +73,8 @@ export interface GroupPlan {
   cone: { low: number; high: number } | null;
   /** Tandem only: place on the fusion face. */
   zone: Point | null;
+  /** TFM only: where the reference point of the probe stands. It has no beams. */
+  stand: Pick<Beam, 'stand' | 'way'> | null;
   trouble: Trouble[];
 }
 
@@ -299,7 +302,7 @@ export function fixedAngle(g: Group, c: number): number | null {
 const MOVE = 2e-3;
 
 /** Pairs and tandems stand square to the weld. */
-export const skewOf = (g: Group) => (isPair(g.kind) || g.kind === 'tandem' ? 0 : g.skew);
+export const skewOf = (g: Group) => (isPair(g.kind) || g.kind === 'tandem' || g.kind === 'tfm' ? 0 : g.skew);
 
 function settingOf(project: Project, group: Group): Setting | null {
   const both = speeds(project.material, group.wave);
@@ -336,6 +339,7 @@ export function planGroup(project: Project, group: Group): GroupPlan {
     moves: false,
     cone: null,
     zone: null,
+    stand: null,
     trouble: [],
   };
   const stop = (t: Trouble) => {
@@ -350,7 +354,7 @@ export function planGroup(project: Project, group: Group): GroupPlan {
 
   const set = settingOf(project, group) as Setting;
   const skew = skewOf(group);
-  const steered = isArray(group.kind);
+  const steered = usesElements(group.kind);
   const row = elementsOf(group);
   const known = row.needs.length === 0;
   if (steered && !known) return stop({ code: 'needs', fields: row.needs });
@@ -389,6 +393,10 @@ export function planGroup(project: Project, group: Group): GroupPlan {
     const frame = frameAt(-way * group.offset, way);
     if (skew !== 0 && frame.stand.radius > 0) return stop({ code: 'skewOnCurve' });
     addShape(frame);
+    if (group.kind === 'tfm') {
+      plan.stand = { stand: frame.s, way };
+      return plan;
+    }
     const places = Math.floor((count - first + 1 - active) / group.step) + 1;
     if (group.kind === 'sector') for (const a of angles(group)) push(beamOf(set, aperture(frame, first), a));
     else if (group.kind === 'linear')

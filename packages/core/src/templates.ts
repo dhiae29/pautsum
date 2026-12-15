@@ -1,7 +1,15 @@
-import { newGroup, withWedge, type Group } from './groups.ts';
+import { newGroup, withKind, withWedge, type Group } from './groups.ts';
 import { LIBRARY, type Probe, type Wedge } from './library/index.ts';
 import { PARTS, WELDS, type PartKind, type WeldKind } from './parts.ts';
-import { defaultProject, withPart, withWeld, type Part, type Project, type Weld } from './project.ts';
+import {
+  defaultProject,
+  frameOn,
+  withPart,
+  withWeld,
+  type Part,
+  type Project,
+  type Weld,
+} from './project.ts';
 
 const mm = (v: number) => v / 1000;
 /** Templates use the made-up example records, so that no maker is recommended. */
@@ -45,6 +53,11 @@ export const TEMPLATES = {
       { ...newGroup('3', tofd(), tofdWedge()), offset: 0, pcs: mm(92) },
     ],
   }),
+  tfm: (p) => {
+    const next = weld(part(p, 'plate'), 'single-v');
+    const group = withKind(newGroup('1', array(), arrayWedge()), 'tfm');
+    return { ...next, groups: both({ ...group, ...frameOn(next), offset: mm(12) }) };
+  },
   nozzle: (p) => ({
     ...part(p, 'nozzle-set-on'),
     groups: [{ ...newGroup('1', small(), smallWedge()), face: 'right', offset: mm(25), legTo: 3 }],

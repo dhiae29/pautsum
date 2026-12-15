@@ -13,6 +13,7 @@ import {
   metalPath,
   pick,
   pickFlaw,
+  toScreen,
   pickShape,
   toPart,
   zoomView,
@@ -153,6 +154,19 @@ export function SectionView({ readOnly = false, fixed = false }: { readOnly?: bo
     if (show.field && sound.of === project && sound.index === active && field && typeof field !== 'string')
       drawField(g, field, view, color, metalPath(project, view));
     if (show.beams) drawBeams(g, plansOf(project), view, color, active, beam);
+    // The frame of each TFM group: where its picture is worked out.
+    project.groups.forEach((t, i) => {
+      if (t.kind !== 'tfm' || !show.beams) return;
+      const [x1, y1] = toScreen(view, [t.frameLeft, t.frameTop]);
+      const [x2, y2] = toScreen(view, [t.frameRight, t.frameBottom]);
+      g.save();
+      g.strokeStyle = color('accent');
+      g.globalAlpha = i === active ? 1 : 0.5;
+      g.lineWidth = 1.5;
+      g.setLineDash([6, 4]);
+      g.strokeRect(x1, y1, x2 - x1, y2 - y1);
+      g.restore();
+    });
     drawFlaws(g, project, view, color, selected === 'flaws' ? flaw : -1, !!shown);
     drawDimensions(g, dimensions(project, view, label), color);
     // `theme` is read through the CSS variables.

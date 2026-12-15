@@ -51,6 +51,13 @@ interface Ui {
   scan: 'sector' | 'along' | 'top' | 'side';
   /** Counts requests to fit the drawing. */
   fit: number;
+  /** The TFM panel: what it shows, the target of its maps, and the group beside it. */
+  tfm: {
+    show: 'picture' | 'sets' | 'sensitivity' | 'spot';
+    flat: boolean;
+    angle: number;
+    compare: number | null;
+  };
 }
 
 export const useUi = create<Ui>()(() => ({
@@ -66,6 +73,7 @@ export const useUi = create<Ui>()(() => ({
   marks: null,
   scan: 'sector',
   fit: 0,
+  tfm: { show: 'picture', flat: false, angle: 90, compare: null },
 }));
 
 export const say = (text: string, bad = false) => useUi.setState({ message: { text, bad } });

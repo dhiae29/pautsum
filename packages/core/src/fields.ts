@@ -93,6 +93,8 @@ export const LIMITS = {
   'group.pcs': [mm(2), mm(5000)],
   'group.depth': [0, mm(1000)],
   'plan.bevelLimit': [0, 90],
+  /** The most that a peak between two pixels may lose, dB. */
+  'plan.gridLimit': [0.1, 20],
   'flaw.x': [mm(-5000), mm(5000)],
   'flaw.z': [mm(-1000), mm(5000)],
   'flaw.y': [mm(-5000), mm(5000)],
@@ -114,6 +116,12 @@ export const LIMITS = {
   'group.gateILevel': [1, 100],
   /** More or less than the gain that puts the reference hole at 80 % of the screen, dB. */
   'group.gain': [-60, 80],
+  /** The frame of a TFM picture, in the axes of the drawing, and the size of its pixels. */
+  'group.frameLeft': [mm(-5000), mm(5000)],
+  'group.frameRight': [mm(-5000), mm(5000)],
+  'group.frameTop': [mm(-1000), mm(5000)],
+  'group.frameBottom': [mm(-1000), mm(5000)],
+  'group.pixel': [mm(0.01), mm(2)],
   'signal.hole': [mm(0.5), mm(10)],
   'signal.path': [mm(1), mm(2000)],
   /** Grain noise this far under the reference hole, dB. */
@@ -170,6 +178,7 @@ const OTHER: Partial<Record<Field, Quantity>> = {
   'group.gateBLevel': 'share',
   'group.gateILevel': 'share',
   'group.gain': 'gain',
+  'plan.gridLimit': 'gain',
   'signal.noise': 'gain',
 };
 export const quantityOf = (field: string): Quantity => OTHER[field as Field] ?? 'length';
@@ -191,6 +200,30 @@ export const UNITS: Record<Quantity, { si: number; sign: string }> = {
 
 /** Fields with a list of words instead of a number. */
 export const CHOICES = {
+  /** Path sets of TFM: the waves on the way there and on the way back, each in the order of travel. */
+  'group.paths': [
+    'T-T',
+    'L-L',
+    'L-T',
+    'TT-T',
+    'TT-L',
+    'TL-T',
+    'TL-L',
+    'LT-T',
+    'LT-L',
+    'LL-T',
+    'LL-L',
+    'TT-TT',
+    'TL-TT',
+    'TL-LT',
+    'LT-TT',
+    'LT-TL',
+    'LT-LT',
+    'LL-TT',
+    'LL-TL',
+    'LL-LT',
+    'LL-LL',
+  ],
   'part.taperOn': ['back', 'scan'],
   'material.group': [
     'steel',
@@ -221,7 +254,17 @@ export const CHOICES = {
   /** Which point of the array `height` and `front` belong to. Element 1 is the lowest, at the back. */
   'wedge.reference': ['first', 'centre'],
   'wedge.contour': ['flat', 'AOD', 'COD'],
-  'group.kind': ['sector', 'linear', 'compound', 'single', 'conventional', 'pitch-catch', 'tandem', 'tofd'],
+  'group.kind': [
+    'sector',
+    'linear',
+    'compound',
+    'single',
+    'conventional',
+    'pitch-catch',
+    'tandem',
+    'tofd',
+    'tfm',
+  ],
   'group.wave': ['T', 'L'],
   /** The surface the probe stands on. left and right: an end, or the side of a branch. */
   'group.face': ['top', 'bottom', 'left', 'right'],

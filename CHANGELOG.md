@@ -1,5 +1,15 @@
 # Changelog
 
+## Rebuild, Phase 7: FMC and TFM (2026-12-15)
+
+- New group kind TFM, with the template "Plate, TFM". Choose a frame, a pixel size and one of 21 path sets (direct, half skip, full skip).
+- The picture is worked out from element data of the signal model, on the GPU when the browser has one, else on all processor cores. Two set-ups can be shown side by side.
+- Path sets: each with a small drawing and its level in the weld. Sensitivity map for a hole or a flat flaw at your angle. Spot size map.
+- Grid check: the loss for your pixel size, against a limit you type (starts at 2 dB).
+- The TFM frame is drawn on the section. Coverage does not count TFM groups.
+- Checked against S20 and S21 and our own tests: `docs/VALIDATION.md`. Not yet against a real recording.
+- Faster: a part with a curved outline is found inside or outside many times quicker.
+
 ## Fixes after the review of phase 6 (2026-12-14)
 
 - The echo of a round hole has a number at every size and frequency. Before, 54 library probes of 7.5 MHz and more gave no signals.

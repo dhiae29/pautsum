@@ -1,3 +1,4 @@
+import { tfmOnly } from './notes.ts';
 import {
   emptyRecord,
   PARTS,
@@ -59,7 +60,11 @@ export function StepsPanel() {
     material: material.name,
     probe: probe?.name ?? t('step.none'),
     group: groups.length ? t('step.groupCount', { count: groups.length }) : t('step.none'),
-    coverage: coverage ? percent(coverage.weld) : t('step.noCoverage'),
+    coverage: tfmOnly(groups)
+      ? t('step.tfmCoverage')
+      : coverage
+        ? percent(coverage.weld)
+        : t('step.noCoverage'),
     flaws: flaws.length ? t('step.flawCount', { count: flaws.length }) : t('step.none'),
     signals: t(`choice.signal.correction.${signal.correction}`),
     report: t('step.print'),

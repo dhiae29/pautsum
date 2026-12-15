@@ -311,3 +311,86 @@ export function arrivalsAt(fan: Fan, leg: number, x: number, z: number, speed: n
     });
   }
 }
+
+/** Places in rows: x of column i is x0 + i dx, z of row j is z0 + j dz. */
+export interface Lattice {
+  x0: number;
+  dx: number;
+  nx: number;
+  z0: number;
+  dz: number;
+  nz: number;
+}
+/**
+ * Earliest arrival on one leg at every place of a lattice, written into `into` where it is earlier (start it with
+ * Infinity). The same time as arrivalsAt, which must change with it (test in fan.test.ts). Each two rays next to each
+ * other paint only the places between them, row by row: much faster than asking every ray for every place.
+ */
+export function firstTimes(fan: Fan, leg: number, speed: number, g: Lattice, into: Float32Array) {
+  const { rays, beside } = fan.sheets[leg] as Sheet;
+  const n = rays.length / F.count;
+  const get = (i: number) => rays[i] as number;
+  const xs = new Float64Array(4);
+  const zs = new Float64Array(4);
+  for (let k = 1; k < n; k++) {
+    const at = k * F.count;
+    const was = at - F.count;
+    if (rays[at + F.way] !== rays[was + F.way]) continue;
+    const [la, lb] = [get(was + F.length), get(at + F.length)];
+    if (la <= 0 && lb <= 0) continue;
+    xs.set([
+      get(was + F.ax),
+      get(at + F.ax),
+      get(at + F.ax) + lb * get(at + F.dx),
+      get(was + F.ax) + la * get(was + F.dx),
+    ]);
+    zs.set([
+      get(was + F.az),
+      get(at + F.az),
+      get(at + F.az) + lb * get(at + F.dz),
+      get(was + F.az) + la * get(was + F.dz),
+    ]);
+    const top = Math.max(0, Math.ceil((Math.min(...zs) - g.z0) / g.dz - 1e-9));
+    const bottom = Math.min(g.nz - 1, Math.floor((Math.max(...zs) - g.z0) / g.dz + 1e-9));
+    for (let r = top; r <= bottom; r++) {
+      const z = g.z0 + r * g.dz;
+      // Where this row crosses the hull of the four corners: all lines between two corners.
+      let [lo, hi] = [Infinity, -Infinity];
+      for (let a = 0; a < 4; a++)
+        for (let b = a + 1; b < 4; b++) {
+          const [za, zb] = [zs[a] as number, zs[b] as number];
+          if ((za - z) * (zb - z) > 0) continue;
+          const [xa, xb] = [xs[a] as number, xs[b] as number];
+          const x = za === zb ? null : xa + ((xb - xa) * (z - za)) / (zb - za);
+          lo = Math.min(lo, x ?? Math.min(xa, xb));
+          hi = Math.max(hi, x ?? Math.max(xa, xb));
+        }
+      const c0 = Math.max(0, Math.ceil((lo - g.x0) / g.dx - 1e-9));
+      const c1 = Math.min(g.nx - 1, Math.floor((hi - g.x0) / g.dx + 1e-9));
+      for (let c = c0; c <= c1; c++) {
+        const x = g.x0 + c * g.dx;
+        const last =
+          (beside[3 * k - 3] as number) * x +
+          (beside[3 * k - 2] as number) * z +
+          (beside[3 * k - 1] as number);
+        const off =
+          (beside[3 * k] as number) * x + (beside[3 * k + 1] as number) * z + (beside[3 * k + 2] as number);
+        if (!(last * off <= 0) || last === 0) continue;
+        const gap = Math.abs(last) + Math.abs(off);
+        if (gap === 0) continue;
+        const f = Math.abs(last) / gap;
+        const go = (x - get(at + F.ax)) * get(at + F.dx) + (z - get(at + F.az)) * get(at + F.dz);
+        const goWas = (x - get(was + F.ax)) * get(was + F.dx) + (z - get(was + F.az)) * get(was + F.dz);
+        const along = goWas * (1 - f) + go * f;
+        if (along <= 1e-6 || along > la * (1 - f) + lb * f + 1e-6) continue;
+        const bend = get(was + F.dx) * get(at + F.dz) - get(was + F.dz) * get(at + F.dx);
+        const curve = (Math.abs(last * off) * Math.abs(bend)) / (2 * gap * speed);
+        const opens = Math.sign(bend) === Math.sign(off - last) ? -1 : 1;
+        const time =
+          (get(was + F.time) + goWas / speed) * (1 - f) + (get(at + F.time) + go / speed) * f + opens * curve;
+        const i = r * g.nx + c;
+        if (time < (into[i] as number)) into[i] = time;
+      }
+    }
+  }
+}

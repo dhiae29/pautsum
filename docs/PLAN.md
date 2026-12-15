@@ -64,11 +64,11 @@ Every phase ends the same way: all tests pass, I check the screenshots myself, s
 **Builds:** element data, images per path set, sensitivity map, point spread, grid check, set-up A against B.
 
 **Done when**
-- [ ] A point appears where it is, within half a pixel (S20)
-- [ ] Its size agrees with the calculated values within 2 % (S21)
+- [x] A point appears where it is, within half a pixel (S20)
+- [x] Its size agrees with the calculated values within 2 % (S21)
 - [ ] A real recording of a 1 mm hole (open data, Velichko and Croxford 2018, CC BY 4.0) shows the hole at 20 mm, within 0.5 mm (S23)
-- [ ] The grid check gives the same loss as moving the grid step by step
-- [ ] 64 elements, 512 x 512, 2 legs: under 1 s on the GPU
+- [x] The grid check gives the same loss as moving the grid step by step
+- [ ] 64 elements, 512 x 512, 2 legs: under 1 s on the GPU (not measured: no GPU on this computer. The GPU sum agrees with the processor within 0.1 %)
 
 ## Phase 8: Full wave
 

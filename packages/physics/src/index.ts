@@ -15,3 +15,8 @@ export * from './spot.ts';
 export * from './views.ts';
 export * from './review.ts';
 export * from './scatter.ts';
+export * from './elements.ts';
+export * from './tfm.ts';
+export * from './tfmGpu.ts';
+export * from './tfmMaps.ts';
+export * from './tfmJob.ts';

@@ -64,6 +64,8 @@ export function startSignals() {
       // A dragged probe changes many times a second. The signals follow when it is let go.
       if (!useSignals.getState().wanted || s.dragging || index < 0) return null;
       const { project } = s;
+      // TFM has its own picture (tfm.ts).
+      if (project.groups[index]?.kind === 'tfm') return null;
       return { ask: { what: 'signals', project, index }, key: { project, index, beam: 0 } };
     },
     ({ project, index }) => {
@@ -88,6 +90,7 @@ export function startSignals() {
       const { show, beam } = useUi.getState();
       if (!show.field || s.dragging || index < 0) return null;
       const { project } = s;
+      if (project.groups[index]?.kind === 'tfm') return null;
       return { ask: { what: 'field', project, index, beam }, key: { project, index, beam } };
     },
     ({ project, index, beam }) => {

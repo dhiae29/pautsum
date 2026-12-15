@@ -75,6 +75,7 @@
     "noWeld": "no weld",
     "noWeldText": "This component has no weld. Choose a plate, pipe, joint or nozzle to draw one.",
     "noCoverage": "no beams yet",
+    "tfmCoverage": "TFM: see its sensitivity map",
     "print": "print or PDF",
     "groupCount_one": "{{count}} group",
     "groupCount_other": "{{count}} groups",
@@ -216,7 +217,14 @@
     "group.legTo": "Counts to leg",
     "group.pcs": "Probe distance (PCS)",
     "group.depth": "Depth of the zone",
+    "group.paths": "Path set",
+    "group.frameLeft": "Frame, left edge",
+    "group.frameRight": "Frame, right edge",
+    "group.frameTop": "Frame, top edge",
+    "group.frameBottom": "Frame, bottom edge",
+    "group.pixel": "Pixel size",
     "plan.bevelLimit": "Largest angle from square",
+    "plan.gridLimit": "Grid check limit",
     "flaw.kind": "Type",
     "flaw.face": "Starts at",
     "flaw.side": "Weld face",
@@ -297,7 +305,10 @@
     "anglesSwapped": "The last angle is smaller than the first one",
     "tooManyBeams": "More than 200 beams. Make the step larger",
     "legsSwapped": "The last leg comes before the first one",
-    "tooManyPlaces": "The scan has more than 1000 steps. Use a shorter length or a larger step"
+    "tooManyPlaces": "The scan has more than 1000 steps. Use a shorter length or a larger step",
+    "tooManyElements": "TFM uses 128 elements at most",
+    "frameSwapped": "The frame must be at least 1 mm wide and 1 mm high",
+    "tooManyPixels": "More than 1.1 million pixels. Make the pixels larger or the frame smaller"
   },
   "read": {
     "tooLarge": "Not opened: the file is too large for a project",
@@ -509,7 +520,31 @@
       "conventional": "Single probe",
       "pitch-catch": "Pitch-catch",
       "tandem": "Tandem",
-      "tofd": "TOFD"
+      "tofd": "TOFD",
+      "tfm": "TFM (full matrix)"
+    },
+    "group.paths": {
+      "T-T": "T-T",
+      "L-L": "L-L",
+      "L-T": "L-T",
+      "TT-T": "TT-T",
+      "TT-L": "TT-L",
+      "TL-T": "TL-T",
+      "TL-L": "TL-L",
+      "LT-T": "LT-T",
+      "LT-L": "LT-L",
+      "LL-T": "LL-T",
+      "LL-L": "LL-L",
+      "TT-TT": "TT-TT",
+      "TL-TT": "TL-TT",
+      "TL-LT": "TL-LT",
+      "LT-TT": "LT-TT",
+      "LT-TL": "LT-TL",
+      "LT-LT": "LT-LT",
+      "LL-TT": "LL-TT",
+      "LL-TL": "LL-TL",
+      "LL-LT": "LL-LT",
+      "LL-LL": "LL-LL"
     },
     "group.wave": {
       "T": "Shear",
@@ -676,6 +711,7 @@
     "skip_oneBeam": "Group {{name}}: one beam has no area. Give it a movement to count it.",
     "skip_oneZone": "Group {{name}}: a tandem pair looks at one depth only. It is not counted.",
     "skip_noPulse": "Group {{name}}: not counted, because the bandwidth or the size of the probe is not known.",
+    "skip_tfm": "Group {{name}}: TFM has no beams and is not counted here. Its sensitivity map shows what it sees.",
     "showBeams": "Beams",
     "showCoverage": "Coverage",
     "faceFlat": "Flat, x {{from}} to {{to}}"
@@ -821,7 +857,9 @@
     "bolt": "Bolt",
     "boltText": "Straight beam from the end",
     "shaft": "Shaft",
-    "shaftText": "Straight beam from the end"
+    "shaftText": "Straight beam from the end",
+    "tfm": "Plate, TFM",
+    "tfmText": "TFM from both sides, 64 elements"
   },
   "report": {
     "text": "A report with the drawing, the groups, the coverage and the warnings. Your browser prints it, or saves it as PDF.",
@@ -856,5 +894,56 @@
     "ofFlaw": "Flaw {{name}}",
     "drag": "You can drag a flaw on the drawing.",
     "first": "First values are ours, to start with. Put in your own."
+  },
+  "tfm": {
+    "label": "TFM",
+    "busy": "Working out the TFM picture",
+    "busyShare": "Working out the TFM picture, {{share}} %",
+    "old": "Old picture. The new one is on its way.",
+    "show": {
+      "picture": "Picture",
+      "sets": "Path sets",
+      "sensitivity": "Sensitivity",
+      "spot": "Spot size"
+    },
+    "views": "What to show",
+    "compare": "Beside it",
+    "compareNone": "nothing",
+    "target": "Look for",
+    "targetHole": "the reference hole",
+    "targetFlat": "a flat flaw",
+    "angle": "Angle to the surface, degrees",
+    "pictureLabel": "TFM picture of group {{name}}, path set {{paths}}",
+    "sensitivityLabel": "Sensitivity map of group {{name}}, path set {{paths}}",
+    "spotLabel": "Spot size map of group {{name}}, path set {{paths}}",
+    "across": "Across",
+    "depth": "Depth",
+    "highest": "Highest: {{value}} % at {{x}}, {{z}}.",
+    "reference": "80 % is the reference hole ({{diameter}}) alone, at the + mark: where this path set sees it best.",
+    "noReference": "The reference hole is seen nowhere in the frame: the picture is to its own highest pixel.",
+    "on": {
+      "gpu": "Worked out on the GPU in {{seconds}} s.",
+      "soft": "Worked out on a GPU that the browser makes in software, in {{seconds}} s.",
+      "processor": "Worked out on the processor in {{seconds}} s."
+    },
+    "parts": "Set-up {{plan}} s, element data {{data}} s, sum {{sum}} s.",
+    "check": "Two rows also on the processor: they differ by {{share}} % of the highest pixel.",
+    "model": "Model: TFM of element data from the signal model (level 3). Each pair of elements sums at the times of the chosen path set. Walls and flaws give echoes, also those that change wave. No grain noise.",
+    "mapsModel": "Model: rays and plane waves at the centre frequency (level 2). For planning: no flaws are needed.",
+    "busyMaps": "Working out the maps, {{share}} %",
+    "setsText": "Letters before the dash: the legs of the way there, from the probe. After it: the legs of the way back. T shear, L longitudinal. Two letters: by the back wall. The number: the middle level in the weld, against the best set.",
+    "setsKey": "way there",
+    "setsBack": "way back",
+    "setLevel": "{{level}}",
+    "sensitivityText": "How strong {{target}} would come out at each place, against the best place for this path set.",
+    "spotText": "Size of the spot at -6 dB across. A small spot shows small flaws apart.",
+    "spotAt": "Smallest spot: {{width}} across, {{height}} in depth, at {{x}}, {{z}}.",
+    "grid": "Grid check: a point between pixels of {{pixel}} can come out {{loss}} lower, at worst (at {{x}}, {{z}}).",
+    "gridLimit": "Your limit: {{limit}}. The loss is {{side}} it.",
+    "under": "under",
+    "over": "over",
+    "limitText": "The field starts at 2 dB, reported by makers for ASME V 2023 and ISO 23865. Check your own copy.",
+    "mute": "No TFM picture: {{why}}",
+    "noTfm": "This group is not TFM."
   }
 }

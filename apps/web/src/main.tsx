@@ -5,6 +5,7 @@ import { App } from './App.tsx';
 import { loadOwn } from './library.ts';
 import { startCoverage } from './plan.ts';
 import { startSignals } from './signals.ts';
+import { startTfm } from './tfm.ts';
 import { openAtStart, startAutosave } from './projects.ts';
 import './styles.css';
 
@@ -16,6 +17,7 @@ void openAtStart().then(() => {
   startAutosave();
   startCoverage();
   startSignals();
+  startTfm();
   createRoot(document.getElementById('root') as HTMLElement).render(
     <StrictMode>
       <App />

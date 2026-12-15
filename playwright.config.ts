@@ -22,6 +22,16 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 }, ...channel },
     },
     {
+      name: 'tfm',
+      testMatch: 'tfm.spec.ts',
+      use: {
+        ...devices['Desktop Chrome'],
+        viewport: { width: 1440, height: 900 },
+        ...channel,
+        launchOptions: { args: ['--enable-unsafe-webgpu'] },
+      },
+    },
+    {
       name: 'tablet',
       grep: /tablet: /,
       testMatch: 'compact.spec.ts',

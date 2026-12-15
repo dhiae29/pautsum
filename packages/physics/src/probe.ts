@@ -50,7 +50,7 @@ const BANDWIDTH = 0.6;
 export function stationsOf(project: Project, group: Group, plan: GroupPlan): Stations | Mute {
   const { probe, wedge } = group;
   const { material } = project;
-  if (!probe?.frequency || !plan.beams.length) return 'noBeams';
+  if (!probe?.frequency || (!plan.beams.length && !plan.stand)) return 'noBeams';
   if (group.skew !== 0 && !isPair(group.kind) && group.kind !== 'tandem') return 'skew';
   if (probe.kind === 'curved' || probe.kind === 'annular') return 'kind';
   if (!material.cL || material.cT === null) return 'noBeams';
@@ -82,16 +82,21 @@ export function stationsOf(project: Project, group: Group, plan: GroupPlan): Sta
   if (!along) return 'noSize';
 
   const { attL1, attL4, attT1, attT4 } = material;
-  const has = (group.wave === 'L' ? [attL1, attL4] : [attT1, attT4]).some((v) => v !== null);
-  if (!has) filled.add('loss');
-  const loss = has ? { L: [attL1 ?? 0, attL4 ?? 0] as const, T: [attT1 ?? 0, attT4 ?? 0] as const } : null;
+  const given = { L: attL1 !== null || attL4 !== null, T: attT1 !== null || attT4 !== null };
+  // TFM hears both waves.
+  const all = group.kind === 'tfm' ? given.L && given.T : given[group.wave];
+  if (!all) filled.add('loss');
+  const loss =
+    given.L || given.T
+      ? { L: [attL1 ?? 0, attL4 ?? 0] as const, T: [attT1 ?? 0, attT4 ?? 0] as const }
+      : null;
 
   const dual = probe.kind.startsWith('dual');
   const leaning = dual && wedge?.roof != null && wedge.side != null && plastic;
   if (dual && !leaning) filled.add('dual');
 
   /** The probe with its reference point at a place. */
-  const emitter = (beam: Beam): Emitter => {
+  const emitter = (beam: Pick<Beam, 'stand' | 'way'>): Emitter => {
     const stand = standAt(surface, beam.stand);
     const frame: Frame = { surface, s: beam.stand, way: beam.way, skew: 0, stand };
     const { wedge: w } = group;
@@ -114,7 +119,7 @@ export function stationsOf(project: Project, group: Group, plan: GroupPlan): Sta
       scene,
       strips: known
         ? stripsOf(frame, row, along, half, round, pulse, plastic, part, group)
-        : exitStrips(surface, beam, along, half, round, pulse, plan.c),
+        : exitStrips(surface, beam as Beam, along, half, round, pulse, plan.c),
       round,
       side: 0,
       slant: 0,
@@ -161,7 +166,10 @@ export function stationsOf(project: Project, group: Group, plan: GroupPlan): Sta
   };
 
   const stations: Station[] = [];
-  if (isPair(group.kind) || group.kind === 'tandem') {
+  if (plan.stand) {
+    const [tx, rx] = sides(emitter(plan.stand));
+    stations.push({ tx, rx, shots: [], beams: [], zero: [] });
+  } else if (isPair(group.kind) || group.kind === 'tandem') {
     const [a, b] = plan.beams;
     if (!a || !b) return 'noBeams';
     const [tx, rx] = [emitter(a), emitter(b)];

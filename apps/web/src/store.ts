@@ -1,6 +1,7 @@
 import {
   defaultProject,
   findProblem,
+  frameOn,
   FLAW_FIELDS,
   GATE_FIELDS,
   groupFields,
@@ -152,7 +153,12 @@ export function setField(project: Project, field: string, value: Value): Project
   const [top, key] = split(field);
   if (top === 'group')
     return withGroup(project, (g) =>
-      key === 'kind' ? withKind(g, value as GroupKind) : { ...g, [key]: value },
+      key === 'kind'
+        ? {
+            ...withKind(g, value as GroupKind),
+            ...(value === 'tfm' && g.kind !== 'tfm' ? frameOn(project) : {}),
+          }
+        : { ...g, [key]: value },
     );
   if (top === 'flaw') return withFlaw(project, (f) => ({ ...f, [key]: value }));
   if (isRecord(top)) {

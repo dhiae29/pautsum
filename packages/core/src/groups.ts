@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { CHOICES, LIMITS, type ChoiceField, type Field } from './fields.ts';
 import { probeSchema, wedgeSchema, type Probe, type Wedge } from './library/records.ts';
 
+const mm = (v: number) => v / 1000;
 const number = (field: Field) => {
   const [min, max] = LIMITS[field];
   return z.number().min(min).max(max);
@@ -47,31 +48,54 @@ export const groupSchema = z
     gateIFrom: number('group.gateIFrom'),
     gateITo: number('group.gateITo'),
     gateILevel: number('group.gateILevel'),
+    paths: z.enum(CHOICES['group.paths']),
+    frameLeft: number('group.frameLeft'),
+    frameRight: number('group.frameRight'),
+    frameTop: number('group.frameTop'),
+    frameBottom: number('group.frameBottom'),
+    pixel: number('group.pixel'),
   })
   .superRefine((g, ctx) => {
     const refuse = (path: string, message: GroupReason) =>
       ctx.addIssue({ code: 'custom', path: [path], message });
     const elements = g.probe?.elements ?? null;
-    if (isArray(g.kind) && elements !== null && g.first + g.active - 1 > elements)
+    if (usesElements(g.kind) && elements !== null && g.first + g.active - 1 > elements)
       refuse('active', 'apertureTooLarge');
     if (g.angleFrom > g.angleTo) refuse('angleTo', 'anglesSwapped');
     if ((g.angleTo - g.angleFrom) / g.angleStep > MOST_BEAMS) refuse('angleStep', 'tooManyBeams');
     if (g.legFrom > g.legTo) refuse('legTo', 'legsSwapped');
+    if (g.kind !== 'tfm') return;
+    if (g.active > MOST_TFM) refuse('active', 'tooManyElements');
+    if (g.frameRight - g.frameLeft < mm(1)) refuse('frameRight', 'frameSwapped');
+    if (g.frameBottom - g.frameTop < mm(1)) refuse('frameBottom', 'frameSwapped');
+    if (((g.frameRight - g.frameLeft) / g.pixel) * ((g.frameBottom - g.frameTop) / g.pixel) > MOST_PIXELS)
+      refuse('pixel', 'tooManyPixels');
   });
 
 export const MOST_GROUPS = 8;
 export const MOST_BEAMS = 200;
-export type GroupReason = 'apertureTooLarge' | 'anglesSwapped' | 'tooManyBeams' | 'legsSwapped';
+/** TFM: every element is heard by every other one, so the work grows with the square. */
+export const MOST_TFM = 128;
+export const MOST_PIXELS = 1.1e6;
+export type GroupReason =
+  | 'apertureTooLarge'
+  | 'anglesSwapped'
+  | 'tooManyBeams'
+  | 'legsSwapped'
+  | 'tooManyElements'
+  | 'frameSwapped'
+  | 'tooManyPixels';
 export type Group = z.infer<typeof groupSchema>;
 export type GroupKind = Group['kind'];
 
 /** These steer with several elements. The others use one fixed beam. */
 export const isArray = (kind: GroupKind) => ['sector', 'linear', 'compound', 'single'].includes(kind);
+/** These need a probe with several elements. */
+export const usesElements = (kind: GroupKind) => isArray(kind) || kind === 'tfm';
 /** Two probes that face each other across the weld. */
 export const isPair = (kind: GroupKind) => kind === 'tofd' || kind === 'pitch-catch';
 const hasArray = (probe: Probe | null) => !!probe && probe.elements !== null;
 
-const mm = (v: number) => v / 1000;
 /** First values are ours, for a first look. They are not from a standard. */
 export const START: Omit<Group, 'name' | 'probe' | 'wedge' | 'kind' | 'wave'> = {
   face: 'top',
@@ -103,6 +127,12 @@ export const START: Omit<Group, 'name' | 'probe' | 'wedge' | 'kind' | 'wave'> = 
   gateIFrom: 0,
   gateITo: 0,
   gateILevel: 40,
+  paths: 'TT-T',
+  frameLeft: mm(-20),
+  frameRight: mm(20),
+  frameTop: 0,
+  frameBottom: mm(20),
+  pixel: mm(0.2),
 };
 
 /** Another probe. The technique and the aperture follow when the old ones are not possible with it. */
@@ -110,7 +140,7 @@ export function withProbe(group: Group, probe: Probe | null): Group {
   const next = { ...group, probe };
   if (!probe) return next;
   if (probe.kind === 'tofd' && !isPair(group.kind)) next.kind = 'tofd';
-  else if (probe.elements === null && isArray(group.kind)) next.kind = 'conventional';
+  else if (probe.elements === null && usesElements(group.kind)) next.kind = 'conventional';
   else if (hasArray(probe) && group.kind === 'conventional') next.kind = 'sector';
   if (next.kind === 'tofd') next.wave = 'L';
   if (probe.elements !== null) {
@@ -127,11 +157,14 @@ export function withWedge(group: Group, wedge: Wedge | null): Group {
   return { ...group, wedge, wave, angle: wedge.nominal ?? group.angle };
 }
 
-/** Another technique, with the wave that it needs. */
+/** Another technique, with the wave that it needs. TFM starts with all elements, 64 at most. */
 export const withKind = (group: Group, kind: GroupKind): Group => ({
   ...group,
   kind,
   wave: kind === 'tofd' ? 'L' : group.wave,
+  ...(kind === 'tfm' && group.kind !== 'tfm'
+    ? { first: 1, active: Math.min(64, group.probe?.elements ?? 64), skew: 0 }
+    : {}),
 });
 
 export function newGroup(name: string, probe: Probe | null = null, wedge: Wedge | null = null): Group {
@@ -166,10 +199,20 @@ export function groupFields(g: Group): (Field | ChoiceField)[] {
     tofd: ['group.pcs', ...(fixed ? [] : (['group.angle'] as const))],
     'pitch-catch': ['group.pcs', ...(fixed ? [] : (['group.angle'] as const))],
     tandem: ['group.depth', ...(fixed ? [] : (['group.angle'] as const))],
+    tfm: [
+      ...array,
+      'group.paths',
+      'group.frameLeft',
+      'group.frameRight',
+      'group.frameTop',
+      'group.frameBottom',
+      'group.pixel',
+      'group.gain',
+    ],
   };
   return [
     'group.kind',
-    ...(g.kind === 'tofd' ? [] : (['group.wave'] as const)),
+    ...(g.kind === 'tofd' || g.kind === 'tfm' ? [] : (['group.wave'] as const)),
     'group.face',
     ...(isPair(g.kind) ? [] : (['group.side'] as const)),
     ...(g.kind === 'tandem' ? [] : (['group.offset'] as const)),
@@ -182,6 +225,8 @@ export function groupFields(g: Group): (Field | ChoiceField)[] {
           'group.skew',
         ] as const)
       : []),
-    ...(isPair(g.kind) || g.kind === 'tandem' ? [] : (['group.legFrom', 'group.legTo'] as const)),
+    ...(isPair(g.kind) || g.kind === 'tandem' || g.kind === 'tfm'
+      ? []
+      : (['group.legFrom', 'group.legTo'] as const)),
   ];
 }

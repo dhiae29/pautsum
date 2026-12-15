@@ -161,8 +161,11 @@ export function area(loop: readonly Edge[]): number {
   return Math.abs(sum);
 }
 
+/** Points of each outline, kept: a picture asks for every pixel. */
+const outlines = new WeakMap<readonly Edge[], Point[]>();
 export function contains(loop: readonly Edge[], [x, z]: Point): boolean {
-  const p = pointsOf(loop);
+  let p = outlines.get(loop);
+  if (!p) outlines.set(loop, (p = pointsOf(loop)));
   let inside = false;
   p.forEach(([x1, z1], i) => {
     const [x2, z2] = p[(i + 1) % p.length] as Point;

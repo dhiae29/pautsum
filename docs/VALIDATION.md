@@ -61,9 +61,26 @@ Not validated, our own rules: the width of a beam in the coverage sum (near fiel
 | Depth of two TOFD tips | PHYSICS.md 8 | 15 and 25 mm deep, from the signal | within 0.3 mm |
 | Near field and beam edges of the drawn field | PHYSICS.md 3.1 | `signals.test.ts` | within 10 % |
 
+## FMC and TFM (phase 7, model levels 2 and 3)
+
+| Formula | Source | Test | Result |
+|---|---|---|---|
+| Place of a point in TFM | Definition of delay and sum | S20: 64 x 0.6 mm array, point at (5, 40) mm, 0.05 mm pixels. `tfm.test.ts` | within half a pixel |
+| -6 dB size of a point in TFM | Published values in S21 | 32 elements at (0, 30) mm: 1.6937 x 0.8873 mm against 1.694 x 0.885. 64 at (5, 40) mm: 1.1729 x 0.9045 against 1.173 x 0.902 | within 2 % (worst 0.3 %) |
+| Spot size by plane waves | Same, S21 | Both cases of S21 | within 2 % |
+| Time tables painted from rays | Search over all rays (PHYSICS.md 2) | T, TT and L, elements 0 and 40, template TFM | 0 missing, worst 2e-7 |
+| Element data | Same echo as phase 6 | 16 elements summed with the delays of one beam, 2 mm hole, against the A-scan of that beam | peak within 3 %, time within 1 sample |
+| Element with no time at a place | Definition | 15 of 16 elements: picture has numbers everywhere, peak near (15/16)² | 0.8 to 0.95 of full |
+| First echo of a band | Definition (window and divide by the pulse) | Pure delay; and a second echo 1 us later | within 1e-9; within 0.01 |
+| Grid check | Moving the grid in small steps | 0.3 mm pixels: 0.9795 against 0.9812 dB. 0.6 mm: 3.9000 against 3.9011 dB | within 0.1 dB |
+| Sensitivity map ranks places | TFM pictures of the hole at both places | 2 places: map 7.09 dB, pictures 7.86 dB apart | within 1.5 dB |
+| GPU sum | Processor sum of the same rows | `tfm.spec.ts`, software GPU in Edge: 0.0062 % of the highest pixel | within 0.1 % |
+| A hole in the TFM picture | Geometry | 3 mm hole at (0, 10) mm, TT-T: brightest pixel 1.5 mm from its middle | within 0.5 mm |
+
 **Not validated**
 
 - No comparison with a real instrument or a real weld yet. The signals are right against formulas and against our own full-wave solver, not against steel.
 - Porosity and slag are simple models: round holes of short length, and a closed body of flat faces. Their height is a guess, their place is right.
 - Rules of our own: how strong the noise is at each depth, the 60 % bandwidth when the record has none, the plastic of a wedge when the record does not name it, the limits for "flaw is small for this model". See decisions 54 to 68.
 - Cases B02, B06, B09 and B10 belong to other ways of working out the field. They are not used here.
+- TFM: no real recording yet (S23 waits for its data file). The sensitivity map and the pictures of a 3 mm hole differ by up to 5 dB at some places (both agree within 2 dB at most). Speed on a real GPU is not measured: this computer has none.

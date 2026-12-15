@@ -5,7 +5,7 @@ import { groupSchema, MOST_GROUPS, newGroup, START, type GroupReason } from './g
 import { materialSchema, type Probe, type Wedge } from './library/records.ts';
 import { defaultMaterial } from './library/materials.ts';
 import { PARTS, WELDS, weldsFor, type PartKind, type WeldKind } from './parts.ts';
-import { Impossible, sectionOf, type Reason } from './section.ts';
+import { focusOf, Impossible, sectionOf, type Reason } from './section.ts';
 import type { Corner } from './solids.ts';
 
 // zod would otherwise try to build code from text, which the security policy of the page blocks.
@@ -72,7 +72,7 @@ const MOST_STEPS = 1000;
 export const projectSchema = z
   .object({
     format: z.literal('ultrasim-project'),
-    version: z.literal(4),
+    version: z.literal(5),
     name: z.string().trim().min(1).max(120),
     part: partSchema,
     weld: weldSchema.nullable(),
@@ -81,6 +81,8 @@ export const projectSchema = z
     plan: z.object({
       /** A beam further than this from square to a fusion face may miss lack of fusion, degrees. Set by the user. */
       bevelLimit: ranged('plan.bevelLimit'),
+      /** TFM: what a peak between two pixels may lose, dB. Set by the user. */
+      gridLimit: ranged('plan.gridLimit'),
     }),
     flaws: z.array(flawSchema).max(MOST_FLAWS),
     signal: z
@@ -113,7 +115,8 @@ export type Project = z.infer<typeof projectSchema>;
 const partOf = (kind: PartKind) => ({ kind, ...PARTS[kind] }) as Part;
 const weldOf = (kind: WeldKind) => ({ kind, ...WELDS[kind] }) as Weld;
 
-const PLAN = { bevelLimit: 10 };
+/** 2 dB: reported by makers for ASME V 2023 and ISO 23865. The screen says so (decision 14). */
+const PLAN = { bevelLimit: 10, gridLimit: 2 };
 const mm = (v: number) => v / 1000;
 /** First values are ours. */
 const SIGNAL: Project['signal'] = {
@@ -127,7 +130,7 @@ const SIGNAL: Project['signal'] = {
 
 export const defaultProject = (name: string): Project => ({
   format: 'ultrasim-project',
-  version: 4,
+  version: 5,
   name,
   part: partOf('plate'),
   weld: weldOf('single-v'),
@@ -175,6 +178,19 @@ export function withWeld(project: Project, kind: WeldKind): Project {
   return (
     tries.find((p) => !findProblem(p)) ?? withPart({ ...project, weld: fresh }, project.part.kind as PartKind)
   );
+}
+
+/** A frame for TFM round the weld, or round the part when there is none: whole millimetres, 100 at most. */
+export function frameOn(project: Project) {
+  const { x1, x2, z1, z2 } = focusOf(sectionOf(project));
+  const cutTo = (a: number, b: number): [number, number] => {
+    const [from, to] = [Math.floor(a * 1000 + 1e-6) / 1000, Math.ceil(b * 1000 - 1e-6) / 1000];
+    const middle = Math.round((from + to) * 500) / 1000;
+    return to - from <= 0.1 ? [from, to] : [middle - 0.05, middle + 0.05];
+  };
+  const [frameLeft, frameRight] = cutTo(x1, x2);
+  const [frameTop, frameBottom] = cutTo(z1, z2);
+  return { frameLeft, frameRight, frameTop, frameBottom };
 }
 
 /** Why a project is refused. The screen turns this into words. */
@@ -231,6 +247,14 @@ function upgrade(raw: Record<string, unknown>): unknown {
       : now.groups;
     now = { ...now, version: 4, groups, flaws: [], signal: SIGNAL };
   }
+  if (now.version === 4) {
+    // No TFM.
+    const groups = Array.isArray(now.groups)
+      ? now.groups.map((g: object) => ({ ...START, ...g }))
+      : now.groups;
+    const plan = now.plan && typeof now.plan === 'object' ? { ...PLAN, ...now.plan } : now.plan;
+    now = { ...now, version: 5, groups, plan };
+  }
   return now;
 }
 
@@ -245,7 +269,7 @@ export function readProject(text: string): ReadResult {
   }
   const head = z.looseObject({ format: z.literal('ultrasim-project'), version: z.number() }).safeParse(raw);
   if (!head.success) return { ok: false, reason: 'notProject' };
-  if (head.data.version > 4) return { ok: false, reason: 'newer' };
+  if (head.data.version > 5) return { ok: false, reason: 'newer' };
   const full = projectSchema.safeParse(upgrade(head.data));
   return full.success
     ? { ok: true, project: full.data }

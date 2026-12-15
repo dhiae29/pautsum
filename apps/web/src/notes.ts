@@ -14,6 +14,10 @@ import { factText } from './words.ts';
 export type AnyNote = Check | Note | FlawNote | { code: 'gap'; share: number };
 
 /** Everything worth knowing about this project, from the geometry to the coverage. */
+/** Only TFM groups: nothing counts as coverage, the sensitivity map shows what they see. */
+export const tfmOnly = (groups: readonly { kind: string }[]) =>
+  groups.length > 0 && groups.every((g) => g.kind === 'tfm');
+
 export const notesOf = (
   project: Project,
   plans: readonly GroupPlan[],
@@ -22,7 +26,10 @@ export const notesOf = (
   ...checkProject(project),
   ...review(project, plans),
   ...reviewFlaws(project),
-  ...(coverage && coverage.weld < 1 ? [{ code: 'gap' as const, share: 1 - coverage.weld }] : []),
+  // Only TFM groups: nothing is counted, so there is no gap to name either.
+  ...(coverage && coverage.weld < 1 && !tfmOnly(project.groups)
+    ? [{ code: 'gap' as const, share: 1 - coverage.weld }]
+    : []),
 ];
 
 /** Where a click on a note leads. */

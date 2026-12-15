@@ -119,7 +119,7 @@ export interface Coverage {
   haz: number | null;
   faces: FaceResult[];
   /** Groups that were not counted, and why. */
-  skipped: { group: number; why: 'oneBeam' | 'oneZone' | 'noPulse' }[];
+  skipped: { group: number; why: 'oneBeam' | 'oneZone' | 'noPulse' | 'tfm' }[];
 }
 
 /** Distance between neighbouring rays in the metal, and pieces of a fusion face. */
@@ -145,6 +145,8 @@ export function coverageOf(project: Project, plans: readonly GroupPlan[]): Cover
   plans.forEach((plan, index) => {
     const group = project.groups[index] as Group;
     const { beams } = plan;
+    // TFM has no beams: its sensitivity map shows what it sees.
+    if (group.kind === 'tfm') return void skipped.push({ group: index, why: 'tfm' });
     if (!beams.length) return;
     if (isPair(group.kind)) {
       if (!seePair(project, group, plan, grid, see)) skipped.push({ group: index, why: 'noPulse' });

@@ -13,7 +13,7 @@ import {
   type Emitter,
   type Firing,
 } from './field.ts';
-import { faceEcho, holeScatter, tipScatter, type Solid } from './scatter.ts';
+import { faceEcho, holeChanged, holeScatter, tipScatter, type Solid } from './scatter.ts';
 import type { Wave } from './waves.ts';
 
 /**
@@ -28,8 +28,7 @@ export interface Pulse {
 }
 
 /** Frequencies of one echo and the share of each in the pulse: a bell curve (PHYSICS.md 7). */
-export function bandOf({ f0, bandwidth }: Pulse): { f: Float64Array; share: Float64Array } {
-  const n = 28;
+export function bandOf({ f0, bandwidth }: Pulse, n = 28): { f: Float64Array; share: Float64Array } {
   const sigma = (bandwidth * f0) / (2 * Math.sqrt(2 * Math.log(2)));
   const reach = Math.min(3.3 * sigma, 0.95 * f0);
   const f = Float64Array.from({ length: n }, (_, i) => f0 - reach + (2 * reach * (i + 0.5)) / n);
@@ -37,6 +36,18 @@ export function bandOf({ f0, bandwidth }: Pulse): { f: Float64Array; share: Floa
   const sum = raw.reduce((a, b) => a + b, 0);
   return { f, share: raw.map((v) => v / sum) };
 }
+
+/**
+ * Enough frequencies for echoes that last `late` seconds longer than the pulse. Frequencies df apart repeat every
+ * 1 / df seconds, so that must hold the pulse (about 1.2 / sigma), the late part and one period.
+ */
+export function bandsFor({ f0, bandwidth }: Pulse, late: number, least: number): number {
+  const sigma = (bandwidth * f0) / (2 * Math.sqrt(2 * Math.log(2)));
+  const reach = Math.min(3.3 * sigma, 0.95 * f0);
+  return Math.max(least, Math.ceil(2 * reach * (late + 1.2 / sigma + 1 / f0)));
+}
+export const lateOf = (spots: readonly { late?: number }[]) =>
+  spots.reduce((m, s) => Math.max(m, s.late ?? 0), 0);
 
 /** One received signal, with the carrier taken out: RF = Re(value x exp(-2 pi i f0 t)). Times from `start`. */
 export interface Trace {
@@ -65,29 +76,46 @@ export type Reflector =
   | { kind: 'pore'; at: Point; radius: number; y: number };
 
 /** Piece of a reflector: a place, how far it reaches along the part, and what it throws back at each frequency. */
-interface Spot {
+export interface Spot {
   p: Point;
   /** Half of its length along the part. Infinity: all along. 0: a point. */
   half: number;
   y: number;
   /** What it throws back at each frequency, for waves that arrive along a (sent) and b (the receiver as a sender). */
-  back: (a: At, b: At, f: Float64Array) => Complex[];
+  back: (a: Way, b: Way, f: Float64Array) => Complex[];
+  /** A piece of a flat face: its normal and size. lit: only sound against the normal is thrown back. */
+  face?: { n: Point; size: number; lit: boolean };
+  /** The last part of the echo comes this much later, seconds: the wave that creeps round a hole. */
+  late?: number;
 }
+/** Direction in which a wave arrives. */
+export type Way = Pick<At, 'dx' | 'dz'>;
+/** The wave that arrives, and the one that the receiver hears: as if it were sent by it. */
+export type Waves = readonly [Wave, Wave];
 
-const dirOf = (v: At) => [v.dx, v.dz] as const;
+const dirOf = (v: Way) => [v.dx, v.dz] as const;
 const speed = (m: Solid, w: Wave) => (w === 'L' ? m.cL : m.cT);
 
 /**
  * Kirchhoff part of a piece of face: i omega / 4 pi times the kernel (PHYSICS.md 6.2 and 7). The phase runs on along
  * the piece, and its exact sum over the piece is the sin(x) / x.
  */
-const faceSpot = (solid: Solid, wave: Wave, p: Point, n: Point, size: number, half: number): Spot => ({
+export const faceSpot = (
+  solid: Solid,
+  [wa, wb]: Waves,
+  p: Point,
+  n: Point,
+  size: number,
+  half: number,
+): Spot => ({
   p,
   half,
   y: 0,
+  face: { n, size, lit: false },
   back(a, b, f) {
-    const k = mul(faceEcho(solid, wave, dirOf(a), wave, dirOf(b), n), [0, size / 2]);
-    const turns = ((a.dx + b.dx) * -n[1] + (a.dz + b.dz) * n[0]) * ((Math.PI * size) / speed(solid, wave));
+    const k = mul(faceEcho(solid, wa, dirOf(a), wb, dirOf(b), n), [0, size / 2]);
+    const along = (v: Way, w: Wave) => (v.dz * n[0] - v.dx * n[1]) / speed(solid, w);
+    const turns = (along(a, wa) + along(b, wb)) * Math.PI * size;
     return Array.from(f, (hz) => {
       const x = turns * hz;
       return times(k, Math.abs(x) < 1e-6 ? hz : (hz * Math.sin(x)) / x);
@@ -105,29 +133,34 @@ const fromFace = (face: Point, x: number, z: number) => {
  * Edge of a crack: the tip formula minus the edge the Kirchhoff sum already has, so that nothing counts twice and the
  * mirror and shadow directions stay finite (PHYSICS.md 6.4: the physical theory of diffraction).
  */
-const tipSpot = (solid: Solid, wave: Wave, p: Point, face: Point, half: number): Spot => {
+const tipSpot = (solid: Solid, [wa, wb]: Waves, p: Point, face: Point, half: number): Spot => {
   const n: Point = [-face[1], face[0]];
-  const c = speed(solid, wave);
+  const [ca, cb] = [speed(solid, wa), speed(solid, wb)];
   return {
     p,
     half,
     y: 0,
     back(a, b, f) {
-      const q = ((a.dx + b.dx) * face[0] + (a.dz + b.dz) * face[1]) / c;
+      const run = (va: Point, vb: Point) =>
+        (va[0] * face[0] + va[1] * face[1]) / ca + (vb[0] * face[0] + vb[1] * face[1]) / cb;
+      const q = run(dirOf(a), dirOf(b));
       let [from, to] = [fromFace(face, -a.dx, -a.dz), fromFace(face, -b.dx, -b.dz)];
       // Both formulas grow without limit at the mirror and the shadow, and their difference does not. A step of
       // half a degree aside keeps the difference and loses the numbers without limit.
-      if (Math.abs(q * c) < 0.01) to += to < Math.PI ? 0.01 : -0.01;
+      if (Math.abs(q * cb) < 0.01) to += to < Math.PI ? 0.01 : -0.01;
       from = Math.min(2 * Math.PI - 1e-3, Math.max(1e-3, from));
       to = Math.min(2 * Math.PI - 1e-3, Math.max(1e-3, to));
       const way = (t: number): Point => [
         -(Math.cos(t) * face[0] - Math.sin(t) * face[1]),
         -(Math.cos(t) * face[1] + Math.sin(t) * face[0]),
       ];
-      const [wa, wb] = [way(from), way(to)];
-      const along = ((wa[0] + wb[0]) * face[0] + (wa[1] + wb[1]) * face[1]) / c;
-      const tip = mul(tipScatter(wave, from, wave, to, solid), times(turn(-Math.PI / 4), c * c));
-      const edge = times(faceEcho(solid, wave, wa, wave, wb, n), -1 / (4 * Math.PI * along));
+      const [da, db] = [way(from), way(to)];
+      // A shear wave that leaves counts its movement the other way round (case S11).
+      const tip = mul(
+        tipScatter(wa, from, wb, to, solid),
+        times(turn(-Math.PI / 4), (wa === wb ? 1 : -1) * cb * cb),
+      );
+      const edge = times(faceEcho(solid, wa, da, wb, db, n), -1 / (4 * Math.PI * run(da, db)));
       const k = sub(tip, edge);
       return Array.from(f, () => k);
     },
@@ -135,19 +168,34 @@ const tipSpot = (solid: Solid, wave: Wave, p: Point, face: Point, half: number):
 };
 
 const memoHole = new Map<string, Complex[]>();
-const holeSpot = (solid: Solid, wave: Wave, p: Point, radius: number, half: number): Spot => ({
+export const holeSpot = (solid: Solid, [wa, wb]: Waves, p: Point, radius: number, half: number): Spot => ({
   p,
   half,
   y: 0,
+  // Half way round and back across, at the shear speed.
+  late: ((Math.PI + 2) * radius) / solid.cT,
   back(a, b, f) {
-    const turned = Math.round(Math.acos(Math.max(-1, Math.min(1, a.dx * b.dx + a.dz * b.dz))) * 60);
-    const key = `${wave} ${turned} ${f[0]} ${f.at(-1)} ${f.length} ${radius} ${solid.cL} ${solid.cT}`;
+    const same = wa === wb;
+    // Same wave: the angle between both ways in. Changed: from the way on of L to the way out of T, with its sign.
+    const [l, t] = wa === 'L' ? [a, b] : [b, a];
+    const turned = Math.round(
+      (same
+        ? Math.acos(Math.max(-1, Math.min(1, a.dx * b.dx + a.dz * b.dz)))
+        : Math.atan2(l.dz * t.dx - l.dx * t.dz, -l.dx * t.dx - l.dz * t.dz)) * 60,
+    );
+    const key = `${same ? wa : 'LT'} ${turned} ${f[0]} ${f.at(-1)} ${f.length} ${radius} ${solid.cL} ${solid.cT}`;
     let v = memoHole.get(key);
     if (!v) {
       if (memoHole.size > 5000) memoHole.clear();
-      const c = speed(solid, wave);
+      // T to L is L to T with both ways changed over: what is left of the two speeds is the same.
+      const c = same ? speed(solid, wa) : solid.cT;
       v = Array.from(f, (hz) =>
-        mul(holeScatter(wave, turned / 60, hz, radius, solid), times(turn(-Math.PI / 4), c * c)),
+        mul(
+          same
+            ? holeScatter(wa, turned / 60, hz, radius, solid)
+            : holeChanged(turned / 60, hz, radius, solid),
+          times(turn(-Math.PI / 4), (same ? 1 : -1) * c * c),
+        ),
       );
       memoHole.set(key, v);
     }
@@ -158,15 +206,16 @@ const holeSpot = (solid: Solid, wave: Wave, p: Point, radius: number, half: numb
 /**
  * A ball-shaped pore by the Kirchhoff rule, for an echo: A = i k a^2 times the integral of u exp(2 i k a (1 - u)) over
  * u from 0 to 1. Far above k a = 1 it is a / 2, the mirror echo of a ball. A simple model: no creeping waves, and the
- * same in all directions.
+ * same in all directions. It changes no wave.
  */
-const poreSpot = (solid: Solid, wave: Wave, p: Point, radius: number, y: number): Spot => ({
+const poreSpot = (solid: Solid, [wa, wb]: Waves, p: Point, radius: number, y: number): Spot => ({
   p,
   half: 0,
   y,
   back: (_a, _b, f) =>
-    Array.from(f, (hz) => {
-      const c = speed(solid, wave);
+    Array.from(f, (hz): Complex => {
+      if (wa !== wb) return [0, 0];
+      const c = speed(solid, wa);
       const x = ((4 * Math.PI * hz) / c) * radius;
       // Integral of u exp(-i x u) from 0 to 1 = (exp(-i x)(1 + i x) - 1) / x^2. The front of the ball lies nearer.
       const e = turn(-x);
@@ -175,29 +224,39 @@ const poreSpot = (solid: Solid, wave: Wave, p: Point, radius: number, y: number)
     }),
 });
 
-/** Cuts a reflector into places close enough for the shortest wave of the pulse. */
-function spotsOf(r: Reflector, solid: Solid, wave: Wave, f0: number, half: number): Spot[] {
-  if (r.kind === 'hole') return [holeSpot(solid, wave, r.at, r.radius, half)];
-  if (r.kind === 'pore') return [poreSpot(solid, wave, r.at, r.radius, r.y)];
+/** Cuts a reflector into places close enough for `wave`, for an echo that comes as one wave and leaves as another. */
+export function spotsOf(
+  r: Reflector,
+  solid: Solid,
+  waves: Waves,
+  f0: number,
+  half: number,
+  wave: Wave = waves[0],
+  /** Pieces in one wave. The phase runs straight along each, so fewer are fine when all are far away. */
+  per = 4,
+): Spot[] {
+  if (r.kind === 'hole') return [holeSpot(solid, waves, r.at, r.radius, half)];
+  if (r.kind === 'pore') return [poreSpot(solid, waves, r.at, r.radius, r.y)];
   const [dx, dz] = [r.b[0] - r.a[0], r.b[1] - r.a[1]];
   const l = Math.hypot(dx, dz);
-  const n = Math.max(1, Math.ceil((4 * l * f0) / speed(solid, wave)));
+  const n = Math.max(1, Math.ceil((per * l * f0) / speed(solid, wave)));
   const t: Point = [dx / l, dz / l];
   const normal: Point = [t[1], -t[0]];
   const spots = Array.from({ length: n }, (_, i) => {
     const at = ((i + 0.5) / n) * l;
     const wide = r.kind === 'disc' ? Math.sqrt(at * (l - at)) : half;
-    const spot = faceSpot(solid, wave, [r.a[0] + t[0] * at, r.a[1] + t[1] * at], normal, l / n, wide);
+    const spot = faceSpot(solid, waves, [r.a[0] + t[0] * at, r.a[1] + t[1] * at], normal, l / n, wide);
     if (r.kind !== 'side') return spot;
     return {
       ...spot,
-      back: (a: At, b: At, f: Float64Array) =>
+      face: { n: normal, size: l / n, lit: true },
+      back: (a: Way, b: Way, f: Float64Array) =>
         a.dx * normal[0] + a.dz * normal[1] < 0 ? spot.back(a, b, f) : Array.from(f, (): Complex => [0, 0]),
     };
   });
   if (r.kind === 'face') {
-    if (r.tipA) spots.push(tipSpot(solid, wave, r.a, t, half));
-    if (r.tipB) spots.push(tipSpot(solid, wave, r.b, [-t[0], -t[1]], half));
+    if (r.tipA) spots.push(tipSpot(solid, waves, r.a, t, half));
+    if (r.tipB) spots.push(tipSpot(solid, waves, r.b, [-t[0], -t[1]], half));
   }
   return spots;
 }
@@ -449,7 +508,7 @@ function addEchoes(
   pairs: Pairs,
   memo: Memo,
 ) {
-  const { f, share } = bandOf(ears.pulse);
+  const { f, share } = bandOf(ears.pulse, bandsFor(ears.pulse, lateOf(heard.map((h) => h.spot)), 28));
   const n = f.length;
   const { f0 } = ears.pulse;
   const df = (f[1] as number) - (f[0] as number);
@@ -510,7 +569,7 @@ export function flawEchoes(
 ) {
   const solid = ears.tx.scene.part;
   const heard = reflectors
-    .flatMap((r) => spotsOf(r, solid, ears.wave, ears.pulse.f0, half))
+    .flatMap((r) => spotsOf(r, solid, [ears.wave, ears.wave], ears.pulse.f0, half))
     .map((s) => hear(ears, s));
   addEchoes(ears, shots, traces, heard, anyPair, memo);
 }
@@ -524,7 +583,9 @@ export function wallEchoes(
   memo: Memo,
 ) {
   const solid = ears.tx.scene.part;
-  const heard = walls.map((w) => hear(ears, faceSpot(solid, ears.wave, w.p, w.n, w.size, Infinity)));
+  const heard = walls.map((w) =>
+    hear(ears, faceSpot(solid, [ears.wave, ears.wave], w.p, w.n, w.size, Infinity)),
+  );
   const middle = Float64Array.of(ears.pulse.f0);
   shots.forEach((shot, b) => {
     const strength = heard.map(({ tx, rx }) => {

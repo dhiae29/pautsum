@@ -2,7 +2,9 @@ import { isPair, toUnit } from '@ultrasim/core';
 import { gatesOf, halfDrop, heights, readGate, signalAt, type Beam } from '@ultrasim/physics';
 import { useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
+import i18next from 'i18next';
 import { Explain } from './Explain.tsx';
+import { TfmPanel } from './TfmPanel.tsx';
 import { button } from './form.tsx';
 import { AScan, ScanPlot, whereIs, type Look, type Scan } from './scanPlots.tsx';
 import { alongOf, placeNow, shownOf, useSignals, wantSignals, type Shown } from './signals.ts';
@@ -241,6 +243,20 @@ function Panel({ shown, stale }: { shown: Shown; stale: boolean }) {
 }
 
 export function SignalsPanel() {
+  const tfm = useProject((s) => s.project.groups[activeIndex(s)]?.kind === 'tfm');
+  return tfm ? (
+    <section
+      aria-label={i18next.t('tfm.label')}
+      className="@container flex h-full min-h-0 flex-col overflow-auto"
+    >
+      <TfmPanel />
+    </section>
+  ) : (
+    <EchoPanel />
+  );
+}
+
+function EchoPanel() {
   const { t } = useTranslation();
   const state = useSignals();
   const project = useProject((s) => s.project);

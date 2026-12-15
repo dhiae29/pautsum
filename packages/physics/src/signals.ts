@@ -76,7 +76,7 @@ const listen = (group: Group, plan: GroupPlan): number => {
 };
 
 /** The walls of the part near the probes, cut into places. Where the drawing is cut off they fade out. */
-function wallsOf(section: Section, from: readonly Point[], far: number, step: number): Wall[] {
+export function wallsOf(section: Section, from: readonly Point[], far: number, step: number): Wall[] {
   const free = [...section.solids.flat(), ...section.welds.flat()].filter((e) => e.role !== 'fusion');
   const cutEnds = free.filter((e) => e.role === 'side').flatMap((e) => [e.a, e.b]);
   const walls: Wall[] = [];

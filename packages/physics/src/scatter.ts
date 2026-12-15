@@ -33,6 +33,60 @@ function firstTwo(x: number): [Complex, Complex] {
   ];
 }
 /**
+ * The Hankel functions H(n) of one size x, order after order. They grow without limit with n, but only three things of
+ * them are needed: H(n-1) / H(n), which follows from H(n+1) = 2n/x H(n) - H(n-1), the turn conj(H(n)) / H(n), and
+ * 1 / H(n). So nothing overflows at any size.
+ */
+interface Orders {
+  q: Complex;
+  next: Complex;
+  turned: Complex;
+  under: Complex;
+}
+const orders = (x: number): Orders => {
+  const [h0, h1] = firstTwo(x);
+  return {
+    q: div(times(h1, -1), h0),
+    next: div(h0, h1),
+    turned: div(conj(h0), h0),
+    under: div([1, 0], h0),
+  };
+};
+const nextOrder = (r: Orders, x: number, n: number) => {
+  r.q = n === 1 ? r.next : div([1, 0], sub([(2 * (n - 1)) / x, 0], r.q));
+  r.turned = mul(r.turned, div(r.q, conj(r.q)));
+  r.under = mul(r.under, r.q);
+};
+/** C and D of PHYSICS.md 6.1, over H(n). Orders over the number of waves round the hole add nothing. */
+const walls = (be: number) => ({
+  c: (q: Complex, v: number, n: number) => sub([n * n + n - (be * be) / 2, 0], times(q, v)),
+  d: (q: Complex, v: number, n: number) => sub([n * n + n, 0], times(q, n * v)),
+  terms: Math.ceil(be + 4 * Math.cbrt(be) + 10),
+});
+
+/**
+ * The shear wave that leaves a round hole struck by L, exact (PHYSICS.md 6.1). `on`: angle in radians from the way on
+ * of the L wave to the way out; the shear wave moves towards larger angles. Same meaning of S as below. L from T
+ * follows by reciprocity: the same with both directions changed over, times (cT / cL)^2.
+ */
+export function holeChanged(on: number, f: number, radius: number, solid: Solid): Complex {
+  const al = ((2 * Math.PI * f) / solid.cL) * radius;
+  const be = ((2 * Math.PI * f) / solid.cT) * radius;
+  const [A, B] = [orders(al), orders(be)];
+  const { c, d, terms } = walls(be);
+  let sum: Complex = [0, 0];
+  for (let n = 1; n <= terms; n++) {
+    nextOrder(A, al, n);
+    nextOrder(B, be, n);
+    const over = sub(mul(c(A.q, al, n), c(B.q, be, n)), mul(d(A.q, al, n), d(B.q, be, n)));
+    const share = div(mul(A.under, B.under), over);
+    sum = plus(sum, times(share, 2 * n * (n * n - 1 - (be * be) / 2) * Math.sin(n * on)));
+  }
+  // B(n) = 2 i n (n^2 - 1 - be^2 / 2) / (pi D), and S = -(cL / cT) exp(-i pi / 4) / pi times the sum.
+  return mul(sum, times(mul([0, 1], turn(-Math.PI / 4)), (-2 * (be / al)) / (Math.PI * Math.PI)));
+}
+
+/**
  * Echo of a round hole across the beam, exact (PHYSICS.md 6.1: Lopez-Sanchez et al. 2005, Brind et al. 1984, as coded
  * in arim). The same wave comes back. `turned` is the angle in radians between the way back to the source and the way
  * out; 0 is an echo. The result S belongs to u = u0 S sqrt(wavelength / r).
@@ -42,26 +96,13 @@ export function holeScatter(wave: Wave, turned: number, f: number, radius: numbe
   const be = ((2 * Math.PI * f) / solid.cT) * radius;
   // The wave that arrives first, the other one second: the two series have the same form.
   const [x, y] = wave === 'L' ? [al, be] : [be, al];
-  // The functions grow without limit with the order n, but only two things of them are needed: H(n-1) / H(n), which
-  // follows from H(n+1) = 2n/x H(n) - H(n-1), and the turn conj(H(n)) / H(n). So nothing overflows at any size.
-  const ratios = (v: number) => {
-    const [h0, h1] = firstTwo(v);
-    return { q: div(times(h1, -1), h0), next: div(h0, h1), turned: div(conj(h0), h0) };
-  };
-  const [A, B] = [ratios(x), ratios(y)];
-  const step = (r: typeof A, v: number, n: number) => {
-    r.q = n === 1 ? r.next : div([1, 0], sub([(2 * (n - 1)) / v, 0], r.q));
-    r.turned = mul(r.turned, div(r.q, conj(r.q)));
-  };
-  const c = (q: Complex, v: number, n: number) => sub([n * n + n - (be * be) / 2, 0], times(q, v));
-  const d = (q: Complex, v: number, n: number) => sub([n * n + n, 0], times(q, n * v));
+  const [A, B] = [orders(x), orders(y)];
+  const { c, d, terms } = walls(be);
   let sum: Complex = [0, 0];
-  // Orders over the number of waves round the hole add nothing.
-  const terms = Math.ceil(be + 4 * Math.cbrt(be) + 10);
   for (let n = 0; n <= terms; n++) {
     if (n) {
-      step(A, x, n);
-      step(B, y, n);
+      nextOrder(A, x, n);
+      nextOrder(B, y, n);
     }
     const [c1, d1] = [c(B.q, y, n), d(B.q, y, n)];
     const back = conj(A.q);
