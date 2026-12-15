@@ -7,7 +7,7 @@
 - Path sets: each with a small drawing and its level in the weld. Sensitivity map for a hole or a flat flaw at your angle. Spot size map.
 - Grid check: the loss for your pixel size, against a limit you type (starts at 2 dB).
 - The TFM frame is drawn on the section. Coverage does not count TFM groups.
-- Checked against S20 and S21 and our own tests: `docs/VALIDATION.md`. Not yet against a real recording.
+- Checked against S20 and S21, our own tests, and a real recording of a 1 mm hole (S23, open data): the hole comes out at 19.78 mm against 20 mm. See `docs/VALIDATION.md`.
 - Faster: a part with a curved outline is found inside or outside many times quicker.
 
 ## Fixes after the review of phase 6 (2026-12-14)

@@ -604,7 +604,7 @@ Level: R ray, B beam field, S signal, W full wave. Values are **computed by us**
 | S21 | TFM -6 dB width | 32 x 0.6 mm, z 30; 64 x 0.6 mm, (5, 40) | 1.694 x 0.885 mm; 1.173 x 0.902 mm | 2 % | Sec. 9 | B (paraxial form within 8 %) |
 | S22 | Porosity loss, high-frequency limit | phi 1 %, a 0.5 mm | 0.130 dB/mm | 1 % | Sec. 6.5 | C |
 | S25 | GTD tip, L in, S out, normal incidence, theta 120, 130, 140 deg from the face | defaults, corrected factor of Sec. 6.3 | 0.2360, 0.2010, 0.1636; S_LS/S_SL = 3.3385 for swapped angles | 0.5 % | Sec. 6.3 | B (Kirchhoff pole, reciprocity, FDTD) |
-| S23 | TFM on real data: 1 mm hole, nominal depth 20 mm | Royal Society data set, CC BY 4.0 | hole at 20 mm depth (nominal) | 0.5 mm after speed calibration | quoted from the record title | A, not yet run |
+| S23 | TFM on real data: 1 mm hole, nominal depth 20 mm | Royal Society data set, CC BY 4.0 | hole at 20 mm depth (nominal) | 0.5 mm after speed calibration | quoted from the record title | A, passes: 19.78 mm (`real.test.ts`) |
 | S24 | Multi-view TFM on arim example data | notch and SDH in aluminium | same image as arim on the same file | one pixel, 0.5 dB | arim, MIT | A, not yet run |
 
 ### 12.4 Full wave (W)

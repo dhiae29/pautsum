@@ -75,6 +75,7 @@ Not validated, our own rules: the width of a beam in the coverage sum (near fiel
 | Grid check | Moving the grid in small steps | 0.3 mm pixels: 0.9795 against 0.9812 dB. 0.6 mm: 3.9000 against 3.9011 dB | within 0.1 dB |
 | Sensitivity map ranks places | TFM pictures of the hole at both places | 2 places: map 7.09 dB, pictures 7.86 dB apart | within 1.5 dB |
 | GPU sum | Processor sum of the same rows | `tfm.spec.ts`, software GPU in Edge: 0.0062 % of the highest pixel | within 0.1 % |
+| S23: a real recording of a 1 mm hole at 20 mm | Velichko and Croxford 2018, CC BY 4.0. Speed 6199 m/s from the paper's aluminium (E 69 GPa, Poisson 0.334, 2700 kg/m³). Thickness and time offset from the back wall over 227 pairs (49.66 mm, 0.150 us, within 15.8 ns) | `real.test.ts` | brightest pixel at (-0.02, 19.78) mm: within 0.5 mm |
 | A hole in the TFM picture | Geometry | 3 mm hole at (0, 10) mm, TT-T: brightest pixel 1.5 mm from its middle | within 0.5 mm |
 
 **Not validated**
@@ -83,4 +84,4 @@ Not validated, our own rules: the width of a beam in the coverage sum (near fiel
 - Porosity and slag are simple models: round holes of short length, and a closed body of flat faces. Their height is a guess, their place is right.
 - Rules of our own: how strong the noise is at each depth, the 60 % bandwidth when the record has none, the plastic of a wedge when the record does not name it, the limits for "flaw is small for this model". See decisions 54 to 68.
 - Cases B02, B06, B09 and B10 belong to other ways of working out the field. They are not used here.
-- TFM: no real recording yet (S23 waits for its data file). The sensitivity map and the pictures of a 3 mm hole differ by up to 5 dB at some places (both agree within 2 dB at most). Speed on a real GPU is not measured: this computer has none.
+- TFM: one real recording only (S23). With the speed written in that file (6400 m/s) and no time offset the hole comes out at 20.88 mm; the calibration is needed. The sensitivity map and the pictures of a 3 mm hole differ by up to 5 dB at some places (both agree within 2 dB at most). Speed on a real GPU is not measured: this computer has none.
