@@ -85,6 +85,10 @@ export const projectSchema = z
       gridLimit: ranged('plan.gridLimit'),
     }),
     flaws: z.array(flawSchema).max(MOST_FLAWS),
+    /** The clause and the limit the user types for each checklist line, by 'technique.item'. Optional for older files. */
+    checklist: z
+      .record(z.string().max(40), z.object({ clause: z.string().max(80), limit: z.string().max(80) }))
+      .default({}),
     signal: z
       .object({
         /** Diameter of the side-drilled reference hole, and the sound path at which it sets the gain. */
@@ -138,6 +142,7 @@ export const defaultProject = (name: string): Project => ({
   groups: [],
   plan: PLAN,
   flaws: [],
+  checklist: {},
   signal: SIGNAL,
 });
 

@@ -25,6 +25,7 @@ export default defineConfig({
         'signals.spec.ts',
         'wave.spec.ts',
         'print.spec.ts',
+        'learn.spec.ts',
       ],
       use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 }, ...channel },
     },

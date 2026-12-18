@@ -130,4 +130,14 @@ Offline: `apps/web/e2e/app.spec.ts` ("opens without internet after the first vis
 
 Languages: English only. French and Arabic texts are not in the release (decision 88).
 
-Not built in phase 9: checklists, guided lessons, help pages, landing page (decision 90).
+Checklists, guided lessons, help and the landing page were added later the same day: see the section below (decisions 91 to 93).
+
+## Checklist, lessons, help, landing (phase 9, added)
+
+| Formula or rule | Source | Test | Result |
+|---|---|---|---|
+| Leg length in the part `T / cos(angle)` | Law of reflection; Krautkramer 1990 ch. 2 | `packages/physics/test/lessons.test.ts`: 20 mm at 60 deg gives 40 mm | exact |
+| Skip spacing `2 T tan(angle)` | Same geometry | 20 mm at 60 deg gives 69.2820 mm (40 sqrt 3); at 45 deg 40 mm | within 1e-9 m |
+| Checklist values come from the project; not set stays null | Our own list (SPEC H) | `packages/core/test/checklist.test.ts` | 4 tests pass |
+| Lesson results (Snell, near field, TOFD, skips, TFM pairs) use the tested functions above and the existing physics | Same as the functions | `apps/web/e2e/learn.spec.ts`: 60 deg, 20.89 mm, 34.64 mm, 5.87 us, 69.28 mm, 136 pairs | by hand, same values |
+| Help and landing page: no "accept" or "reject"; no outside links | SPEC, CLAUDE.md | `learn.spec.ts` (help text; landing page with axe) | pass |

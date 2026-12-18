@@ -1,5 +1,13 @@
 # Changelog
 
+## Rebuild, Phase 9: checklist, lessons, help, landing page (2026-12-18)
+
+- Checklist of set-up values for UT, PAUT, TOFD and TFM, from the project. Values not set are shown as not set. Your clause and your limit are saved in the project file.
+- Five guided lessons: Snell, near field, TOFD, skips, TFM path sets. Each shows its model level, and works with your numbers.
+- Help and limits window, with links to the lessons and the checklist.
+- Public page at `?about`: what the app is, that it is for planning and training only, and that nothing is sent.
+- Two new formulas, leg length and skip spacing, with golden tests.
+
 ## Rebuild, Phase 9: Release checks (2026-12-18)
 
 - Faster start: the library window and the desk layout load on first use. Mobile performance: 90 to 93 on three runs (was 80).

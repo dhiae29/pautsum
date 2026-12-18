@@ -51,7 +51,10 @@
     "selectCoverage": "Show the coverage",
     "selectReport": "Show the report",
     "selectFlaws": "Edit the flaws",
-    "selectSignals": "Edit the signals, gates and gain"
+    "selectSignals": "Edit the signals, gates and gain",
+    "checklist": "Checklist of set-up values",
+    "lessons": "Guided lessons",
+    "help": "Help and limits"
   },
   "panel": {
     "project": "Project",
@@ -986,5 +989,120 @@
       "noBeams": "No full-wave run: this group has no beam in the part. TFM groups have none: pick a UT, PAUT or TOFD group.",
       "failed": "No full-wave run: the app made a mistake. Press Play preview to try again."
     }
+  },
+  "checklist": {
+    "title": "Checklist",
+    "intro": "Set-up values from your project, for one technique. Type your clause number and your limit from your own copy of the standard. The app does not check them.",
+    "technique": "Technique",
+    "tech": {
+      "ut": "UT",
+      "pa": "PAUT",
+      "tofd": "TOFD",
+      "tfm": "TFM"
+    },
+    "none": "No group of this technique in the project. Add one under Groups.",
+    "missing": "Not set",
+    "missingCount": "Not set in the project: {{count}}. Set them in the steps on the left.",
+    "clause": "Clause",
+    "limit": "Your limit",
+    "row": {
+      "material": "Material",
+      "speed": "Longitudinal speed",
+      "thickness": "Thickness",
+      "probe": "Probe",
+      "frequency": "Frequency",
+      "angle": "Beam angle",
+      "element": "Element size",
+      "elements": "Elements",
+      "width": "Element width",
+      "first": "First element",
+      "active": "Active elements",
+      "step": "Step between groups",
+      "wedge": "Wedge angle",
+      "wave": "Wave",
+      "offset": "Offset to the weld",
+      "hole": "Reference hole",
+      "path": "Reference path",
+      "correction": "Gain correction",
+      "noise": "Noise limit",
+      "gridLimit": "Grid limit"
+    }
+  },
+  "lessons": {
+    "title": "Guided lessons",
+    "pick": "Choose a lesson",
+    "model": "Model",
+    "inputs": "Your numbers",
+    "results": "Results",
+    "us": "µs",
+    "snell": {
+      "name": "Snell: how a beam bends",
+      "model": "Rays (level 1)",
+      "step1": "A beam goes from the wedge into the part. The speeds of the two materials set the bend.",
+      "step2": "Sine of the angle, divided by the speed, is the same on both sides.",
+      "step3": "Past the critical angle the faster wave does not form in the part.",
+      "angle": "Angle in the part",
+      "critical": "Critical angle for the longitudinal wave",
+      "none": "No wave: the angle is past the critical angle"
+    },
+    "near": {
+      "name": "Near field",
+      "model": "Beam field (level 2)",
+      "step1": "Close to the probe the sound pressure rises and falls. That part is the near field.",
+      "step2": "Its length grows with the square of the element size, and falls as the wavelength grows.",
+      "step3": "Beyond it the beam spreads out.",
+      "wavelength": "Wavelength in the part",
+      "length": "Near field length"
+    },
+    "tofd": {
+      "name": "TOFD: the lateral wave and the tip echo",
+      "model": "Rays (level 1)",
+      "step1": "Two probes face each other. The lateral wave goes along the surface.",
+      "step2": "The tip echo comes from a flaw between the probes. Its time depends on depth.",
+      "step3": "Here the flaw is at mid thickness.",
+      "pcs": "Probe centre spacing for mid thickness",
+      "lateral": "Lateral wave time",
+      "tip": "Tip echo time from mid thickness"
+    },
+    "skip": {
+      "name": "Skips: bounces on the faces",
+      "model": "Rays (level 1)",
+      "step1": "The beam bounces off the back wall and keeps its angle.",
+      "step2": "Each leg has the same length, and the bounces are spaced along the surface.",
+      "step3": "A full skip is two legs.",
+      "leg": "One leg in the part",
+      "spacing": "Distance between bounces, one full skip"
+    },
+    "tfm": {
+      "name": "TFM path sets",
+      "model": "Signals (level 3)",
+      "step1": "TFM uses every pair of elements. Each pair sees a point along its own path.",
+      "step2": "Direct: the beam goes straight to the flaw. Half skip: one bounce on the back wall. Full skip: two bounces.",
+      "step3": "More elements give more pairs to add up.",
+      "pairs": "Element pairs in a full matrix (each element with itself too)"
+    }
+  },
+  "help": {
+    "title": "Help and limits",
+    "about": "UltraSim NDT plans ultrasonic and TFM scans and shows how they would look. It runs in your browser and also works offline.",
+    "purpose": "For planning and training only. It is not a replacement for a qualified procedure, a calibration on real blocks or a performance demonstration.",
+    "start": "To start, choose File, then New from a template. Pick a template close to your part.",
+    "data": "Your projects stay on this device. Nothing is sent anywhere, and nothing is tracked.",
+    "limits": "Rays and beams assume one even material; coarse-grain welds are not modelled. Echo heights compare set-ups with each other, they do not promise what an instrument shows. Attenuation differs more than ten times between steels: type your own value.",
+    "tools": "The checklist lists the set-up values of one technique, with a place for your clause and your limit. The lessons use your numbers.",
+    "languages": "English for now. Arabic layout (right to left) is ready. French and Arabic texts come after an inspector has read them.",
+    "openLessons": "Open the lessons",
+    "openChecklist": "Open the checklist",
+    "about_page": "About this app"
+  },
+  "landing": {
+    "title": "UltraSim NDT",
+    "tagline": "Plan and learn ultrasonic and TFM scans in your browser.",
+    "what": "Plan UT, PAUT, TOFD and TFM scans. See the beams, the coverage and the echoes. Work through guided lessons. Keep a checklist of set-up values for your own procedure.",
+    "free": "Free. Runs in the browser, and works offline after the first visit.",
+    "private": "Nothing is sent and nothing is tracked. Your projects stay on your device.",
+    "limits": "For planning and training only. It is not a replacement for a qualified procedure, a calibration on real blocks or a performance demonstration.",
+    "open": "Open the planner",
+    "languages": "English for now."
   }
 }

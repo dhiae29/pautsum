@@ -7,6 +7,9 @@ import { Phone, Tablet } from './Compact.tsx';
 import { CommandWindow, Message, ProjectsWindow, TemplateWindow, Welcome } from './Dialogs.tsx';
 import { direction } from './i18n/index.ts';
 import { Report } from './Report.tsx';
+import { Checklist } from './Checklist.tsx';
+import { Help } from './Help.tsx';
+import { Lessons } from './Lessons.tsx';
 import { useMedia, useUi } from './ui.ts';
 
 // The library is large and opens rarely: it loads on first use.
@@ -57,6 +60,9 @@ export function App() {
       <Message />
       <Welcome />
       <Report />
+      <Checklist />
+      <Lessons />
+      <Help />
     </Direction.Provider>
   );
 }

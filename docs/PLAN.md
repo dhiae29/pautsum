@@ -90,6 +90,7 @@ Every phase ends the same way: all tests pass, I check the screenshots myself, s
 - [ ] Works offline in Chrome, Edge, Firefox and Safari
 - [ ] The report prints on A4 and Letter, also in Arabic (tests pass in Edge; PDF not looked at by eye)
 - [x] French and Arabic texts read by an inspector, or left out of the release (left out: decision 88)
+- Built later on 2026-12-18: checklists, guided lessons, help, landing page at `?about` (decisions 91 to 93)
 
 **You decide:** hosting, name of the site, and the moment it goes public.
 

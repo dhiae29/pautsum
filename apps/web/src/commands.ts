@@ -44,6 +44,9 @@ export const COMMANDS = {
   open: { label: t('command.open'), run: openFile, key: 'o' },
   save: { label: t('command.save'), run: saveFile, key: 's' },
   dxf: { label: t('command.dxf'), run: importDxf, edit: true },
+  checklist: { label: t('command.checklist'), run: () => useUi.setState({ dialog: 'checklist' }) },
+  lessons: { label: t('command.lessons'), run: () => useUi.setState({ dialog: 'lessons' }) },
+  help: { label: t('command.help'), run: () => useUi.setState({ dialog: 'help' }) },
   library: {
     label: t('command.library'),
     run: () => useUi.setState({ dialog: 'library' }),

@@ -3,6 +3,7 @@ export * from './interface.ts';
 export * from './paths.ts';
 export * from './tofd.ts';
 export * from './waves.ts';
+export * from './lessons.ts';
 export * from './law.ts';
 export * from './surface.ts';
 export * from './trace.ts';
