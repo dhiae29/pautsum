@@ -1,5 +1,13 @@
 # Changelog
 
+## Rebuild, Phase 9: Release checks (2026-12-18)
+
+- Faster start: the library window and the desk layout load on first use. Mobile performance: 90 to 93 on three runs (was 80).
+- Report prints on A4 and Letter, and in Arabic layout (automated test). Checked in Edge only.
+- Lighthouse: accessibility, best practices and SEO are 100 on desktop and mobile. No console errors.
+- French and Arabic texts are not in this release. The app is English for now (decision 88).
+- Not built yet: checklists, guided lessons, help, landing page (decision 90).
+
 ## Rebuild, Phase 8: Full wave (2026-12-16)
 
 - New panel "Full wave": a 2D elastic wave (P and SV) in the part, with the beam of the active group, its echoes from faces, holes and cracks. Labelled "Full-wave 2D" on screen, with the 2D caveat.

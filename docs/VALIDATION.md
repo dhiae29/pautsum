@@ -109,3 +109,25 @@ GPU and processor agree: the check runs a 160-cell piece on both. The e2e test p
 
 Not validated: the probe is a push, not a wedge (decision 84); the 2D model fades more slowly with distance than a real part (decision in PHYSICS.md 10).
 
+
+## Release checks (phase 9)
+
+Measured on this computer with Edge, production build served on port 4173. Command: `npx lighthouse@13.9.0 http://localhost:4173/ --form-factor=mobile --screenEmulation.mobile=true --chrome-flags="--headless=new --no-sandbox"`.
+
+| Check | Desktop | Mobile | Target |
+|---|---|---|---|
+| Performance | 100 | 90, 93, 93 (three runs, final code) | 90 or more |
+| Accessibility | 100 | 100 | 90 or more |
+| Best practices | 100 | 100 | 90 or more |
+| SEO | 100 | 100 | 90 or more |
+| Console errors | none | none | none |
+
+Mobile performance moves by a few points from run to run; one run before the last change gave 88. It is at the target, not well above it.
+
+Print: `apps/web/e2e/print.spec.ts` prints the report with Chromium to A4 and to Letter (size within 1.5 points, because Chromium rounds), and in Arabic layout (right to left). The PDF is not looked at by eye here: no PDF renderer is installed.
+
+Offline: `apps/web/e2e/app.spec.ts` ("opens without internet after the first visit") passes in Edge. Not run: Firefox and Safari (only Edge is installed here; Safari needs a Mac).
+
+Languages: English only. French and Arabic texts are not in the release (decision 88).
+
+Not built in phase 9: checklists, guided lessons, help pages, landing page (decision 90).

@@ -1,5 +1,5 @@
 import { defaultProject } from '@ultrasim/core';
-import { resetLayout } from './Dock.tsx';
+import { resetLayout } from './dockLayout.ts';
 import { savePicture } from './exports.ts';
 import i18n from './i18n/index.ts';
 import { importDxf } from './library.ts';

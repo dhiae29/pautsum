@@ -18,7 +18,14 @@ export default defineConfig({
   projects: [
     {
       name: 'desktop',
-      testMatch: ['app.spec.ts', 'library.spec.ts', 'plan.spec.ts', 'signals.spec.ts', 'wave.spec.ts'],
+      testMatch: [
+        'app.spec.ts',
+        'library.spec.ts',
+        'plan.spec.ts',
+        'signals.spec.ts',
+        'wave.spec.ts',
+        'print.spec.ts',
+      ],
       use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 }, ...channel },
     },
     {

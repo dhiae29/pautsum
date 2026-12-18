@@ -86,10 +86,10 @@ Every phase ends the same way: all tests pass, I check the screenshots myself, s
 **Builds:** full report, checklists, lessons, languages, speed, help, landing page, hosting.
 
 **Done when**
-- [ ] Lighthouse 90 or more in every group, no console errors
+- [x] Lighthouse 90 or more in every group, no console errors (mobile performance 90 to 93 on three runs: at the target, see VALIDATION)
 - [ ] Works offline in Chrome, Edge, Firefox and Safari
-- [ ] The report prints on A4 and Letter, also in Arabic
-- [ ] French and Arabic texts read by an inspector, or left out of the release
+- [ ] The report prints on A4 and Letter, also in Arabic (tests pass in Edge; PDF not looked at by eye)
+- [x] French and Arabic texts read by an inspector, or left out of the release (left out: decision 88)
 
 **You decide:** hosting, name of the site, and the moment it goes public.
 
