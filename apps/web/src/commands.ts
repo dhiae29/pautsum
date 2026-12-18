@@ -7,7 +7,7 @@ import { copyLink, newProject, openFile, saveFile } from './projects.ts';
 import { useProject } from './store.ts';
 import { usePrefs, useUi } from './ui.ts';
 
-const PANELS = ['project', 'section', 'space', 'properties', 'checks', 'signals'] as const;
+const PANELS = ['project', 'section', 'space', 'properties', 'checks', 'signals', 'wave'] as const;
 
 export interface Command {
   id: string;

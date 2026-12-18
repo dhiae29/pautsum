@@ -85,3 +85,27 @@ Not validated, our own rules: the width of a beam in the coverage sum (near fiel
 - Rules of our own: how strong the noise is at each depth, the 60 % bandwidth when the record has none, the plastic of a wedge when the record does not name it, the limits for "flaw is small for this model". See decisions 54 to 68.
 - Cases B02, B06, B09 and B10 belong to other ways of working out the field. They are not used here.
 - TFM: one real recording only (S23). With the speed written in that file (6400 m/s) and no time offset the hole comes out at 20.88 mm; the calibration is needed. The sensitivity map and the pictures of a 3 mm hole differ by up to 5 dB at some places (both agree within 2 dB at most). Speed on a real GPU is not measured: this computer has none.
+
+## Full wave (phase 8, model level 4)
+
+Solver tests in `packages/physics/test/wave.test.ts`, `waveFaces.test.ts`, `waveScene.test.ts`. Grid 30 cells per shear wavelength for the face tests; `WAVE_DT` 0.5.
+
+| Check | Exact | Our result | Tolerance | Source | Status |
+|---|---|---|---|---|---|
+| W02 surface wave speed, 20 points per Rayleigh wavelength | 2997.78 m/s | 0.12 % in the first run (test passes) | 0.5 % | PHYSICS.md 12.5 | pass |
+| W05 L 30 deg, free surface: R_LL and R_LS | 0.68223, 0.93778 | within 0.01 (last measured 0.0004 and 0.0023) | 0.01 | R09 | pass |
+| W05 L 60 deg: R_LL and R_LS | 0.16688, 1.00431 | within 0.01 (last measured 0.003 and 0.006) | 0.01 | R10 | pass |
+| W05 SV 25 deg: R_SS and R_SL | 0.29454, 0.84435 | within 0.01 (last measured 0.0013 and 0.0024) | 0.01 | R11 | pass |
+| W06 water to steel, 10 deg: R, T_L, T_S | 0.93706, 0.06126, 0.04713 | within 0.01 (about 0.0005 each) | 0.01 | R07 | pass |
+| W09 absorbing edges, L and T, 10 cells per shear wavelength | below 1 % | 0.017 % of the peak at 3 receivers | 1 % | Collino and Tsogka 2001 | pass |
+| Beam angle in the metal, 58 deg planned | 58 deg | 57.7 deg | 3 deg | Snell | pass |
+| Fraction of L wave under a T beam, scaled | small | 0.005 % | 1 % | Snell | pass |
+
+Not checked: W10 (energy in a closed box), W03 (stability limit) and W04 (dispersion table) have no test yet.
+
+Speed (this computer, one processor thread, no GPU): 10 million cell updates per second on a 540 000 cell grid (52 ms per step). The preview (570 000 cells, about 5 500 steps for 30 us) needs about 5 minutes on the processor, so it does **not** reach 30 pictures per second here. GPU speed is not measured (no GPU in this environment). The software GPU in the browser is slower and is only used for the check.
+
+GPU and processor agree: the check runs a 160-cell piece on both. The e2e test prints the difference.
+
+Not validated: the probe is a push, not a wedge (decision 84); the 2D model fades more slowly with distance than a real part (decision in PHYSICS.md 10).
+

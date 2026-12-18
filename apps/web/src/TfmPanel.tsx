@@ -56,7 +56,7 @@ function PathDrawing({ name }: { name: string }) {
 }
 
 /** Where the frame stands in its plot, with the same scale both ways. */
-function frameView(
+export function frameView(
   p: { left: number; top: number; width: number; height: number; pixel: number },
   f: Frame,
 ): View {

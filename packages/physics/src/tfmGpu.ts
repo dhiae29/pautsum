@@ -6,7 +6,7 @@ const MOST = 128;
 /** No time here: far below any sample, so that every sum with it is left out. */
 const NONE = -1e9;
 /** Buffer usage flags of the WebGPU standard (GPUBufferUsage), which the type library of TypeScript leaves out. */
-const USE = { MAP_READ: 0x1, COPY_SRC: 0x4, COPY_DST: 0x8, UNIFORM: 0x40, STORAGE: 0x80 } as const;
+export const USE = { MAP_READ: 0x1, COPY_SRC: 0x4, COPY_DST: 0x8, UNIFORM: 0x40, STORAGE: 0x80 } as const;
 
 /**
  * The same sum as tfmRows in tfm.ts, one pixel for each GPU thread. It must change with it: the worker sums some rows
@@ -86,8 +86,8 @@ export interface Gpu {
   soft: boolean;
 }
 
-/** The GPU, or null when the browser gives none. */
-export async function gpuOf(): Promise<Gpu | null> {
+/** A GPU device with the largest buffers the adapter allows, or null when the browser gives none. */
+export async function deviceOf(): Promise<Omit<Gpu, 'pipeline'> | null> {
   const gpu = (globalThis.navigator as Navigator | undefined)?.gpu;
   const adapter = await gpu?.requestAdapter({ powerPreference: 'high-performance' });
   if (!adapter) return null;
@@ -95,13 +95,21 @@ export async function gpuOf(): Promise<Gpu | null> {
   const device = await adapter.requestDevice({
     requiredLimits: { maxStorageBufferBindingSize, maxBufferSize },
   });
+  return { device, soft: adapter.info.isFallbackAdapter };
+}
+
+/** The GPU, or null when the browser gives none. */
+export async function gpuOf(): Promise<Gpu | null> {
+  const got = await deviceOf();
+  if (!got) return null;
+  const { device } = got;
   const module = device.createShaderModule({ code: SHADER });
   // The async form fails openly; the other one gives a pipeline that silently does nothing.
   const pipeline = await device.createComputePipelineAsync({
     layout: 'auto',
     compute: { module, entryPoint: 'main' },
   });
-  return { device, pipeline, soft: adapter.info.isFallbackAdapter };
+  return { ...got, pipeline };
 }
 
 /** Whether the GPU can hold these data. */

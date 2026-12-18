@@ -10,6 +10,7 @@ import { ChecksPanel, PropertiesPanel, StepsPanel } from './panels.tsx';
 import { SectionView } from './SectionView.tsx';
 import { SignalsPanel } from './SignalsPanel.tsx';
 import { useUi } from './ui.ts';
+import { WavePanel } from './WavePanel.tsx';
 
 const rtl = direction === 'rtl';
 const SAVED = `ultrasim-layout-3${rtl ? '-rtl' : ''}`;
@@ -38,6 +39,7 @@ const components = {
   properties: inLanguage(PropertiesPanel),
   checks: inLanguage(ChecksPanel),
   signals: inLanguage(SignalsPanel),
+  wave: inLanguage(WavePanel),
 };
 const Tab: typeof DockviewDefaultTab = (p) => <DockviewDefaultTab {...p} hideClose />;
 const THEME = { name: 'ultrasim', className: 'dock' };
@@ -64,6 +66,8 @@ function defaultLayout(api: DockviewApi) {
   add('properties', 'section', rtl ? 'left' : 'right');
   add('checks', 'properties', 'below', { initialHeight: 220 });
   add('signals', 'section', 'below', { initialHeight: 370 });
+  add('wave', 'signals', 'within');
+  api.getPanel('signals')?.api.setActive();
   // Each new panel takes room from the others, so the widths are set when all are there. The one on the far right
   // goes last: a panel takes its room from the neighbour on its right, if it has one.
   const widths: [Id, number][] = [

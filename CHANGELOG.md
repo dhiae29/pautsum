@@ -1,5 +1,14 @@
 # Changelog
 
+## Rebuild, Phase 8: Full wave (2026-12-16)
+
+- New panel "Full wave": a 2D elastic wave (P and SV) in the part, with the beam of the active group, its echoes from faces, holes and cracks. Labelled "Full-wave 2D" on screen, with the 2D caveat.
+- Preview and exact run, play, pause, stop, and speed, L part or T part pictures.
+- Runs in a worker. A GPU is used when the browser has a real one; a software GPU is only checked against the processor.
+- Without a GPU the area is smaller, and the page says so.
+- Checked: surface wave speed, plane-wave reflection on a free surface and water to steel, absorbing edges (PHYSICS.md section 10, W02, W05, W06, W09).
+- Not met here: 30 pictures per second on the preview. The processor does about 10 M cell updates per second and there is no GPU to measure. See `docs/VALIDATION.md`.
+
 ## Rebuild, Phase 7: FMC and TFM (2026-12-15)
 
 - New group kind TFM, with the template "Plate, TFM". Choose a frame, a pixel size and one of 21 path sets (direct, half skip, full skip).

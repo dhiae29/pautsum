@@ -59,7 +59,8 @@
     "properties": "Properties",
     "checks": "Checks",
     "signals": "Signals",
-    "space": "3D view"
+    "space": "3D view",
+    "wave": "Full wave"
   },
   "step": {
     "title": "Steps",
@@ -945,5 +946,45 @@
     "limitText": "The field starts at 2 dB, reported by makers for ASME V 2023 and ISO 23865. Check your own copy.",
     "mute": "No TFM picture: {{why}}",
     "noTfm": "This group is not TFM."
+  },
+  "wave": {
+    "label": "Full wave",
+    "preview": "Play preview",
+    "exact": "Exact run",
+    "pause": "Pause",
+    "play": "Go on",
+    "stop": "Stop",
+    "fieldLabel": "What to show",
+    "field": {
+      "speed": "Speed",
+      "L": "L part",
+      "T": "T part"
+    },
+    "idle": "Play preview shows the beam of the active group going into the part, with its echoes from faces and flaws. The exact run uses a finer grid and takes longer.",
+    "time": "Time {{now}} of {{end}} µs.",
+    "rate": "{{rate}} µs of sound per second.",
+    "beam": "Middle beam of the group: {{angle}}, {{wave}} wave.",
+    "on": {
+      "gpu": "Runs on the GPU.",
+      "processor": "No GPU: runs on the processor, on a smaller area ({{width}} × {{depth}}), and slowly."
+    },
+    "check": "A piece round the probe also ran on the processor: they differ by {{share}} % of the highest speed.",
+    "checkSoft": "A piece round the probe also ran on a GPU that the browser makes in software: they differ by {{share}} % of the highest speed.",
+    "tooSmall": "Smaller than two grid cells, so the grid does not show them well: {{names}}.",
+    "old": "The project has changed since this run. Press Play preview to see the new one.",
+    "scaleSpeed": "Colours: speed of the metal, in per cent of the highest so far in this run.",
+    "scaleSigned": "Grey is zero; light and dark are the two signs, in per cent of the highest so far in this run.",
+    "model": "Model: Full-wave 2D (level 4). L and T waves on a grid of {{cell}} cells, {{points}} per shear wavelength. Faces, holes and cracks are free surfaces; slag is taken as empty. The edges of the area take the sound away. The wedge is not in the grid: the probe is a push on the surface that runs along it, so that the beam goes in at its angle.",
+    "twoD": "This is 2D: the part is taken as endless along the weld. A wave fades more slowly with distance than in a real part. Compare shapes and times, not heights, with the signals.",
+    "plotLabel": "Full-wave picture of group {{name}}",
+    "seeIt": "See it in the full-wave view",
+    "mute": {
+      "skew": "No full-wave run: the probe is turned sideways. Set the skew to 0.",
+      "noDensity": "No full-wave run: the density or a speed of the material is not known. Fill it in under Material.",
+      "noSize": "No full-wave run: the size of the probe is not known. Fill it in under Probe and wedge.",
+      "kind": "No full-wave run: curved and annular arrays are not in this model yet.",
+      "noBeams": "No full-wave run: this group has no beam in the part. TFM groups have none: pick a UT, PAUT or TOFD group.",
+      "failed": "No full-wave run: the app made a mistake. Press Play preview to try again."
+    }
   }
 }

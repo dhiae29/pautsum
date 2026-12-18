@@ -75,11 +75,11 @@ Every phase ends the same way: all tests pass, I check the screenshots myself, s
 **Builds:** 2D wave animation with sources, flaws and edges; used in lessons.
 
 **Done when**
-- [ ] Surface wave speed within 0.5 % of 2997.8 m/s (W02)
-- [ ] Reflection and refraction agree with the exact values within 0.01 (W05, W06)
-- [ ] Less than 1 % comes back from the absorbing edges (W09)
-- [ ] Preview (40 x 60 mm, 10 points per wavelength) plays at 30 pictures per second on this computer. The exact run (15 points) may take a minute or more; it shows progress and can be stopped
-- [ ] Without a GPU a smaller area still runs and says so
+- [x] Surface wave speed within 0.5 % of 2997.8 m/s (W02)
+- [x] Reflection and refraction agree with the exact values within 0.01 (W05, W06)
+- [x] Less than 1 % comes back from the absorbing edges (W09)
+- [ ] Preview (40 x 60 mm, 10 points per wavelength) plays at 30 pictures per second on this computer. **Not met here: about 10 M cell updates per second on the processor, no GPU to measure.** The exact run (15 points) shows progress and can be stopped
+- [x] Without a GPU a smaller area still runs and says so
 
 ## Phase 9: Polish and release
 

@@ -278,6 +278,7 @@ const Notes = memo(function Notes({ project }: { project: Project }) {
   const unit = usePrefs((s) => s.unit);
   const { coverage, of } = useCoverage();
   const found = notesOf(project, plansOf(project), of === project ? coverage : null);
+  const dock = useUi((s) => s.dock);
   return (
     <section aria-live="polite" className="h-full overflow-auto p-3">
       {found.length === 0 && (
@@ -303,6 +304,14 @@ const Notes = memo(function Notes({ project }: { project: Project }) {
                 <span className="block font-medium text-gap">{title}</span>
                 <span className="text-mute">{text}</span>
               </button>
+              {n.code === 'flawSmall' && dock && (
+                <button
+                  className="mt-1 text-sm text-accent underline pointer-coarse:min-h-11"
+                  onClick={() => dock.getPanel('wave')?.api.setActive()}
+                >
+                  {t('wave.seeIt')}
+                </button>
+              )}
             </li>
           );
         })}
