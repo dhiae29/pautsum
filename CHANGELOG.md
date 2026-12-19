@@ -1,5 +1,11 @@
 # Changelog
 
+## UI fixes (2026-12-19)
+
+- Step list: values wrap instead of cutting off.
+- Tablet: step buttons stay on one line ("Probe and wedge").
+- Command window: a command that moves the focus runs after the window gives the focus back. Fixes the flaky "works with the keyboard only" test.
+
 ## Windows installer (2026-12-19)
 
 - `desktop/`: Electron wrapper and NSIS installer for the web app. Works with no internet. Unsigned (decision 96).

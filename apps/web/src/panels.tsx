@@ -83,7 +83,7 @@ export function StepsPanel() {
               <span className="shrink-0">{t(`step.${step}`)}</span>
               <span
                 title={now[section]}
-                className={`min-w-0 truncate text-xs ${selected === section ? '' : 'text-mute'}`}
+                className={`min-w-0 break-words text-end text-xs ${selected === section ? '' : 'text-mute'}`}
               >
                 {now[section]}
               </span>

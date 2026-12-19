@@ -1,7 +1,7 @@
 import { fromTemplate, TEMPLATES, type TemplateName } from '@ultrasim/core';
 import { Command as Palette } from 'cmdk';
 import { AlertDialog, Dialog } from 'radix-ui';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { commandList, keyText, type Command } from './commands.ts';
 import { deleteProject, listProjects, newProject, openSaved, type Saved } from './projects.ts';
@@ -40,12 +40,23 @@ export function Welcome() {
   );
 }
 
-export function Window(props: { open: boolean; className: string; title: ReactNode; children: ReactNode }) {
+export function Window(props: {
+  open: boolean;
+  className: string;
+  title: ReactNode;
+  children: ReactNode;
+  /** Runs after the window has given the focus back to where it was. */
+  onFocusBack?: () => void;
+}) {
   return (
     <Dialog.Root open={props.open} onOpenChange={(o) => !o && close()}>
       <Dialog.Portal>
         <Dialog.Overlay className={overlay} />
-        <Dialog.Content aria-describedby={undefined} className={`${box} ${props.className}`}>
+        <Dialog.Content
+          aria-describedby={undefined}
+          className={`${box} ${props.className}`}
+          onCloseAutoFocus={() => props.onFocusBack?.()}
+        >
           {props.title}
           {props.children}
         </Dialog.Content>
@@ -57,10 +68,18 @@ export function Window(props: { open: boolean; className: string; title: ReactNo
 export function CommandWindow({ allowed }: { allowed: (c: Command) => boolean }) {
   const { t } = useTranslation();
   const open = useUi((s) => s.dialog === 'commands');
+  // A command that moves the focus must run after the window has given the focus back, or the focus undoes it.
+  const chosen = useRef<Command | null>(null);
   return (
     <Window
       open={open}
       className="top-[12vh] !p-0"
+      onFocusBack={() => {
+        const c = chosen.current;
+        chosen.current = null;
+        // The focus is given back in the same task: a timer runs after it.
+        if (c) setTimeout(c.run);
+      }}
       title={<Dialog.Title className="sr-only">{t('bar.commands')}</Dialog.Title>}
     >
       <Palette label={t('command.find')} loop>
@@ -77,9 +96,8 @@ export function CommandWindow({ allowed }: { allowed: (c: Command) => boolean })
                 key={c.id}
                 value={c.label}
                 onSelect={() => {
+                  chosen.current = c;
                   close();
-                  // After the window has given the focus back, so the command can move it.
-                  setTimeout(c.run);
                 }}
                 className="flex min-h-9 cursor-pointer items-center justify-between gap-4 rounded px-2.5 data-[selected=true]:bg-accent data-[selected=true]:text-accent-ink pointer-coarse:min-h-11"
               >

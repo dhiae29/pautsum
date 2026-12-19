@@ -11,7 +11,7 @@ import { usePrefs, useUi } from './ui.ts';
 import { percent, valueText } from './words.ts';
 
 const tab =
-  'min-h-12 flex-1 rounded border border-line bg-panel px-4 text-base data-[state=active]:border-accent data-[state=active]:bg-accent data-[state=active]:font-medium data-[state=active]:text-accent-ink';
+  'min-h-12 flex-1 whitespace-nowrap rounded border border-line bg-panel px-4 text-base data-[state=active]:border-accent data-[state=active]:bg-accent data-[state=active]:font-medium data-[state=active]:text-accent-ink';
 
 /** Tablet: one large view, large keys below it. */
 export function Tablet() {
