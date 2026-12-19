@@ -214,3 +214,8 @@
 - Web app shell: four workspaces, planning-aid notice on the first screen, English / French / Arabic (RTL),
   mm / inch, dark default, offline (service worker), no web fonts or third-party requests.
 - v0 prototype served at `/legacy/` until parity.
+
+## Print fix and Firefox check (2026-12-19)
+
+- Report printed on a dark page with dark text. Fixed: print uses white paper and black ink.
+- Firefox 162.0.1 checked (headless screenshots of home and `?about`).

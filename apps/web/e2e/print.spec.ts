@@ -50,3 +50,18 @@ test('the report prints in right-to-left layout', async ({ page }) => {
   expect(pagesOf(pdf.toString('latin1'))).toBeGreaterThanOrEqual(1);
   await page.evaluate(() => dispatchEvent(new Event('afterprint')));
 });
+
+test('the report prints on white paper, even in the dark theme', async ({ page }) => {
+  await start(page);
+  await template(page);
+  await page.evaluate(() => dispatchEvent(new Event('beforeprint')));
+  await page.emulateMedia({ media: 'print' });
+  const paper = await page.evaluate(() => ({
+    scheme: getComputedStyle(document.documentElement).colorScheme,
+    page: getComputedStyle(document.body).backgroundColor,
+    ink: getComputedStyle(document.querySelector('.report') as Element).color,
+  }));
+  await page.evaluate(() => dispatchEvent(new Event('afterprint')));
+  await page.emulateMedia({ media: 'screen' });
+  expect(paper).toEqual({ scheme: 'light', page: 'rgb(255, 255, 255)', ink: 'rgb(0, 0, 0)' });
+});

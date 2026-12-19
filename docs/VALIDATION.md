@@ -164,3 +164,14 @@ Run with `npx lighthouse@13.9.0` and Edge (`CHROME_PATH`). Not run on the live s
 ## Pages deploy rule (decision 94)
 
 The `github-pages` environment only allowed `phase-0-foundations` by default, so the deploy from `main` failed (runs 6 and 7: "Branch main is not allowed to deploy"). Rule for `main` added in Settings > Environments > github-pages. Run 8 (main) succeeded and the live site shows the new `?about` wording.
+
+## Firefox and PDF checks (phase 9, done 2026-12-19)
+
+| Check | Result |
+|---|---|
+| Firefox 162.0.1, headless screenshot of the live home page | renders the planner; no layout fault seen |
+| Firefox 162.0.1, headless screenshot of the live `?about` | renders; wording as decision 95 |
+| Report PDF, A4, page 1, rendered with poppler 26.09.0 | First run: dark page and dark text, unreadable. Fixed in `styles.css` print block (white paper, black ink, `color-scheme: light`). Second run: readable. |
+| Regression test `the report prints on white paper, even in the dark theme` (`print.spec.ts`) | pass |
+
+Not covered: Firefox console and service worker (headless screenshot only); Safari (needs a Mac); the PDF page 2 and the Arabic print.
