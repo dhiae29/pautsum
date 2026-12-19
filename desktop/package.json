@@ -1,0 +1,42 @@
+{
+  "name": "ultrasim-desktop",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Windows installer for UltraSim NDT: the web app in an Electron window. Runs with no internet.",
+  "license": "Apache-2.0",
+  "main": "main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "build:web": "cd ../apps/web && npm run build",
+    "dist": "npm run build:web && electron-builder --win nsis"
+  },
+  "devDependencies": {
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "org.ultrasim.ndt",
+    "productName": "UltraSim NDT",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "main.cjs",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "../apps/web/dist",
+        "to": "app-web"
+      }
+    ],
+    "win": {
+      "target": "nsis",
+      "signAndEditExecutable": false
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    }
+  }
+}

@@ -13,7 +13,16 @@ const noScreen = {
 };
 
 export default defineConfig(
-  { ignores: ['**/dist/**', 'legacy/**', 'docs/**', 'playwright-report/**', 'test-results/**'] },
+  {
+    ignores: [
+      '**/dist/**',
+      'legacy/**',
+      'docs/**',
+      'playwright-report/**',
+      'test-results/**',
+      'desktop/release/**',
+    ],
+  },
   js.configs.recommended,
   tseslint.configs.strict,
   hooks.configs.flat.recommended,
@@ -24,4 +33,18 @@ export default defineConfig(
   },
   { files: ['packages/physics/src/**'], rules: { ...noScreen, ...ban('@ultrasim/render', ...ui) } },
   { files: ['packages/render/src/**'], rules: ban(...ui) },
+  {
+    // Electron main process: CommonJS on Node.
+    files: ['desktop/**/*.cjs'],
+    languageOptions: {
+      globals: {
+        require: 'readonly',
+        __dirname: 'readonly',
+        process: 'readonly',
+        Response: 'readonly',
+        URL: 'readonly',
+      },
+    },
+    rules: { '@typescript-eslint/no-require-imports': 'off' },
+  },
 );

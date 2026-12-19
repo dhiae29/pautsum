@@ -1,5 +1,9 @@
 # Changelog
 
+## Windows installer (2026-12-19)
+
+- `desktop/`: Electron wrapper and NSIS installer for the web app. Works with no internet. Unsigned (decision 96).
+
 ## Hosting: GitHub Pages (2026-12-19)
 
 - Live at https://dhiae29.github.io/pautsum/ (decision 94). The public page is at `?about`.

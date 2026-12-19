@@ -184,3 +184,14 @@ Not covered: Firefox console and service worker (headless screenshot only); Safa
 | Arabic layout (`?lng=ar`), A4, page 1 | right-to-left layout correct; texts are English (no Arabic texts yet, decision 88). The notice line shows its full stop at the start (bidi display of English in RTL). Not fixed |
 
 Page count: 2 in both.
+
+## Windows installer (decision 96)
+
+| Check | Result |
+|---|---|
+| Build: `desktop/` `npm run dist` makes `release/UltraSim NDT Setup 0.1.0.exe` (124.6 MB) | pass. Built from a mapped drive: the repo path is over the 260-character limit that NSIS needs |
+| Silent install to a test folder, then launch the installed app (Playwright Electron) | planner loads at `app://ultrasim/`; no console errors |
+| Hosts the installed app contacts (Playwright request list) | `app://ultrasim` only |
+| Silent uninstall | pass; test folder removed |
+
+Not done: code signing (SmartScreen warns on an unsigned .exe); a clean install on another PC; Windows 10.
