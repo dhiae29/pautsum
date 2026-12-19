@@ -1,5 +1,12 @@
 # Changelog
 
+## Hosting: GitHub Pages (2026-12-19)
+
+- Live at https://dhiae29.github.io/pautsum/ (decision 94). The public page is at `?about`.
+- Deploy workflow `pages.yml`: runs when `PAGES_ENABLED` is `true`. Build adds `404.html` and `.nojekyll`.
+- Checked in the built-in browser: app and `?about` load; all app files return 200 from the site itself.
+- Repository is public. Visitor access logs are kept by GitHub, not by the app.
+
 ## Rebuild, Phase 9: checklist, lessons, help, landing page (2026-12-18)
 
 - Checklist of set-up values for UT, PAUT, TOFD and TFM, from the project. Values not set are shown as not set. Your clause and your limit are saved in the project file.

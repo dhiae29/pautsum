@@ -141,3 +141,13 @@ Checklists, guided lessons, help and the landing page were added later the same 
 | Checklist values come from the project; not set stays null | Our own list (SPEC H) | `packages/core/test/checklist.test.ts` | 4 tests pass |
 | Lesson results (Snell, near field, TOFD, skips, TFM pairs) use the tested functions above and the existing physics | Same as the functions | `apps/web/e2e/learn.spec.ts`: 60 deg, 20.89 mm, 34.64 mm, 5.87 us, 69.28 mm, 136 pairs | by hand, same values |
 | Help and landing page: no "accept" or "reject"; no outside links | SPEC, CLAUDE.md | `learn.spec.ts` (help text; landing page with axe) | pass |
+
+## Hosting on GitHub Pages (decision 94)
+
+| Check | Source | Test | Result |
+|---|---|---|---|
+| Live home page returns 200 and title "UltraSim NDT" | Decision 94 | `curl` on https://dhiae29.github.io/pautsum/ (2026-12-19) | pass |
+| Live `?about` returns 200 | Decision 93 | `curl` and built-in browser text read | pass |
+| Unknown address opens the app (404 status, `404.html` fallback) | Decision 94 | `curl` on `/pautsum/nope` | status 404, app title shown |
+| App files load from the site itself | CLAUDE.md (no outside requests) | Built-in browser network list: index, JS, CSS, fonts all 200 from dhiae29.github.io | pass (list was partly dropped by the tab buffer) |
+| Console error "An unknown error occurred when fetching the script" on the live site | None | Seen in the built-in browser on home and `?about`; not in the network list | open: not yet traced |
