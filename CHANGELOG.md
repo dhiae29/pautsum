@@ -6,6 +6,7 @@
 - Deploy workflow `pages.yml`: runs when `PAGES_ENABLED` is `true`. Build adds `404.html` and `.nojekyll`.
 - Checked in the built-in browser: app and `?about` load; all app files return 200 from the site itself.
 - Repository is public. Visitor access logs are kept by GitHub, not by the app.
+- Public page wording updated: the app sends nothing and tracks nothing; GitHub keeps its own access logs (decision 95).
 
 ## Rebuild, Phase 9: checklist, lessons, help, landing page (2026-12-18)
 

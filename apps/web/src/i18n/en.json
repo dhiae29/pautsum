@@ -1100,7 +1100,7 @@
     "tagline": "Plan and learn ultrasonic and TFM scans in your browser.",
     "what": "Plan UT, PAUT, TOFD and TFM scans. See the beams, the coverage and the echoes. Work through guided lessons. Keep a checklist of set-up values for your own procedure.",
     "free": "Free. Runs in the browser, and works offline after the first visit.",
-    "private": "Nothing is sent and nothing is tracked. Your projects stay on your device.",
+    "private": "The app sends nothing to any server and tracks nothing. Your projects stay on your device. The site host (GitHub) keeps its own access logs.",
     "limits": "For planning and training only. It is not a replacement for a qualified procedure, a calibration on real blocks or a performance demonstration.",
     "open": "Open the planner",
     "languages": "English for now."
