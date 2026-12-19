@@ -175,3 +175,12 @@ The `github-pages` environment only allowed `phase-0-foundations` by default, so
 | Regression test `the report prints on white paper, even in the dark theme` (`print.spec.ts`) | pass |
 
 Not covered: Firefox console and service worker (headless screenshot only); Safari (needs a Mac); the PDF page 2 and the Arabic print.
+
+## Print: page 2 and Arabic (2026-12-19)
+
+| Check | Result |
+|---|---|
+| English report, A4, page 2 (poppler render) | readable, black on white; warning and coverage text shown |
+| Arabic layout (`?lng=ar`), A4, page 1 | right-to-left layout correct; texts are English (no Arabic texts yet, decision 88). The notice line shows its full stop at the start (bidi display of English in RTL). Not fixed |
+
+Page count: 2 in both.
