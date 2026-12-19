@@ -150,4 +150,4 @@ Checklists, guided lessons, help and the landing page were added later the same 
 | Live `?about` returns 200 | Decision 93 | `curl` and built-in browser text read | pass |
 | Unknown address opens the app (404 status, `404.html` fallback) | Decision 94 | `curl` on `/pautsum/nope` | status 404, app title shown |
 | App files load from the site itself | CLAUDE.md (no outside requests) | Built-in browser network list: index, JS, CSS, fonts all 200 from dhiae29.github.io | pass (list was partly dropped by the tab buffer) |
-| Console error "An unknown error occurred when fetching the script" on the live site | None | Seen in the built-in browser on home and `?about`; not in the network list | open: not yet traced |
+| Service worker registers on the live site | Decision 94; offline promise on `?about` | Registration on https://dhiae29.github.io/pautsum/ in Chrome (claude-in-chrome): ok, scope `/pautsum/`. Same page in the built-in browser pane: "An unknown error occurred when fetching the script" (pane only; the same file loads with 200) | pass in Chrome; pane-only error, not a site fault |
