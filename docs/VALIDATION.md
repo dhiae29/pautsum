@@ -151,3 +151,12 @@ Checklists, guided lessons, help and the landing page were added later the same 
 | Unknown address opens the app (404 status, `404.html` fallback) | Decision 94 | `curl` on `/pautsum/nope` | status 404, app title shown |
 | App files load from the site itself | CLAUDE.md (no outside requests) | Built-in browser network list: index, JS, CSS, fonts all 200 from dhiae29.github.io | pass (list was partly dropped by the tab buffer) |
 | Service worker registers on the live site | Decision 94; offline promise on `?about` | Registration on https://dhiae29.github.io/pautsum/ in Chrome (claude-in-chrome): ok, scope `/pautsum/`. Same page in the built-in browser pane: "An unknown error occurred when fetching the script" (pane only; the same file loads with 200) | pass in Chrome; pane-only error, not a site fault |
+
+## Landing page Lighthouse (phase 9 check)
+
+| Page | Preset | Performance | Accessibility | Best practices | SEO |
+|---|---|---|---|---|---|
+| `?about` (local build, same code as the live site) | desktop | 100 | 100 | 100 | 100 |
+| `?about` (local build) | mobile (default) | 100 | 100 | 100 | 100 |
+
+Run with `npx lighthouse@13.9.0` and Edge (`CHROME_PATH`). Not run on the live site. Firefox and PDF checks are still open: no browser or PDF tool is installed here, and installing one needs the owner's approval for the download.
