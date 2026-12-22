@@ -1,4 +1,4 @@
-import type { Group, Project } from '@ultrasim/core';
+import type { Group, Project, ReportTemplate } from '@ultrasim/core';
 import { delaysOf, type GroupPlan } from '@ultrasim/physics';
 import {
   dimensions,
@@ -11,10 +11,12 @@ import {
   LABEL,
 } from '@ultrasim/render';
 import { saveBlob, saveText } from './files.ts';
-import i18n from './i18n/index.ts';
+import i18n, { direction } from './i18n/index.ts';
 import { plansOf, useCoverage } from './plan.ts';
 import { activeIndex, getField, useProject } from './store.ts';
-import { usePrefs, useUi } from './ui.ts';
+import { reportOf } from './reportData.ts';
+import { reportDocx } from './reportDocx.ts';
+import { say, usePrefs, useUi } from './ui.ts';
 import { colorsOf, valueText } from './words.ts';
 
 /** Firing delays of every beam, one row for each element. Times without the cable. */
@@ -70,4 +72,24 @@ export function picture(project: Project, width: number, height: number): HTMLCa
 export function savePicture() {
   const { project } = useProject.getState();
   picture(project, 1200, 700).toBlob((b) => b && saveBlob(`${project.name}.png`, b));
+}
+
+/** Size of the drawing in a report, printed or in Word. */
+export const REPORT_PICTURE = [960, 460] as const;
+
+export async function saveWord(template: ReportTemplate) {
+  const { project } = useProject.getState();
+  const { coverage, of } = useCoverage.getState();
+  try {
+    const { t, language } = i18n;
+    const canvas = picture(project, ...REPORT_PICTURE);
+    const png = await new Promise<Blob | null>((done) => canvas.toBlob(done));
+    if (!png) throw new Error('picture');
+    const report = reportOf(project, of === project ? coverage : null, t, usePrefs.getState().unit, language);
+    const section = new Uint8Array(await png.arrayBuffer());
+    saveBlob(`${project.name}.docx`, await reportDocx(report, template, { section }, t, direction));
+  } catch {
+    // The Word part could not be loaded, or no memory is left for the picture.
+    say(i18n.t('report.wordFailed'), true);
+  }
 }

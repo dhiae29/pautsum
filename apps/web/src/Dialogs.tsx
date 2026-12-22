@@ -200,31 +200,12 @@ function ProjectList() {
           </button>
           {/* The open project would come back with the next change, so it cannot be deleted here. */}
           {p.id !== current && (
-            <AlertDialog.Root>
-              <AlertDialog.Trigger
-                className={plain}
-                aria-label={t('projects.deleteLabel', { name: p.project.name })}
-              >
-                {t('projects.delete')}
-              </AlertDialog.Trigger>
-              <AlertDialog.Portal>
-                <AlertDialog.Overlay className={overlay} />
-                <AlertDialog.Content className={`${box} top-[25vh]`}>
-                  <AlertDialog.Title className="text-lg font-semibold break-words">
-                    {t('projects.deleteTitle', { name: p.project.name })}
-                  </AlertDialog.Title>
-                  <AlertDialog.Description className="mt-2">
-                    {t('projects.deleteText')}
-                  </AlertDialog.Description>
-                  <div className="mt-4 flex justify-end gap-2">
-                    <AlertDialog.Cancel className={plain}>{t('projects.cancel')}</AlertDialog.Cancel>
-                    <AlertDialog.Action className={main} onClick={() => void remove(p.id)}>
-                      {t('projects.delete')}
-                    </AlertDialog.Action>
-                  </div>
-                </AlertDialog.Content>
-              </AlertDialog.Portal>
-            </AlertDialog.Root>
+            <ConfirmDelete
+              label={t('projects.deleteLabel', { name: p.project.name })}
+              name={p.project.name}
+              text={t('projects.deleteText')}
+              onDelete={() => void remove(p.id)}
+            />
           )}
         </li>
       ))}
@@ -262,5 +243,32 @@ export function Message() {
         </div>
       )}
     </div>
+  );
+}
+
+/** A delete button that asks first: for what cannot be undone. */
+export function ConfirmDelete(props: { label: string; name: string; text: string; onDelete: () => void }) {
+  const { t } = useTranslation();
+  return (
+    <AlertDialog.Root>
+      <AlertDialog.Trigger className={plain} aria-label={props.label}>
+        {t('projects.delete')}
+      </AlertDialog.Trigger>
+      <AlertDialog.Portal>
+        <AlertDialog.Overlay className={overlay} />
+        <AlertDialog.Content className={`${box} top-[25vh]`}>
+          <AlertDialog.Title className="text-lg font-semibold break-words">
+            {t('projects.deleteTitle', { name: props.name })}
+          </AlertDialog.Title>
+          <AlertDialog.Description className="mt-2">{props.text}</AlertDialog.Description>
+          <div className="mt-4 flex justify-end gap-2">
+            <AlertDialog.Cancel className={plain}>{t('projects.cancel')}</AlertDialog.Cancel>
+            <AlertDialog.Action className={main} onClick={props.onDelete}>
+              {t('projects.delete')}
+            </AlertDialog.Action>
+          </div>
+        </AlertDialog.Content>
+      </AlertDialog.Portal>
+    </AlertDialog.Root>
   );
 }

@@ -10,7 +10,7 @@ import {
 import { keptShare, pcsFor, type FaceResult } from '@ultrasim/physics';
 import { memo, useDeferredValue } from 'react';
 import { useTranslation } from 'react-i18next';
-import { saveLaws, savePicture } from './exports.ts';
+import { saveLaws } from './exports.ts';
 import { Explain } from './Explain.tsx';
 import { factsOf, wallOf } from './facts.ts';
 import { button, Fields, TextField } from './form.tsx';
@@ -333,22 +333,5 @@ export function CoverageForm() {
         </table>
       </section>
     </div>
-  );
-}
-
-export function ReportForm() {
-  const { t } = useTranslation();
-  return (
-    <>
-      <p className="max-w-prose text-mute">{t('report.text')}</p>
-      <div className="mt-3 flex flex-wrap gap-2">
-        <button className={button} onClick={() => print()}>
-          {t('report.print')}
-        </button>
-        <button className={button} onClick={savePicture}>
-          {t('report.picture')}
-        </button>
-      </div>
-    </>
   );
 }

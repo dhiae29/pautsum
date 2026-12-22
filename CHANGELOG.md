@@ -1,5 +1,10 @@
 # Changelog
 
+## Word report and report templates (2026-12-22)
+
+- Report: "Save as Word file". It holds the same content as the printed page.
+- Report templates: choose the title lines, the drawing and the parts. The template counts for print, PDF and Word. Templates stay on the device and can be saved to a file and opened again (decision 109).
+
 ## Path, time and angle at the pointer (2026-12-22)
 
 - Point at a beam of the active group: its angle, leg, sound path, and time there and back, counted from the surface (decision 108). Two probes show no time.
