@@ -31,6 +31,7 @@
   --fs-lg: 17px;
   --fs-xl: 24px;
   --tab-h: 32px;
+  --r: 4px;
   color-scheme: dark;
 }
 :root[data-theme='light'],
@@ -82,6 +83,7 @@
   --fs-lg: 18px;
   --fs-xl: 26px;
   --tab-h: 40px;
+  --r: 10px;
   color-scheme: light;
 }
 /* Dense: dark, tighter spacing and smaller type, so more rows and values fit on screen. */
@@ -111,6 +113,7 @@
   --fs-lg: 15px;
   --fs-xl: 20px;
   --tab-h: 24px;
+  --r: 2px;
   color-scheme: dark;
 }
 
@@ -135,7 +138,7 @@
   --text-lg: var(--fs-lg);
   --text-xl: var(--fs-xl);
   --radius-*: initial;
-  --radius: 4px;
+  --radius: var(--r);
 }
 
 @layer base {
