@@ -337,6 +337,22 @@ test('checks say what is missing', async ({ page }) => {
   }),
 );
 
+test('damaged saved layout, settings and open project are ignored', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('ultrasim-layout-4', '{"grid":1}');
+    localStorage.setItem('ultrasim-open-project', '{"id":1}');
+    localStorage.setItem(
+      'ultrasim-prefs',
+      JSON.stringify({ state: { noticeRead: true, theme: 'neon', unit: 5 }, version: 0 }),
+    );
+  });
+  await start(page);
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await expect(page.getByRole('button', { name: 'Units: mm' })).toBeVisible();
+  await expect(page.getByRole('tab', { name: 'Section', exact: true })).toBeVisible();
+  await expect(page.getByRole('textbox', { name: 'Project name' })).toHaveValue('New project');
+});
+
 test('the chosen theme stays after a reload', async ({ page }) => {
   await start(page);
   for (let i = 0; i < 3; i++) await command(page, 'Switch theme');
