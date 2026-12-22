@@ -62,7 +62,7 @@ test('the reason on the drawing can be read whole', async ({ page }) => {
     await page.locator(`[id="drawing-${f}"]`).fill('9999');
     await page.keyboard.press('Enter');
     const text = await page.locator(`[id="drawing-${f}-error"]`).boundingBox();
-    const view = await page.locator('canvas').boundingBox();
+    const view = await page.locator('canvas[aria-label^="Section through"]').boundingBox();
     expect((text?.y ?? 0) + (text?.height ?? 0)).toBeLessThan((view?.y ?? 0) + (view?.height ?? 0));
     expect(text?.y).toBeGreaterThan(view?.y ?? 0);
   }
@@ -265,7 +265,7 @@ test('works with the keyboard only', async ({ page }) => {
   await expect(field(page, 'Wall thickness')).toHaveValue('20.5');
   await page.keyboard.press('Shift+ArrowUp');
   await expect(field(page, 'Wall thickness')).toHaveValue('25.5');
-  const name = await page.locator('canvas').getAttribute('aria-label');
+  const name = await page.locator('canvas[aria-label^="Section through"]').getAttribute('aria-label');
   expect(name).toContain('Wall thickness 25.5 mm');
 });
 
@@ -281,9 +281,21 @@ test('ready-made layouts change the panel sizes, and Plan puts them back', async
   await expect.poll(async () => Math.abs(((await signals())?.y ?? 0) - y0)).toBeLessThan(5);
 });
 
+test('3D view and Full wave are open at the start, not hidden as tabs', async ({ page }) => {
+  await start(page);
+  // Each view has its own tab bar: it is not a tab next to Signals.
+  const bar = (name: string) =>
+    page.getByRole('tablist').filter({ has: page.getByRole('tab', { name, exact: true }) });
+  await expect(bar('3D view').getByRole('tab')).toHaveCount(1);
+  await expect(bar('Full wave').getByRole('tab')).toHaveCount(1);
+  await expect(bar('Signals').getByRole('tab', { name: 'Full wave', exact: true })).toHaveCount(0);
+  // The 3D library loads late. Wait for its drawing, so that the page is not closed while it loads.
+  await expect(page.locator('canvas[aria-label^="3D view"]')).toBeVisible({ timeout: 30_000 });
+});
+
 test('a click on the drawing chooses what to edit', async ({ page }) => {
   await start(page);
-  const c = await page.locator('canvas').boundingBox();
+  const c = await page.locator('canvas[aria-label^="Section through"]').boundingBox();
   if (!c) throw new Error('no drawing');
   await page.mouse.click(c.x + 30, c.y + c.height / 2);
   await expect(field(page, 'Wall thickness')).toBeVisible();
@@ -321,7 +333,11 @@ test('right to left: panels swap sides, the drawing does not', async ({ page }) 
   const wide = async (what: Locator) => Math.round((await what.boundingBox())?.width ?? 0);
   expect(await wide(page.getByRole('navigation', { name: 'Steps' }))).toBe(230);
   expect(await wide(page.locator('section', { has: page.locator('[id="form-weld.haz"]') }))).toBe(300);
-  expect(await page.locator('canvas').evaluate((c) => getComputedStyle(c).direction)).toBe('ltr');
+  expect(
+    await page
+      .locator('canvas[aria-label^="Section through"]')
+      .evaluate((c) => getComputedStyle(c).direction),
+  ).toBe('ltr');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.keyboard.press('Control+k');
   const box = await page.getByRole('dialog').boundingBox();

@@ -269,12 +269,17 @@ export default function SpaceView() {
       stage.current = null;
     };
   }, []);
+  // Rebuilt once per frame, not once per change: a drag moves the probe many times a frame, and the
+  // rebuild would slow each move. The last change in a frame is the one drawn.
   useEffect(() => {
-    const read = colorsOf(document.documentElement);
-    const color = (name: string) => new Color(read(name));
-    const key = JSON.stringify(project.part);
-    stage.current?.show(() => sceneOf(project, color), seen.current !== key);
-    seen.current = key;
+    const frame = requestAnimationFrame(() => {
+      const read = colorsOf(document.documentElement);
+      const color = (name: string) => new Color(read(name));
+      const key = JSON.stringify(project.part);
+      stage.current?.show(() => sceneOf(project, color), seen.current !== key);
+      seen.current = key;
+    });
+    return () => cancelAnimationFrame(frame);
   }, [project, theme]);
 
   const keys = (e: KeyboardEvent) => {

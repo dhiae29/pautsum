@@ -14,7 +14,7 @@ import { useUi } from './ui.ts';
 import { WavePanel } from './WavePanel.tsx';
 
 const rtl = direction === 'rtl';
-const SAVED = `ultrasim-layout-3${rtl ? '-rtl' : ''}`;
+const SAVED = `ultrasim-layout-4${rtl ? '-rtl' : ''}`;
 
 // The dock itself always runs left to right, because its drag maths does. The default layout is mirrored instead,
 // and the words inside the panels follow the language.

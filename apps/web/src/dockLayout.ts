@@ -35,12 +35,13 @@ export function defaultLayout(api: DockviewApi, name: LayoutName = 'plan') {
       ...size,
     });
   add('section');
-  add('space', 'section', 'within');
   add('project', 'section', rtl ? 'right' : 'left');
   add('properties', 'section', rtl ? 'left' : 'right');
   add('checks', 'properties', 'below', { initialHeight: 220 });
   add('signals', 'section', 'below', { initialHeight: preset.signals });
-  add('wave', 'signals', 'within');
+  // 3D and Full wave are open beside the signals, not hidden as tabs (DESIGN_SYSTEM, layout).
+  add('space', 'signals', 'right');
+  add('wave', 'space', 'below');
   api.getPanel(preset.bottom)?.api.setActive();
   // Each new panel takes room from the others, so the widths are set when all are there. The one on the far right
   // goes last: a panel takes its room from the neighbour on its right, if it has one.

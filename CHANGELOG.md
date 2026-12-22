@@ -1,5 +1,9 @@
 # Changelog
 
+## All views open (2026-12-22)
+
+- 3D view and Full wave open as panels at start (decision 100). The saved layout resets once.
+
 ## Layouts, probe warning, narrow panels (2026-12-22)
 
 - View menu and palette: layouts Plan, Analyse, TFM, Teach (decision 98).

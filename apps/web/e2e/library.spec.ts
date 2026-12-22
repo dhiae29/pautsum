@@ -28,7 +28,10 @@ test('another component and another weld', async ({ page }) => {
   await expect(field(page, 'Branch thickness')).toHaveValue('20');
   await step(page, /Weld/);
   await page.getByRole('combobox', { name: 'Type' }).selectOption('Fillet, not fully welded');
-  await expect(page.locator('canvas')).toHaveAttribute('aria-label', /T joint, Fillet/);
+  await expect(page.locator('canvas[aria-label^="Section through"]')).toHaveAttribute(
+    'aria-label',
+    /T joint, Fillet/,
+  );
   await step(page, /Component/);
   await page.getByRole('combobox', { name: 'Type' }).selectOption('Shaft or axle');
   await step(page, /Weld/);

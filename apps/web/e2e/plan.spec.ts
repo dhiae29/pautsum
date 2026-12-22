@@ -142,12 +142,12 @@ test('dragging a probe with eight groups keeps the drawing smooth', async ({ pag
   await step(page, /^Groups/);
   for (let i = 0; i < 6; i++) await page.getByRole('button', { name: 'Copy to the other side' }).click();
   await expect(page.getByRole('list', { name: 'Groups' }).getByRole('button')).toHaveCount(8);
-  const view = await page.locator('canvas').first().boundingBox();
+  const view = await page.locator('canvas[aria-label^="Section through"]').boundingBox();
   if (!view) throw new Error('no drawing');
   // The work of one pointer move. Frames are not counted: this browser without a window pauses by itself.
   const times = await page.evaluate(
     async ([x, y]) => {
-      const canvas = document.querySelector('canvas') as HTMLCanvasElement;
+      const canvas = document.querySelector('canvas[aria-label^="Section through"]') as HTMLCanvasElement;
       const send = (type: string, dx: number) =>
         canvas.dispatchEvent(
           new PointerEvent(type, {

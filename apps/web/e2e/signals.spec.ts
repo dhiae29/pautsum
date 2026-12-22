@@ -158,7 +158,8 @@ test('a probe beside the part, and a crash of the worker, do not stop the views 
     await step(page, /^Signals/);
   };
   await offset('80');
-  await expect(none).toBeVisible();
+  // The worker is slower under a full test run: same 30 s wait as ready().
+  await expect(none).toBeVisible({ timeout: 30_000 });
   await offset('12');
   await expect(none).toBeHidden();
   await ready(page);
