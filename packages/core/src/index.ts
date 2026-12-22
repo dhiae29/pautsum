@@ -9,6 +9,7 @@ export * from './library/index.ts';
 export * from './link.ts';
 export * from './parts.ts';
 export * from './project.ts';
+export * from './reportTemplate.ts';
 export * from './section.ts';
 export * from './templates.ts';
 export * from './units.ts';
