@@ -139,3 +139,46 @@ The check calculates the loss and compares it with a limit the user enters. The 
 - Echo heights compare set-ups with each other. They are not a promise of what an instrument will show.
 - Attenuation differs more than ten times between steels. The app asks for it and never hides a guess.
 - The full-wave model is 2D. In 2D a wave fades more slowly with distance than in a real part.
+
+## L. Full product specification of the owner (2026-12-22)
+
+The owner's document "UltraSim NDT: Full Product Specification" was compared with the code on 2026-12-22. Its status marks came from our documents; the marks here come from the code. Everything in it that we lack is listed with the phase that builds it ([PLAN.md](PLAN.md), part 2). What is not listed is there already.
+
+**Built since, or marked wrong in that document:** lap joint with the air gap, technique comparison, Word report, report templates, path and time at the pointer.
+
+| Area | We lack | Phase |
+|---|---|---|
+| Units | Metric, US and own profile; speed, time, frequency, density and loss in other units; cm, m, ft; decimal comma; fractions of an inch | 10 |
+| Units | Pipe size as NPS, DN and schedule; clock position | 12 |
+| Calibration | Screen and workshop drawing for the block designer; V1, V2, phased array, hole, notch and TOFD blocks; steps for speed, wedge delay, sensitivity, TCG, encoder; calibration report | 11 |
+| Job data | List of codes and standards (number, title, edition, date checked, link; no text or tables); welding process; welding position with flaws to suggest; clock position of a flaw | 12 |
+| Access | One or two sides, inside or outside, obstructions that limit the probe | 12 |
+| Reports | Logo, revision, client and job number, reviewed by, checklist and focal laws in the report, inspection time | 12 |
+| Set-up | Pulse width, filters, PRF, averaging, rectification, range, sampling; dead elements; apodisation; transfer correction; ACG | 13 |
+| Warnings | Scan speed against PRF, aperture larger than the wedge, angle outside the range of the wedge, low beam quality; data lost by speed; scan speed and PRF units | 13 |
+| Coverage | Page that shows what the sound never reached, and why | 13 |
+| Library | Missing Evident, Eddyfi and Sonatest records; other makers where public data exists; filter by job and fit; computed wedges; steps to measure a wedge | 14 |
+| Materials | Duplex and more alloys with a source; speed against temperature; high-temperature wedges | 14 |
+| Joints | Edge, flare-V, flare-bevel, compound bevel, backing strip, insert, repair weld, buttering, angular mismatch | 15 |
+| Joints | Cladding and overlay: two materials in one ray path | 15, needs the owner |
+| Parts | Elbow, reducer, tee, heads, nozzle set-through, slip-on and socket flange | 15 |
+| Flaws | Transverse, toe, root and crater cracks, branched cracks; linear porosity, wormhole; undercut, concavity, overlap; service damage; roughness; flaw library | 15 |
+| Views | Beam path of an echo; end and merged views; colour palettes; linked zoom | 16 |
+| Analysis | Indication table with 3D; 12 dB drop; DGS; TOFD hyperbola; ligament; characterisation as a suggestion only | 16 |
+| Corrosion | 0° mapping, remaining wall, lamination and HIC | 17 |
+| TOFD | Parallel and offset scan, TOFD from phased array, removal of the lateral wave | 18 |
+| UT | Through-transmission, delay line, immersion, surface and creeping waves; transverse scan | 18 |
+| AUT | Zones along the bevel, strip chart, coupling check | 19 |
+| Imaging | PWI, PCI, SAFT, adaptive and immersion TFM; DDF; envelope | 20 |
+| Convenience | Wizard from part to scan plan; automatic offset and angles | 21 |
+| Training | Exam with a hidden flaw, questions with progress, badge for how far to trust a number, own readings beside ours | 21 |
+| Languages | French, Arabic, glossary, language of the report | 22 |
+| Validation | Real block, notches, TOFD tips, published cases | 23, needs the owner |
+| Research | 3D beam field and signals of skewed and matrix probes; coarse-grain welds; 3D full wave; nozzle path in 3D; STEP and STL; POD; HTHA; guided waves and EMAT | 24 |
+
+**Not taken over**
+
+| In the document | Why not |
+|---|---|
+| Radians | No inspector sets a beam in radians. Asked for, it is a small change |
+| Tables of standards, essential variables, acceptance levels | Paid documents. The document says the same |

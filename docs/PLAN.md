@@ -112,3 +112,37 @@ Every phase ends the same way: all tests pass, I check the screenshots myself, s
 2. Dimensions you measured on your own V1 and V2 blocks.
 3. One old scan plan with the company name removed.
 4. Where FMC is in ASME V 2025, if you have the book.
+
+# Part 2: the way to 100 % (2026-12-22)
+
+From the owner's full product specification ([SPEC.md](SPEC.md), section L) and the rest of the BeamTool list ([BEAMTOOL_GAP.md](BEAMTOOL_GAP.md)). The rules of part 1 stay: every phase ends with passing tests, screenshots I checked, a changelog entry and a local commit. Nothing is pushed without the owner.
+
+**100 % means:** phases 10 to 22 done, phase 23 done with the owner's readings, and a written yes or no for each part of phase 24.
+
+**Order.** It follows the document, with two changes. Validation on a real block should come first, but only the owner can measure, so it runs beside the other phases and can start on any day. French and Arabic come after the screens are finished, because each phase adds texts.
+
+| Phase | Builds | Done when |
+|---|---|---|
+| 10 Units | Metric, US and own profile for length, speed, time, frequency, density and loss; decimal comma; fractions | [ ] A project saved in one profile opens the same in another. [ ] Every unit there and back gives the same number. [ ] Units on every axis and in the report |
+| 11 Calibration | Block screen, workshop drawing, blocks of standard shape, calibration steps, calibration report | [ ] Drawing agrees with the record. [ ] Each step finds a value that was set wrong on purpose |
+| 12 Job data | Codes list, welding process and position, flaws to suggest, clock position, access limits, pipe sizes, report fields | [ ] Every code has a link and a date. [ ] A probe cannot stand on an obstruction. [ ] Old project files open |
+| 13 Set-up and warnings | Pulser, receiver, PRF, scan speed, new warnings each with a remedy, page of what was not reached | [ ] Each warning has a case that gives it and one that does not. [ ] Hand numbers for speed against PRF |
+| 14 Library | Missing records, filter by job, computed wedges, steps to measure a wedge, temperature | [ ] Every new record has a link and a date. [ ] A computed wedge gives its nominal angle by ray tracing |
+| 15 Parts and flaws | Missing joints, parts and flaws; cladding when its physics is decided | [ ] 20 sets of values each, closed outlines. [ ] Each flaw echo has a source or is marked as a simple model |
+| 16 Views and analysis | Echo paths, indication table with 3D, 12 dB, DGS, hyperbola, ligament, palettes | [ ] Sizes of known flaws within the limits of phase 6. [ ] DGS against its formula |
+| 17 Corrosion | 0° mapping, C-scan of the remaining wall, lamination | [ ] Known wall loss within 0.1 mm |
+| 18 More techniques | Parallel and offset TOFD, TOFD from phased array, immersion, delay line, through-transmission, surface and creeping waves, transverse scan | [ ] Times by hand for each |
+| 19 Zonal | Zones along the bevel with one beam each, strip chart | [ ] Each beam meets its zone at the angle asked for |
+| 20 Imaging | PWI, PCI, SAFT, adaptive and immersion TFM | [ ] Each finds a point within half a pixel |
+| 21 Help and training | Wizard, automatic offset and angles, exam, questions, trust badge, own readings beside ours | [ ] The wizard gives a plan without gaps for six known jobs. [ ] The exam never shows its answer early |
+| 22 Languages | French, Arabic, glossary, report language | [ ] No English word left. [ ] Read by an inspector |
+| 23 Real validation | Differences between the app and real readings | [ ] dB per angle for holes and notches, mm for TOFD tips |
+| 24 Research | 3D beam field, coarse-grain welds, 3D full wave, STEP and STL, POD, HTHA, guided waves | [ ] For each: a small test against a published case, then yes or no |
+
+**What only the owner can give**
+
+1. Readings from a real block: probe, wedge, block, and the gain or height of each hole or notch (phase 23).
+2. Cladding: may both metals count as even, fully bonded, each with its own speed? (phase 15)
+3. High temperature: wedge temperature only, or also the change of speed with depth in the part? (phase 14)
+4. Pipe sizes: a public table of a pipe maker to take NPS and schedule from. The table of the standard may not be copied (phase 12).
+5. Reading the French and Arabic texts, and writing the exam questions (phases 21 and 22).
