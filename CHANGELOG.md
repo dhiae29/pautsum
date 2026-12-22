@@ -1,5 +1,11 @@
 # Changelog
 
+## Layouts, probe warning, narrow panels (2026-12-22)
+
+- View menu and palette: layouts Plan, Analyse, TFM, Teach (decision 98).
+- Checks warns when probe or wedge values were typed over their source (decision 99).
+- Narrow windows: step values no longer wrap one letter per line; number boxes shrink instead of clipping their unit.
+
 ## Square cap (2026-12-22)
 
 - Weld cap shape: round or square (decision 97). Project file version 6; older files open as before.

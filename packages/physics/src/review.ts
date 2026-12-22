@@ -10,6 +10,8 @@ export type Note = { group: number } & (
   | { code: 'lobe'; angle: number; level: number }
   /** At a wall this much of the energy stays the same wave, at least. */
   | { code: 'modeChange'; angle: number; share: number }
+  /** The probe or the wedge of the group has values the user typed over those of its source. */
+  | { code: 'typedValues'; count: number }
 );
 
 /** Something a person should know about one flaw. */
@@ -52,6 +54,8 @@ export function review(project: Project, plans: readonly GroupPlan[]): Note[] {
   plans.forEach((plan, index) => {
     const group = project.groups[index] as Group;
     for (const t of plan.trouble) notes.push({ group: index, ...t });
+    const count = (group.probe?.typed.length ?? 0) + (group.wedge?.typed.length ?? 0);
+    if (count > 0) notes.push({ group: index, code: 'typedValues', count });
     const lobes = plan.beams.flatMap((b) => lobeOf(project, group, b) ?? []);
     const worst = lobes.reduce<(typeof lobes)[number] | null>(
       (a, b) => (a && a.level >= b.level ? a : b),

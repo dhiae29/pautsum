@@ -241,7 +241,7 @@ test('panels move, resize and keep their place after a reload', async ({ page })
   await expect.poll(() => x('Properties')).toBe(moved);
   expect(await x('Checks')).toBe(checks);
 
-  await command(page, 'Put all panels back');
+  await command(page, 'Layout: Plan');
   await expect.poll(() => x('Checks')).toBeGreaterThan(900);
 });
 
@@ -267,6 +267,18 @@ test('works with the keyboard only', async ({ page }) => {
   await expect(field(page, 'Wall thickness')).toHaveValue('25.5');
   const name = await page.locator('canvas').getAttribute('aria-label');
   expect(name).toContain('Wall thickness 25.5 mm');
+});
+
+test('ready-made layouts change the panel sizes, and Plan puts them back', async ({ page }) => {
+  await start(page);
+  const signals = () => page.getByRole('tab', { name: 'Signals', exact: true }).boundingBox();
+  const y0 = (await signals())?.y ?? 0;
+  await command(page, 'Layout: Analyse');
+  await expect.poll(async () => (await signals())?.y ?? 9999).toBeLessThan(y0 - 80);
+  await command(page, 'Layout: Teach');
+  await expect(page.getByRole('tab', { name: 'Full wave', selected: true })).toBeVisible();
+  await command(page, 'Layout: Plan');
+  await expect.poll(async () => Math.abs(((await signals())?.y ?? 0) - y0)).toBeLessThan(5);
 });
 
 test('a click on the drawing chooses what to edit', async ({ page }) => {

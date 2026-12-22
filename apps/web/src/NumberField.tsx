@@ -102,7 +102,7 @@ export const NumberField = memo(function NumberField({ field, look = 'form', up 
   const id = `${look}-${field}`;
   const short = look === 'drawing' ? t(`short.${field}` as 'short.weld.haz', { defaultValue: name }) : name;
   const box = {
-    form: 'h-7.5 w-32',
+    form: 'h-7.5 w-32 min-w-20 !shrink',
     drawing: 'h-6.5',
     keys: 'h-12 w-36 text-lg',
   }[look];

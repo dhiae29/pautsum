@@ -1,5 +1,5 @@
 import { defaultProject } from '@ultrasim/core';
-import { resetLayout } from './dockLayout.ts';
+import { resetLayout, applyLayout } from './dockLayout.ts';
 import { savePicture } from './exports.ts';
 import i18n from './i18n/index.ts';
 import { importDxf } from './library.ts';
@@ -114,6 +114,9 @@ export const COMMANDS = {
   wider: { label: t('command.wider'), run: () => resize(40), dock: true },
   narrower: { label: t('command.narrower'), run: () => resize(-40), dock: true },
   reset: { label: t('command.reset'), run: resetLayout, dock: true },
+  layoutAnalyse: { label: t('command.layoutAnalyse'), run: () => applyLayout('analyse'), dock: true },
+  layoutTfm: { label: t('command.layoutTfm'), run: () => applyLayout('tfm'), dock: true },
+  layoutTeach: { label: t('command.layoutTeach'), run: () => applyLayout('teach'), dock: true },
 } satisfies Record<string, Omit<Command, 'id'>>;
 
 export const commandList = (): Command[] => [

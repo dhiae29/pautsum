@@ -97,7 +97,12 @@ export function Bar({ layout }: { layout: Layout }) {
       />
       <Menu
         label={t('bar.view')}
-        items={['unit', 'theme', 'fit', ...(layout === 'desk' ? (['reset'] as const) : [])]}
+        items={[
+          'unit',
+          'theme',
+          'fit',
+          ...(layout === 'desk' ? (['reset', 'layoutAnalyse', 'layoutTfm', 'layoutTeach'] as const) : []),
+        ]}
       />
       {edit && (
         <button className={plain} onClick={COMMANDS.library.run}>

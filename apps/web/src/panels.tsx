@@ -69,7 +69,7 @@ export function StepsPanel() {
     signals: t(`choice.signal.correction.${signal.correction}`),
     report: t('step.print'),
   };
-  const row = 'flex w-full items-baseline justify-between gap-2 rounded px-2 py-1.5 text-start';
+  const row = 'flex w-full flex-wrap items-baseline justify-between gap-x-2 rounded px-2 py-1.5 text-start';
   return (
     <nav aria-label={t('step.title')} className="h-full overflow-auto p-2">
       <ol>
@@ -83,7 +83,7 @@ export function StepsPanel() {
               <span className="shrink-0">{t(`step.${step}`)}</span>
               <span
                 title={now[section]}
-                className={`min-w-0 break-words text-end text-xs ${selected === section ? '' : 'text-mute'}`}
+                className={`ms-auto min-w-[8ch] max-w-full break-words text-end text-xs ${selected === section ? '' : 'text-mute'}`}
               >
                 {now[section]}
               </span>
