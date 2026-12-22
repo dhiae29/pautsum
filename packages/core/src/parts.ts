@@ -41,6 +41,7 @@ export const PARTS = {
     branchAngle2: 60,
     branchGap: mm(40),
   },
+  'lap-joint': { thickness: mm(12), thickness2: mm(12), width: mm(200), overlap: mm(40) },
   'nozzle-set-on': { thickness: mm(30), width: mm(200), branchThickness: mm(15), branchHeight: mm(100) },
   'nozzle-set-in': {
     thickness: mm(30),
@@ -129,6 +130,7 @@ const BUTT = (Object.keys(WELDS) as WeldKind[]).filter((k) => !CORNER.includes(k
 export function weldsFor(part: string): WeldKind[] {
   if (['plate', 'pipe-girth', 'pipe-long', 'counterbore', 'taper'].includes(part)) return BUTT;
   if (['t-joint', 'y-joint', 'k-joint'].includes(part)) return ['corner-double', 'corner-single', 'fillet'];
+  if (part === 'lap-joint') return ['fillet'];
   if (part === 'nozzle-set-on') return ['corner-single', 'fillet'];
   if (part === 'nozzle-set-in') return ['corner-single', 'corner-double', 'fillet'];
   return [];

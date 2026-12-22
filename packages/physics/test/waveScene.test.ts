@@ -1,4 +1,14 @@
-import { fromTemplate, metalAt, newFlaw, sectionOf, type Project } from '@ultrasim/core';
+import {
+  fromTemplate,
+  metalAt,
+  newFlaw,
+  sectionOf,
+  withPart,
+  withWeld,
+  type Point,
+  type Project,
+  type Weld,
+} from '@ultrasim/core';
 import { expect, it, vi } from 'vitest';
 import { drive, pictureOf, Wave2D, waveScene, type WaveScene } from '../src/index.ts';
 
@@ -71,4 +81,55 @@ it('the beam goes into the metal at the angle of the plan, as a T wave', () => {
   const cL = plate.material.cL as number;
   const cT = plate.material.cT as number;
   expect((sumL / sum) * (cL / cT) ** 2).toBeLessThan(0.01);
+});
+
+// Decision 106. The grid must not join plates that only touch.
+it('lap joint and fillet: no way through where the plates touch, one through the weld', () => {
+  const lap = fromTemplate('lap', 'T');
+  const tee = withWeld(withPart(lap, 't-joint'), 'fillet');
+  // Cells that are joined to a start cell, side by side as the solver sees them.
+  const reach = ({ grid, h, origin }: WaveScene, from: Point) => {
+    const { nx, cells } = grid;
+    const at = ([x, z]: Point) => Math.round((z - origin[1]) / h) * nx + Math.round((x - origin[0]) / h);
+    const seen = new Set([at(from)]);
+    for (const k of seen)
+      for (const n of [k - 1, k + 1, k - nx, k + nx])
+        if (cells[n] && Math.abs((n % nx) - (k % nx)) < 2) seen.add(n);
+    return (p: Point) => !!cells[at(p)] && seen.has(at(p));
+  };
+  const near = (p: Project, offset: number) =>
+    waveScene({ ...p, groups: p.groups.map((g) => ({ ...g, offset })) }, 0, {
+      exact: false,
+      gpu: true,
+    }) as WaveScene;
+  // A piece of the overlap without a weld in it: the upper plate cannot be reached.
+  const open = near({ ...lap, weld: { ...lap.weld, legLeft: 0, legRight: 0 } as Weld }, 5e-3);
+  expect(reach(open, [5e-3, 6e-3])([5e-3, -6e-3])).toBe(false);
+  // With the fillet it can.
+  const welded = near(lap, 14e-3);
+  expect(reach(welded, [5e-3, 6e-3])([5e-3, -6e-3])).toBe(true);
+  // On both sides of the contact the plates are apart, cell by cell.
+  for (const [p, x] of [
+    [welded, 5e-3],
+    [near(tee, 14e-3), 0],
+  ] as const) {
+    const { nx, cells } = p.grid;
+    const i = Math.round((x - p.origin[0]) / p.h);
+    const j = Math.round(-p.origin[1] / p.h);
+    expect([-1, 0, 1].some((d) => cells[(j + d) * nx + i] === 0)).toBe(true);
+  }
+});
+
+it('a thin upper plate: the probe pushes only the plate it stands on', () => {
+  const lap = fromTemplate('lap', 'T');
+  const p = {
+    ...lap,
+    part: { ...lap.part, thickness2: 3e-3, overlap: 80e-3 },
+    weld: { ...lap.weld, legLeft: 3e-3, rootGap: 1e-3 },
+    groups: lap.groups.slice(1).map((g) => ({ ...g, offset: 20e-3 })),
+  } as Project;
+  const s = sceneOf(p);
+  expect(s.load.k.length).toBeGreaterThan(5);
+  for (const k of s.load.k)
+    expect(Math.abs(s.origin[1] + Math.floor(k / s.grid.nx) * s.h + 4e-3)).toBeLessThan(2 * s.h);
 });

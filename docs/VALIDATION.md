@@ -221,3 +221,16 @@ Uses the coverage, beam and TFM code above; no new formula. Tests in `compare.te
 | A sector group as FMC: 64 firings, a spot under two waves | pass |
 | No focus or a focus under the back wall, FMC coverage and beams, no steered group, no probe, no bandwidth (FMC spot), one beam (coverage): null | pass |
 | The project given in is not changed | pass |
+
+## Lap joint
+
+Geometry and the rays that exist already; no new formula. Tests in `section.test.ts`, `trace.test.ts` and `waveScene.test.ts`. Not compared with a real block.
+
+| Check | Result |
+|---|---|
+| Areas by hand: plates 140 x 12 and 100 x 12 mm, two fillets of 8 mm: 64 mm² | pass |
+| Only the legs are fused: with a 2 mm gap 8 mm on the plates and 6 mm on the edges | pass |
+| Straight beam in the overlap turns back at the contact face, from both plates | pass |
+| 45° beam: through the fillet into the upper plate, but turned back beside it | pass |
+| Full wave grid: no way from plate to plate without a weld, one with it; T joint fillet: touching plates apart | pass |
+| Legs larger than the edge or smaller than the gap, and a part too narrow, are refused | pass |

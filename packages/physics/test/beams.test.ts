@@ -247,6 +247,7 @@ test('every component, weld and face: plans without a crash', () => {
     'counterbore',
     'taper',
     't-joint',
+    'lap-joint',
     'nozzle-set-on',
     'shaft',
     'bolt',

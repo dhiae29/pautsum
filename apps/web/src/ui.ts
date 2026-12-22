@@ -38,7 +38,8 @@ interface Ui {
   selected: Section;
   /** Tablet: the checks are shown instead of the fields. */
   checks: boolean;
-  dialog: 'commands' | 'projects' | 'library' | 'templates' | 'checklist' | 'lessons' | 'help' | 'compare' | null;
+  dialog:
+    'commands' | 'projects' | 'library' | 'templates' | 'checklist' | 'lessons' | 'help' | 'compare' | null;
   /** The table of the library that is open. */
   library: RecordType;
   message: { text: string; bad: boolean } | null;

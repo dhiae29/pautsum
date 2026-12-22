@@ -131,6 +131,7 @@ describe('surfaces', () => {
       't-joint',
       'y-joint',
       'k-joint',
+      'lap-joint',
       'nozzle-set-on',
       'nozzle-set-in',
       'shaft',
@@ -151,6 +152,28 @@ describe('surfaces', () => {
       }
       expect(count, kind).toBeGreaterThan(0);
     }
+  });
+});
+
+// Decision 106: the gap between the plates is air. Plates of 12 mm, legs of 8 mm, overlap from x = 0 to 40, no root gap.
+describe('lap joint: sound changes plate through weld metal only', () => {
+  const metal = metalOf(section('lap-joint'));
+  const go = (x: number, z: number, dx: number, dz: number, legs = 1) => {
+    const l = Math.hypot(dx, dz);
+    return trace(metal, { ...ray([x / 1000, z / 1000], 0, legs), dir: [dx / l, dz / l] });
+  };
+  const end = (legs: ReturnType<typeof go>, i = 0) => legs[i]?.b.map((v) => v * 1000);
+  test('straight down in the overlap: back from the contact face, both ways', () => {
+    expect(end(go(20, -12, 0, 1))).toEqual([expect.closeTo(20, 9), expect.closeTo(0, 9)]);
+    expect(end(go(20, 12, 0, -1))).toEqual([expect.closeTo(20, 9), expect.closeTo(0, 9)]);
+    // The next leg stays in the plate it came from.
+    expect(end(go(20, -12, 0, 1, 2), 1)).toEqual([expect.closeTo(20, 9), expect.closeTo(-12, 9)]);
+  });
+  // 45 degrees up from the back wall. From x = -16 it meets z = 0 at -4, on the leg, passes x = 0 at z = -4, on the other
+  // leg, and ends on top of the upper plate at x = 8. From x = -8 it meets z = 0 at 4, beside the weld, and turns back.
+  test('through the fillet into the upper plate, but not beside it', () => {
+    expect(end(go(-16, 12, 1, -1))).toEqual([expect.closeTo(8, 9), expect.closeTo(-12, 9)]);
+    expect(end(go(-8, 12, 1, -1))).toEqual([expect.closeTo(4, 9), expect.closeTo(0, 9)]);
   });
 });
 

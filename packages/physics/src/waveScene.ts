@@ -1,4 +1,4 @@
-import { flawShape, metalAt, sectionOf, type Point, type Project, type Section } from '@ultrasim/core';
+import { boxOf, flawShape, metalAt, sectionOf, type Point, type Project, type Section } from '@ultrasim/core';
 import { planGroup } from './beams.ts';
 import type { Pulse } from './echo.ts';
 import type { Mute } from './probe.ts';
@@ -68,14 +68,20 @@ export function waveScene(project: Project, index: number, ask: WaveAsk): WaveSc
   const dir: Point = [(leg.b[0] - leg.a[0]) / len, (leg.b[1] - leg.a[1]) / len];
   const { entry } = beam;
   const top = (EDGE + AIR) * h;
+  const section = sectionOf(project);
+  // Metal behind the face of the probe, as the upper plate of a lap joint: shown as far as the depth leaves room.
+  const box = boxOf(section.solids.flat());
+  const [behind, ahead] =
+    dir[1] >= 0 ? [entry[1] - box.z1, box.z2 - entry[1]] : [box.z2 - entry[1], entry[1] - box.z1];
+  const back = top + Math.max(0, Math.min(behind, depth - 2 * top - ahead));
   const origin: Point = [
     entry[0] - (dir[0] >= 0 ? 0.2 : 0.8) * width,
-    dir[1] >= 0 ? entry[1] - top : entry[1] + top - depth,
+    dir[1] >= 0 ? entry[1] - back : entry[1] + back - depth,
   ];
-  const section = sectionOf(project);
   const cells = new Uint8Array(nx * nz);
   for (let j = 0; j < nz; j++)
     for (let i = 0; i < nx; i++) cells[j * nx + i] = metalAt(section, centre(origin, h, i, j)) ? 1 : 0;
+  cutContacts(section, cells, nx, origin, h);
   const tooSmall = cutFlaws(project, section, cells, nx, nz, origin, h);
   const footprint = beam.size / Math.cos(beam.angle * (Math.PI / 180));
   const load = loadOf(cells, nx, nz, origin, h, entry, dir, footprint, plan.c);
@@ -110,6 +116,24 @@ const centre = (origin: Point, h: number, i: number, j: number): Point => [
   origin[0] + i * h,
   origin[1] + j * h,
 ];
+
+/**
+ * Plates that touch without weld metal between them, as under a fillet: the grid would take them as one piece. An empty
+ * line of cells keeps them apart, so that sound is thrown back there as in the other models (decision 106).
+ */
+function cutContacts(section: Section, cells: Uint8Array, nx: number, origin: Point, h: number) {
+  for (const { a, b, role } of section.solids.flat()) {
+    if (role !== 'face') continue;
+    const l = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    const [ox, oz] = [(-(b[1] - a[1]) / l) * h, ((b[0] - a[0]) / l) * h];
+    const middle: Point = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+    // Air on one side: an outer face, or a gap that the grid sees by itself.
+    if (![1, -1].every((way) => metalAt(section, [middle[0] + way * ox, middle[1] + way * oz]))) continue;
+    for (let k = 0; k < cells.length; k++)
+      if (cells[k] && toSegment(centre(origin, h, k % nx, Math.floor(k / nx)), a, b) <= 0.71 * h)
+        cells[k] = 0;
+  }
+}
 
 /** Flaws become empty cells: holes and pores as discs, cracks and faces as a slot one cell wide (PHYSICS.md 10). */
 function cutFlaws(
@@ -218,17 +242,23 @@ function loadOf(
   // The face the probe stands on: empty above it when the beam goes down, below it when it goes up.
   const down = dir[1] >= 0;
   const out = down ? -nx : nx;
-  for (let j = 1; j < nz - 1; j++)
-    for (let i = 0; i < nx; i++) {
-      const k = j * nx + i;
-      if (!cells[k] || cells[k + out]) continue;
-      const p = centre(origin, h, i, j);
-      const r = Math.hypot(p[0] - entry[0], p[1] - entry[1]);
-      if (r > half) continue;
-      const along = (p[0] - entry[0]) * dir[0] + (p[1] - entry[1]) * dir[1];
-      // vz half a cell inside the metal.
-      found.push([down ? k : k - nx, along / c, Math.cos((Math.PI * r) / (2 * half)) ** 2]);
+  for (let i = 0; i < nx; i++) {
+    // Under a thin plate another one can begin, as in a lap joint: only the face nearest to the probe is pushed.
+    let j = -1;
+    const away = (row: number) => Math.abs(origin[1] + row * h - entry[1]);
+    for (let row = 1; row < nz - 1; row++) {
+      const at = row * nx + i;
+      if (cells[at] && !cells[at + out] && (j < 0 || away(row) < away(j))) j = row;
     }
+    if (j < 0) continue;
+    const k = j * nx + i;
+    const p = centre(origin, h, i, j);
+    const r = Math.hypot(p[0] - entry[0], p[1] - entry[1]);
+    if (r > half) continue;
+    const along = (p[0] - entry[0]) * dir[0] + (p[1] - entry[1]) * dir[1];
+    // vz half a cell inside the metal.
+    found.push([down ? k : k - nx, along / c, Math.cos((Math.PI * r) / (2 * half)) ** 2]);
+  }
   const first = Math.min(...found.map((f) => f[1]));
   return {
     k: Int32Array.from(found, (f) => f[0]),

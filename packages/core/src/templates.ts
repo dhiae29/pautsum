@@ -62,6 +62,13 @@ export const TEMPLATES = {
     ...part(p, 'nozzle-set-on'),
     groups: [{ ...newGroup('1', small(), smallWedge()), face: 'right', offset: mm(25), legTo: 3 }],
   }),
+  lap: (p) => ({
+    ...part(p, 'lap-joint'),
+    groups: both({ ...newGroup('1', small(), smallWedge()), offset: mm(14), legTo: 3 }).map((g, i) =>
+      // The second fillet lies on the lower side of the upper plate, past the overlap.
+      i ? { ...g, offset: mm(62) } : g,
+    ),
+  }),
   bolt: (p) => ({
     ...part(p, 'bolt'),
     groups: [end({ ...newGroup('1', round()), travel: mm(15), offset: mm(-14) })],

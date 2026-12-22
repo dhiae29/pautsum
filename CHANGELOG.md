@@ -1,5 +1,11 @@
 # Changelog
 
+## Lap joint (2026-12-22)
+
+- New component "Lap joint": two overlapping plates with a fillet at one end or both, and a template for it. The gap is air: sound changes plate only through weld metal (decision 106).
+- Full wave: plates that only touch are kept apart in the grid. Before, a fillet on a T joint was calculated as if the plates were one piece.
+- Full wave: the probe pushes only the plate it stands on.
+
 ## Compare techniques (2026-12-22)
 
 - New window "Compare techniques" (View menu, Ctrl K): TFM, linear, sector and compound side by side, with a drawing and the numbers of each (decision 107). The project does not change.

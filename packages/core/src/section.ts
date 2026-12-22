@@ -2,6 +2,7 @@ import { buttSection } from './butt.ts';
 import { cornerSection } from './corner.ts';
 import { boxOf, contains, crossesItself, isClosed, type Box, type Edge, type Point } from './geometry.ts';
 import type { Field } from './fields.ts';
+import { lapSection } from './lap.ts';
 import type { Part, Weld } from './project.ts';
 import { solidSection } from './solids.ts';
 
@@ -18,6 +19,7 @@ export type Reason =
   | 'branchTooShort'
   | 'bevelTooWide'
   | 'legTooSmall'
+  | 'legTooLarge'
   | 'tooManyThreads'
   | 'boreTooLarge'
   | 'partTooShort'
@@ -70,9 +72,11 @@ export function sectionOf({ part, weld }: { part: Part; weld: Weld | null }): Se
   const section =
     weld === null
       ? solidSection(part)
-      : weld.kind === 'fillet' || weld.kind === 'corner-single' || weld.kind === 'corner-double'
-        ? cornerSection(part as never, weld as never)
-        : buttSection(part as never, weld as never);
+      : part.kind === 'lap-joint'
+        ? lapSection(part as never, weld as never)
+        : weld.kind === 'fillet' || weld.kind === 'corner-single' || weld.kind === 'corner-double'
+          ? cornerSection(part as never, weld as never)
+          : buttSection(part as never, weld as never);
   for (const loop of [...section.solids, ...section.welds]) {
     if (!isClosed(loop)) throw new Impossible('outlineOpen', 'part');
     if (crossesItself(loop)) {

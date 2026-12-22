@@ -18,6 +18,7 @@ export const LIMITS = {
   'part.branchAngle1': [20, 90],
   'part.branchAngle2': [20, 90],
   'part.branchGap': [0, mm(1000)],
+  'part.overlap': [mm(1), mm(1000)],
   'part.projection': [0, mm(1000)],
   'part.diameter': [mm(5), mm(5000)],
   'part.bore': [0, mm(4900)],

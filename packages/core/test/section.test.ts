@@ -222,6 +222,36 @@ test('a U does not take the angle of a V, nor a ring the height of a flange', ()
   expect(withPart(project('flange'), 'forging').part).toEqual({ kind: 'forging', ...PARTS.forging });
 });
 
+describe('lap joint', () => {
+  const lap = (weld: object = {}, part: object = {}) =>
+    project('lap-joint', 'fillet', weld, { ...PARTS['lap-joint'], ...part });
+  const box = (p: Project) => sectionOf(p).solids.map((s) => mm2([s]));
+  // Lower plate from -100 to 40, upper one from 0 to 100, 12 mm each. Two triangles of 8 x 8 / 2.
+  test('areas by hand', () => {
+    expect(box(lap())).toEqual([expect.closeTo(140 * 12, 6), expect.closeTo(100 * 12, 6)]);
+    expect(weldArea(lap())).toBeCloseTo(64, 6);
+    // A root gap of 2 mm lifts the upper plate. The leg still counts from the lower one: the area stays.
+    expect(weldArea(lap({ rootGap: 0.002 }))).toBeCloseTo(64, 6);
+    expect(weldArea(lap({ legRight: 0 }))).toBeCloseTo(32, 6);
+  });
+  test('only the legs are fused', () => {
+    const fused = sectionOf(lap({ rootGap: 0.002 }))
+      .solids.flat()
+      .filter((e) => e.role === 'fusion')
+      .map((e) => Math.hypot(e.b[0] - e.a[0], e.b[1] - e.a[1]) * 1000);
+    // On the plates 8 mm; on the edges 8 mm less the gap.
+    expect(fused.sort((a, b) => a - b)).toEqual([6, 6, 8, 8].map((v) => expect.closeTo(v, 9)));
+  });
+  test('impossible values give a reason', () => {
+    const why = (p: Project) => findProblem(p)?.code;
+    expect(why(lap({ legLeft: 0.012 }))).toBeUndefined();
+    expect(why(lap({ legLeft: 0.0121 }))).toBe('legTooLarge');
+    expect(why(lap({ legRight: 0.0121 }))).toBe('legTooLarge');
+    expect(why(lap({ legLeft: 0.002, rootGap: 0.002 }))).toBe('legTooSmall');
+    expect(why(lap({}, { overlap: 0.095 }))).toBe('partTooNarrow');
+  });
+});
+
 test('impossible values give a reason', () => {
   const why = (p: Project) => findProblem(p)?.code;
   expect(why(project('plate', 'single-v', { rootFace: 0.021 }))).toBe('rootFaceTooThick');

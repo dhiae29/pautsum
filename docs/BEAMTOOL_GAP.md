@@ -11,7 +11,7 @@ Source: the vendor product page (eclipsescientific.com/beamtool.html), read on 2
 | 5 | Focal-law export to instrument law file | Missing | Not planned: formats under licence. CSV export exists |
 | 6 | Zonal weld solver (ZONAL add-on) | Missing | Paid add-on at vendor. Later |
 | 7 | High temperature add-on (beam deflection, gradient) | Missing | Later |
-| 8 | Lap joint and nozzle piece templates | Nozzle yes; lap joint missing | Next: lap joint template, air gap between the plates (decision 106) |
+| 8 | Lap joint and nozzle piece templates | Yes: nozzle and lap joint | Air gap between the plates (decision 106) |
 | 9 | Dissimilar weld material, clad layers, double-J, square caps | Dissimilar, double-J and square caps yes (decision 97); clad missing | Clad needs a physics choice from the owner |
 | 10 | Report: copy to Word, custom templates, drawing sets | Partly: PNG, CSV, print to PDF; templates and Word export without a button (decision 105) | Next: button and template screen. Drawing sets later |
 | 11 | Dual phased-array probe support | Yes: dual-linear and dual-matrix probe kinds in the library, pitch-catch group | Done |
