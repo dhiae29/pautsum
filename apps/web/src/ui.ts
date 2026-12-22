@@ -5,9 +5,13 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type { Section } from './store.ts';
 
+/** The looks of the app. Each one is a list of tokens and sizes in styles.css. */
+export const THEMES = ['dark', 'light', 'flow', 'dense'] as const;
+export type Theme = (typeof THEMES)[number];
+
 interface Prefs {
   unit: Unit;
-  theme: 'dark' | 'light';
+  theme: Theme;
   noticeRead: boolean;
 }
 
@@ -19,7 +23,7 @@ export const usePrefs = create<Prefs>()(
       const s = (saved ?? {}) as Partial<Prefs>;
       return {
         unit: s.unit === 'inch' ? 'inch' : start.unit,
-        theme: s.theme === 'light' ? 'light' : start.theme,
+        theme: THEMES.includes(s.theme as Theme) ? (s.theme as Theme) : start.theme,
         noticeRead: s.noticeRead === true,
       };
     },

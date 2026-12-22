@@ -1,5 +1,12 @@
 # Changelog
 
+## Themes (2026-12-22)
+
+- Four themes: Dark, Light, Clear flow, Dense (decision 102). View menu and Ctrl K: "Switch theme". Saved per device.
+- Clear flow is roomier with larger type. Dense is tighter with smaller type, so more fits on screen.
+- Narrow windows: 3D view and Full wave stay tabs in Signals below 1280 px (decision 101).
+- Tests: accessibility check runs in all four themes; the choice survives a reload. `design-mockups/` is skipped by Prettier.
+
 ## All views open (2026-12-22)
 
 - 3D view and Full wave open as panels at start (decision 100). The saved layout resets once.

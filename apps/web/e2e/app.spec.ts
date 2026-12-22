@@ -322,10 +322,11 @@ test('checks say what is missing', async ({ page }) => {
   await expect(page.getByRole('button', { name: /HAZ width is zero/ })).toBeVisible();
 });
 
-for (const theme of ['dark', 'light'])
+// "Switch theme" goes to the next theme: dark, light, flow, dense, then dark again.
+['dark', 'light', 'flow', 'dense'].forEach((theme, steps) =>
   test(`no serious accessibility fault, ${theme}`, async ({ page }) => {
     await start(page);
-    if (theme === 'light') await command(page, 'light and dark');
+    for (let i = 0; i < steps; i++) await command(page, 'Switch theme');
     await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
     await axe(page);
     await page.keyboard.press('Control+k');
@@ -333,7 +334,16 @@ for (const theme of ['dark', 'light'])
     await page.keyboard.press('Escape');
     await page.getByRole('button', { name: 'File' }).click();
     await axe(page);
-  });
+  }),
+);
+
+test('the chosen theme stays after a reload', async ({ page }) => {
+  await start(page);
+  for (let i = 0; i < 3; i++) await command(page, 'Switch theme');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dense');
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dense');
+});
 
 test('right to left: panels swap sides, the drawing does not', async ({ page }) => {
   await start(page, './?lng=ar');

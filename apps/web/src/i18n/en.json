@@ -9,6 +9,13 @@
     "privacy": "Your projects stay on this device. Nothing is sent anywhere.",
     "ok": "I understand"
   },
+  "theme": {
+    "dark": "Dark",
+    "light": "Light",
+    "flow": "Clear flow",
+    "dense": "Dense",
+    "now": "Theme: {{name}}"
+  },
   "bar": {
     "name": "Project name",
     "file": "File",
@@ -32,7 +39,7 @@
     "undo": "Undo",
     "redo": "Redo",
     "unit": "Switch between mm and inch",
-    "theme": "Switch between light and dark",
+    "theme": "Switch theme",
     "selectPart": "Edit the component",
     "selectWeld": "Edit the weld",
     "goTo": "Go to panel: {{panel}}",

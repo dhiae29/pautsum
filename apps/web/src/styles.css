@@ -23,6 +23,14 @@
   --leg3: #cc79a7;
   --flaw: #ff4d5e;
   --trace: #7fe0c3;
+  /* Size and spacing: the base for each theme. Themes below change these. */
+  --spacing: 0.25rem;
+  --fs-xs: 12px;
+  --fs-sm: 13px;
+  --fs-base: 14px;
+  --fs-lg: 17px;
+  --fs-xl: 24px;
+  --tab-h: 32px;
   color-scheme: dark;
 }
 :root[data-theme='light'],
@@ -47,6 +55,64 @@
   --trace: #00695a;
   color-scheme: light;
 }
+/* Clear flow: cool blue-grey, one blue accent, roomier spacing and larger type for reading a long plan. */
+:root[data-theme='flow'] {
+  --bg: #e6edf5;
+  --panel: #ffffff;
+  --field: #f3f7fb;
+  --ink: #0d1b2a;
+  --mute: #4a5d73;
+  --line: #c2cfde;
+  --accent: #1557c0;
+  --accent-ink: #ffffff;
+  --gap: #b8232c;
+  --ok: #066a48;
+  --steel: #d2dcea;
+  --weld: #aabbd0;
+  --dim: #26384f;
+  --leg1: #0072b2;
+  --leg2: #a35a00;
+  --leg3: #7a3b8f;
+  --flaw: #b3001b;
+  --trace: #00695a;
+  --spacing: 0.3rem;
+  --fs-xs: 12px;
+  --fs-sm: 13px;
+  --fs-base: 15px;
+  --fs-lg: 18px;
+  --fs-xl: 26px;
+  --tab-h: 40px;
+  color-scheme: light;
+}
+/* Dense: dark, tighter spacing and smaller type, so more rows and values fit on screen. */
+:root[data-theme='dense'] {
+  --bg: #0c0f13;
+  --panel: #14181e;
+  --field: #090c0f;
+  --ink: #e4e9ee;
+  --mute: #909dab;
+  --line: #29313b;
+  --accent: #ffb020;
+  --accent-ink: #14181e;
+  --gap: #ff6b6b;
+  --ok: #5fd0a5;
+  --steel: #27303a;
+  --weld: #414d5a;
+  --dim: #c3cdd7;
+  --leg1: #56b4e9;
+  --leg2: #e69f00;
+  --leg3: #cc79a7;
+  --flaw: #ff4d5e;
+  --trace: #7fe0c3;
+  --spacing: 0.15rem;
+  --fs-xs: 11px;
+  --fs-sm: 12px;
+  --fs-base: 13px;
+  --fs-lg: 15px;
+  --fs-xl: 20px;
+  --tab-h: 24px;
+  color-scheme: dark;
+}
 
 @theme inline {
   --color-*: initial;
@@ -63,11 +129,11 @@
   --font-sans: 'Inter Variable', system-ui, sans-serif;
   --font-mono: 'JetBrains Mono Variable', ui-monospace, monospace;
   --text-*: initial;
-  --text-xs: 12px;
-  --text-sm: 13px;
-  --text-base: 14px;
-  --text-lg: 17px;
-  --text-xl: 24px;
+  --text-xs: var(--fs-xs);
+  --text-sm: var(--fs-sm);
+  --text-base: var(--fs-base);
+  --text-lg: var(--fs-lg);
+  --text-xl: var(--fs-xl);
   --radius-*: initial;
   --radius: 4px;
 }
@@ -81,7 +147,7 @@
   body {
     background: var(--bg);
     color: var(--ink);
-    font: 400 13px/1.45 var(--font-sans);
+    font: 400 var(--fs-sm) / 1.45 var(--font-sans);
     overflow: hidden;
   }
   button:not(:disabled),
@@ -103,7 +169,7 @@
 .dock {
   --dv-group-view-background-color: var(--panel);
   --dv-tabs-and-actions-container-background-color: var(--bg);
-  --dv-tabs-and-actions-container-height: 32px;
+  --dv-tabs-and-actions-container-height: var(--tab-h);
   --dv-activegroup-visiblepanel-tab-background-color: var(--panel);
   --dv-activegroup-hiddenpanel-tab-background-color: var(--bg);
   --dv-inactivegroup-visiblepanel-tab-background-color: var(--panel);

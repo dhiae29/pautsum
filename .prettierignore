@@ -1,4 +1,5 @@
 legacy/
+design-mockups/
 docs/
 *.md
 package-lock.json

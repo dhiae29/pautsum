@@ -5,7 +5,7 @@ import i18n from './i18n/index.ts';
 import { importDxf } from './library.ts';
 import { copyLink, newProject, openFile, saveFile } from './projects.ts';
 import { useProject } from './store.ts';
-import { usePrefs, useUi } from './ui.ts';
+import { THEMES, usePrefs, useUi, say } from './ui.ts';
 
 const PANELS = ['project', 'section', 'space', 'properties', 'checks', 'signals', 'wave'] as const;
 
@@ -61,7 +61,12 @@ export const COMMANDS = {
   },
   theme: {
     label: t('command.theme'),
-    run: () => usePrefs.setState((s) => ({ theme: s.theme === 'dark' ? 'light' : 'dark' })),
+    run: () => {
+      const { theme } = usePrefs.getState();
+      const next = THEMES[(THEMES.indexOf(theme) + 1) % THEMES.length] ?? 'dark';
+      usePrefs.setState({ theme: next });
+      say(t('theme.now', { name: t(`theme.${next}`) }));
+    },
   },
   fit: { label: t('command.fit'), run: () => useUi.setState((s) => ({ fit: s.fit + 1 })) },
   selectPart: {
