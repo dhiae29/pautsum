@@ -29,6 +29,7 @@ interface ButtWeld {
   rootFace: number;
   grooveDepth: number;
   radius: number;
+  capShape: string;
   capHeight: number;
   rootHeight: number;
   hiLo: number;
@@ -131,6 +132,15 @@ const bead = (a: Point, b: Point, height: number, role: Role): Edge => ({
   bulge: Math.abs(height) < 1e-9 ? 0 : (2 * height) / Math.hypot(b[0] - a[0], b[1] - a[1]),
 });
 
+/** A square cap: straight sides up from the toes a and b, and a flat top at depth z (negative z is above the plate). */
+const squareCap = (a: Point, b: Point, z: number): Edge[] => {
+  const [up, over]: [Point, Point] = [
+    [a[0], z],
+    [b[0], z],
+  ];
+  return [line(a, up, 'cap'), line(up, over, 'cap'), line(over, b, 'cap')];
+};
+
 const flatSide = (half: number, t: number): Side => ({
   top: lines('scan', [0, 0], [half, 0]),
   bottom: lines('back', [0, t], [half, t]),
@@ -197,9 +207,11 @@ const ends = (chain: Edge[]) => (chain.at(-1) as Edge).b;
 export function buttSection(part: Values & { kind: string }, weld: Values & { kind: WeldKind }): Section {
   const w: ButtWeld = {
     ...{ bevel: 0, bevelBack: 0, rootGap: 0, rootFace: 0, grooveDepth: 0, radius: 0 },
-    ...{ capHeight: 0, rootHeight: 0, hiLo: 0, haz: 0 },
+    ...{ capShape: 'round', capHeight: 0, rootHeight: 0, hiLo: 0, haz: 0 },
     ...weld,
   };
+  // Ground flush (no height) is a straight line in either shape.
+  const square = w.capShape === 'square' && w.capHeight > 1e-9;
   const { left, right, wall } = sidesOf(part);
   if (w.hiLo >= wall) throw new Impossible('hiLoTooLarge', 'weld.hiLo');
   const gap = w.rootGap / 2;
@@ -210,7 +222,7 @@ export function buttSection(part: Values & { kind: string }, weld: Values & { ki
 
   // A bead is at most a half circle, so a high bead on a narrow gap spreads over the plate, as a real one does.
   const spread = (a: number, b: number, height: number) => Math.max(0, (2 * height - a - b) / 2);
-  const capOver = spread(L.top.point[0], R.top.point[0], w.capHeight);
+  const capOver = square ? 0 : spread(L.top.point[0], R.top.point[0], w.capHeight);
   const rootOver = spread(L.bottom.point[0], R.bottom.point[0], w.rootHeight);
 
   const toLeft = (chain: Edge[]) => mapEdges(chain, ([h, z]) => [-h, z], true);
@@ -254,8 +266,13 @@ export function buttSection(part: Values & { kind: string }, weld: Values & { ki
   // Heights are measured from the surface at the weld centre, which is not the chord on a curved wall.
   const capUp = (a[1] + b[1]) / 2 - w.hiLo / 2 + w.capHeight;
   const rootDown = wall + w.rootHeight - ((c[1] + d[1]) / 2 - w.hiLo / 2);
+  // The flat top is level with the surface at the weld centre, plus the cap height. It never ends below a toe: on a
+  // sloping or curved surface a toe can be higher than that level, and the cap would cut into the plate there.
+  const cap = square
+    ? squareCap(a, b, Math.min(w.hiLo / 2 - w.capHeight, a[1], b[1]))
+    : [bead(a, b, capUp, 'cap')];
   const metal = [
-    bead(a, b, capUp, 'cap'),
+    ...cap,
     ...toRight(r.edge),
     bead(c, d, rootDown, 'root'),
     ...reversed(toLeft(l.edge)),

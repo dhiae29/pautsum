@@ -1,5 +1,10 @@
 # Changelog
 
+## Square cap (2026-12-22)
+
+- Weld cap shape: round or square (decision 97). Project file version 6; older files open as before.
+- A taper whose slope meets the weld now says "move the taper start" instead of a general shape error.
+
 ## UI fixes (2026-12-19)
 
 - Step list: values wrap instead of cutting off.

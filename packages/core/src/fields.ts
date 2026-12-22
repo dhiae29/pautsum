@@ -225,6 +225,7 @@ export const CHOICES = {
     'LL-LL',
   ],
   'part.taperOn': ['back', 'scan'],
+  'weld.capShape': ['round', 'square'],
   'material.group': [
     'steel',
     'stainless',

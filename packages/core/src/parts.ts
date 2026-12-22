@@ -83,7 +83,7 @@ export const PARTS = {
 export type PartKind = keyof typeof PARTS;
 
 const V = { bevel: 30, rootGap: mm(3), rootFace: mm(2) };
-const SURFACE = { capHeight: mm(2), rootHeight: mm(1), hiLo: 0, haz: mm(10) };
+const SURFACE = { capShape: 'round', capHeight: mm(2), rootHeight: mm(1), hiLo: 0, haz: mm(10) };
 const U = { bevel: 8, radius: mm(6), rootGap: mm(2), rootFace: mm(2) };
 const DOUBLE = { grooveDepth: mm(9) };
 

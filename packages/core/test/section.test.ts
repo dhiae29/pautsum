@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import {
   area,
+  CHOICES,
   contains,
   crossesItself,
   defaultProject,
@@ -15,6 +16,7 @@ import {
   weldsFor,
   withPart,
   withWeld,
+  type ChoiceField,
   type Field,
   type Part,
   type PartKind,
@@ -98,6 +100,18 @@ test('cap: a circle segment on the chord', () => {
   expect(capped - plain).toBeCloseTo(r * r * (half - Math.sin(half) * Math.cos(half)), 6);
 });
 
+test('cap: a square cap is a rectangle on the chord', () => {
+  const plain = weldArea(project('plate', 'single-v', flat));
+  const square = weldArea(project('plate', 'single-v', { ...flat, capShape: 'square', capHeight: 0.002 }));
+  expect(square - plain).toBeCloseTo((3 + 36 * tan(30)) * 2, 6);
+});
+
+test('cap: a square cap with no height is the same as a round one with no height', () => {
+  const round = weldArea(project('plate', 'single-v', { ...flat, capShape: 'round' }));
+  const square = weldArea(project('plate', 'single-v', { ...flat, capShape: 'square' }));
+  expect(square).toBeCloseTo(round, 9);
+});
+
 // ---- many values ----
 
 /** Fixed series of numbers between 0 and 1, the same at every run (mulberry32, public domain). */
@@ -113,7 +127,10 @@ const pick = (group: string, row: object, random: () => number) =>
   Object.fromEntries(
     Object.entries(row).map(([key, first]) => {
       const limit = LIMITS[`${group}.${key}` as Field] as readonly [number, number] | undefined;
-      if (!limit) return [key, random() < 0.5 ? 'back' : 'scan'];
+      if (!limit) {
+        const options = CHOICES[`${group}.${key}` as ChoiceField];
+        return [key, options[Math.floor(random() * options.length)]];
+      }
       const [lo, hi] = limit;
       const top = Math.min(hi, Math.max(3 * (first as number), lo));
       const u = random();

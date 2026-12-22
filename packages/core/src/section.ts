@@ -24,7 +24,8 @@ export type Reason =
   | 'keywayOutside'
   | 'stepOrder'
   | 'outlineOpen'
-  | 'shapeCrosses';
+  | 'shapeCrosses'
+  | 'taperTooClose';
 
 export class Impossible extends Error {
   readonly reason: Reason;
@@ -74,7 +75,11 @@ export function sectionOf({ part, weld }: { part: Part; weld: Weld | null }): Se
         : buttSection(part as never, weld as never);
   for (const loop of [...section.solids, ...section.welds]) {
     if (!isClosed(loop)) throw new Impossible('outlineOpen', 'part');
-    if (crossesItself(loop)) throw new Impossible('shapeCrosses', weld ? 'weld' : 'part');
+    if (crossesItself(loop)) {
+      // A weld over the slope of a taper is the usual cause. Say what to move.
+      if (weld && part.kind === 'taper') throw new Impossible('taperTooClose', 'part.taperStart');
+      throw new Impossible('shapeCrosses', weld ? 'weld' : 'part');
+    }
   }
   last = { key, section };
   return section;

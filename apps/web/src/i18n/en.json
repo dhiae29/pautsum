@@ -158,6 +158,7 @@
     "weld.rootFace": "Root face",
     "weld.grooveDepth": "Depth of first groove",
     "weld.radius": "Groove radius",
+    "weld.capShape": "Cap shape",
     "weld.capHeight": "Cap height",
     "weld.rootHeight": "Root bead height",
     "weld.hiLo": "Hi-lo",
@@ -289,6 +290,7 @@
     "rootFaceTooThick": "The root face cannot be thicker than the wall",
     "wrongValue": "A value is missing or wrong: {{path}}",
     "partTooNarrow": "The part is narrower than the weld and its HAZ. Make it wider",
+    "taperTooClose": "The weld reaches the slope of the taper. Move the taper start further from the weld, or make the weld smaller",
     "grooveTooDeep": "The grooves and the root face together are deeper than the wall",
     "radiusTooLarge": "The groove radius does not fit in the groove",
     "wallTooThick": "The wall is thicker than half the pipe",
@@ -475,6 +477,10 @@
     "part.taperOn": {
       "back": "far side",
       "scan": "near side"
+    },
+    "weld.capShape": {
+      "round": "Rounded",
+      "square": "Square"
     },
     "material.group": {
       "steel": "Carbon and low alloy steel",

@@ -72,7 +72,7 @@ const MOST_STEPS = 1000;
 export const projectSchema = z
   .object({
     format: z.literal('ultrasim-project'),
-    version: z.literal(5),
+    version: z.literal(6),
     name: z.string().trim().min(1).max(120),
     part: partSchema,
     weld: weldSchema.nullable(),
@@ -134,7 +134,7 @@ const SIGNAL: Project['signal'] = {
 
 export const defaultProject = (name: string): Project => ({
   format: 'ultrasim-project',
-  version: 5,
+  version: 6,
   name,
   part: partOf('plate'),
   weld: weldOf('single-v'),
@@ -260,6 +260,14 @@ function upgrade(raw: Record<string, unknown>): unknown {
     const plan = now.plan && typeof now.plan === 'object' ? { ...PLAN, ...now.plan } : now.plan;
     now = { ...now, version: 5, groups, plan };
   }
+  if (now.version === 5) {
+    // Every butt weld cap was round.
+    const weld =
+      now.weld && typeof now.weld === 'object' && 'capHeight' in now.weld
+        ? { capShape: 'round', ...now.weld }
+        : now.weld;
+    now = { ...now, version: 6, weld };
+  }
   return now;
 }
 
@@ -274,7 +282,7 @@ export function readProject(text: string): ReadResult {
   }
   const head = z.looseObject({ format: z.literal('ultrasim-project'), version: z.number() }).safeParse(raw);
   if (!head.success) return { ok: false, reason: 'notProject' };
-  if (head.data.version > 5) return { ok: false, reason: 'newer' };
+  if (head.data.version > 6) return { ok: false, reason: 'newer' };
   const full = projectSchema.safeParse(upgrade(head.data));
   return full.success
     ? { ok: true, project: full.data }

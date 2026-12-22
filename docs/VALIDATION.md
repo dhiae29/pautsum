@@ -195,3 +195,12 @@ Page count: 2 in both.
 | Silent uninstall | pass; test folder removed |
 
 Not done: code signing (SmartScreen warns on an unsigned .exe); a clean install on another PC; Windows 10.
+
+## Square cap (decision 97)
+
+| Check | Result |
+|---|---|
+| Area of a square cap on single-V, plate 20 mm: added area = chord x height, chord = 3 + 36 tan 30 mm, height 2 mm | pass (`section.test.ts`, to 6 decimals) |
+| Square cap with no height equals round cap with no height | pass |
+| 25 random value sets per part and weld, now with both cap shapes: no open or crossing outline without a reason | pass |
+| Project file version 5 opens and gets `capShape: round` | pass (`project.test.ts`) |
