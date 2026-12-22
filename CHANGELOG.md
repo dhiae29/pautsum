@@ -1,5 +1,13 @@
 # Changelog
 
+## Calibration blocks, technique comparison, Word report: the parts underneath (2026-12-22)
+
+No new screens or buttons yet.
+
+- Calibration block record with holes and notches; impossible shapes are refused (decision 103).
+- Numbers to compare FMC, linear, sector and compound on the same part (decision 104).
+- Report templates and a Word export (decision 105). The printed report has the same content as before.
+
 ## Themes (2026-12-22)
 
 - Four themes: Dark, Light, Clear flow, Dense (decision 102). View menu and Ctrl K: "Switch theme". Saved per device.
