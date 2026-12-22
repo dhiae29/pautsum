@@ -10,6 +10,9 @@ Every formula in the app, its source and the test that proves it. Planned cases 
 | Cap: circle segment `r² (a - sin a cos a)` on the width of the weld | Plane geometry | 2 mm cap on a 30° single V, same file | within 0.000001 mm² |
 | Thread depth `5/8 · √3/2 · pitch` | Basic profile, ISO 68-1 | M48 x 5: 2.70633 mm | within 0.00001 mm |
 | Refraction `sin b = cT / cWedge · sin a` | Snell's law | 5L16-A1 on SA1-N60S: 39° at 2330 m/s into 3240 m/s gives 61.06°. The maker prints 60° as nominal. The difference, 1.06°, is written down, not corrected: the speed in the maker's steel is not given | `packages/core/test/library.test.ts` |
+| Curved calibration block: angle of an arc `s / R` | Plane geometry | Radius 100 mm, wall 20 mm, 60°: corners at 50 and 40 mm, area 1884.955592 mm² by hand. `packages/core/test/blocks.test.ts` | within 0.00001 mm, 0.00001 mm² |
+| Hole to the end face of a curved block: `(R - depth) sin a` | Plane geometry | Radius 100 mm, 10 mm deep, 5° from the end: 7.8440 mm, same file | radius 7.843 mm fits, 7.845 mm is refused |
+| Notch `depth / sin a` long, so it reaches `depth / tan a` along the surface | Plane geometry | 5 mm deep at 45° reaches 5 mm, same file | fits 5.01 mm from the end, refused at 4.99 mm |
 | 1 inch = 25.4 mm | Exact, by definition | `packages/core/test/units.test.ts` | exact |
 
 ## Rays and scan plan (phase 5, model level 1)
