@@ -1,3 +1,4 @@
+import { sizeOf } from '@ultrasim/core';
 import type { WaveField } from '@ultrasim/physics';
 import { drawFlaws, metalPath, paint, toScreen } from '@ultrasim/render';
 import { useCallback, useMemo } from 'react';
@@ -7,7 +8,7 @@ import { activeIndex, useProject } from './store.ts';
 import { frameView } from './TfmPanel.tsx';
 import { usePrefs } from './ui.ts';
 import { pauseWave, runWave, setWaveField, stopWave, useWaves, waveKey } from './wave.ts';
-import { factText } from './words.ts';
+import { factText, steadyText } from './words.ts';
 
 const FIELDS: WaveField[] = ['speed', 'L', 'T'];
 
@@ -68,12 +69,16 @@ export function WavePanel() {
           {group && key !== waveKey(project, index) && <p className="text-gap">{t('wave.old')}</p>}
           <p>
             {t('wave.time', {
-              now: (((frame?.step ?? 0) * info.dt) / 1e-6).toFixed(2),
-              end: ((info.steps * info.dt) / 1e-6).toFixed(1),
+              now: steadyText((frame?.step ?? 0) * info.dt, 'time', unit, 2, i18n.language),
+              end: steadyText(info.steps * info.dt, 'time', unit, 1, i18n.language),
+              unit: unit.time,
             })}
             {frame &&
               frame.seconds > 0 &&
-              ` ${t('wave.rate', { rate: ((frame.step * info.dt) / 1e-6 / frame.seconds).toFixed(2) })}`}
+              ` ${t('wave.rate', {
+                rate: steadyText((frame.step * info.dt) / frame.seconds, 'time', unit, 2, i18n.language),
+                unit: unit.time,
+              })}`}
           </p>
           {exact && <progress className="w-full" max={info.steps} value={frame?.step ?? 0} />}
           <p>
@@ -110,8 +115,8 @@ function WavePlot(props: { name: string; field: WaveField; values: Float32Array;
   const project = useProject((s) => s.project);
   const info = useWaves((s) => s.info);
   const { name, field, values, top } = props;
-  const per = unit === 'mm' ? 1000 : 1 / 0.0254;
-  const unitText = unit === 'mm' ? 'mm' : 'in';
+  const per = 1 / sizeOf('length', unit);
+  const unitText = unit.length;
   const signed = field !== 'speed';
   const image = useMemo(() => {
     if (!info) return null;

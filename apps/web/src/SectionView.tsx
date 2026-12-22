@@ -1,4 +1,4 @@
-import { FLAW_FIELDS, isPair, sectionOf, toUnit, type Field, type Flaw, type Group } from '@ultrasim/core';
+import { FLAW_FIELDS, isPair, sectionOf, type Field, type Flaw, type Group } from '@ultrasim/core';
 import { nearestTo, readBeam, surfaceOf, type Surface } from '@ultrasim/physics';
 import {
   dimensions,
@@ -26,7 +26,7 @@ import { plansOf, useCoverage } from './plan.ts';
 import { drawEchoes, echoesAt, placeNow, shownOf, useField, useSignals, wantSignals } from './signals.ts';
 import { activeIndex, flawIndex, getField, useProject, withFlaw, withGroup } from './store.ts';
 import { usePrefs, useUi } from './ui.ts';
-import { colorsOf, valueText } from './words.ts';
+import { colorsOf, steadyText, valueText } from './words.ts';
 
 /** The number on a dimension line where it cannot be typed on: phone and tablet. */
 function ValueLabel({ field }: { field: Field }) {
@@ -84,7 +84,7 @@ function follow({ start, shape, group }: Held, s: number) {
 
 /** Cross-section, to scale, with the beams on it. Its dimension numbers are fields. */
 export function SectionView({ readOnly = false, fixed = false }: { readOnly?: boolean; fixed?: boolean }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const project = useProject((s) => s.project);
   const { unit, theme } = usePrefs();
   const selected = useUi((s) => s.selected);
@@ -201,8 +201,8 @@ export function SectionView({ readOnly = false, fixed = false }: { readOnly?: bo
 
   /** The place under the pointer, and the beam of the active group that passes there. */
   const readAt = (at: readonly [number, number]): string => {
-    const n = (v: number) => toUnit(v, unit).toFixed(unit === 'mm' ? 1 : 3);
-    const here = t('section.cursor', { x: n(at[0]), z: n(at[1]), unit });
+    const n = (v: number) => steadyText(v, 'length', unit, 1, i18n.language);
+    const here = t('section.cursor', { x: n(at[0]), z: n(at[1]), unit: unit.length });
     const [plan, group] = [plans[active], project.groups[active]];
     const found = plan && group && readBeam(plan, project.material, at, 8 / view.scale, beam);
     if (!found) return here;
@@ -210,11 +210,16 @@ export function SectionView({ readOnly = false, fixed = false }: { readOnly?: bo
     const parts = [
       here,
       t('section.beam', { angle, leg: found.leg + 1 }),
-      t('section.path', { path: n(found.path), unit }),
+      t('section.path', { path: n(found.path), unit: unit.length }),
     ];
     // Two probes: the echo comes back on another beam, so twice the time would be wrong.
     if (found.time !== null && plan.shapes.length === 1 && !isPair(group.kind))
-      parts.push(t('section.time', { time: (2e6 * found.time).toFixed(2) }));
+      parts.push(
+        t('section.time', {
+          time: steadyText(2 * found.time, 'time', unit, 2, i18n.language),
+          unit: unit.time,
+        }),
+      );
     return parts.join(' · ');
   };
   const zoom = (f: number) => setOwn(zoomView(view, f, size.w / 2, size.h / 2));

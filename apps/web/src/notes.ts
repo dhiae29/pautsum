@@ -1,4 +1,4 @@
-import { checkProject, type Check, type Field, type Project, type Unit } from '@ultrasim/core';
+import { checkProject, type Check, type Field, type Project, type Units } from '@ultrasim/core';
 import {
   review,
   reviewFlaws,
@@ -9,7 +9,7 @@ import {
 } from '@ultrasim/physics';
 import type { TFunction } from 'i18next';
 import type { Section } from './store.ts';
-import { factText } from './words.ts';
+import { factText, marked } from './words.ts';
 
 export type AnyNote = Check | Note | FlawNote | { code: 'gap'; share: number };
 
@@ -41,7 +41,7 @@ export function placeOf(n: AnyNote): Section {
   return n.code === 'noProbe' || n.code === 'needs' || n.code === 'exitPoint' ? 'probe' : 'group';
 }
 
-export function noteText(t: TFunction, n: AnyNote, project: Project, unit: Unit, language: string) {
+export function noteText(t: TFunction, n: AnyNote, project: Project, unit: Units, language: string) {
   const angle = (v: number) => factText(v, 'angle', unit, language);
   const names = 'fields' in n ? n.fields.map((f: Field) => t(`field.${f}`)).join(', ') : '';
   const of = 'group' in n && n.group !== undefined ? project.groups[n.group]?.name : undefined;
@@ -74,7 +74,8 @@ export function noteText(t: TFunction, n: AnyNote, project: Project, unit: Unit,
         ];
       case 'gap': {
         const share = n.share < 0.001 ? '< 0.1' : (Math.ceil(n.share * 1000) / 10).toFixed(1);
-        return [t('check.gap', { share }), t('check.gapDo')];
+
+        return [t('check.gap', { share: marked(share, unit, language) }), t('check.gapDo')];
       }
       default:
         return [t(`check.${n.code}`), t(`check.${n.code}Do`)];

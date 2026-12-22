@@ -1,5 +1,13 @@
 # Changelog
 
+## Units (phase 10, 2026-12-22)
+
+- View, "Choose units and decimal sign": Metric, US or your own list. Length in mm, cm, m, inch or feet; speed, time, frequency, density and loss in other units too (decision 111).
+- Decimal point or comma, and inches as fractions where they are exact, such as 3 1/8.
+- A unit typed with a number always counts: "5.92 km/s", "1/2 in", "500 kHz".
+- US now shows speed in in/µs, density in lb/in³ and loss in dB/in. Only the length changed before.
+- The chosen button in Checklist, Lessons and Units is now clearly marked.
+
 ## Word report and report templates (2026-12-22)
 
 - Report: "Save as Word file". It holds the same content as the printed page.

@@ -14,11 +14,9 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Window, plain } from './Dialogs.tsx';
 import { usePrefs, useUi } from './ui.ts';
-import { numberText, readNumber, unitSign, valueText } from './words.ts';
+import { factText, numberText, readNumber, unitSign, valueText } from './words.ts';
 
-/** A time in microseconds, as text in the page language. */
-const micro = (seconds: number, lang: string) =>
-  (seconds * 1e6).toLocaleString(lang, { maximumFractionDigits: 2 });
+import type { Units } from '@ultrasim/core';
 import type { TFunction } from 'i18next';
 
 type Fields = Record<string, number>;
@@ -27,7 +25,7 @@ interface Lesson {
   /** Input fields, with their starting values in SI. */
   inputs: Fields;
   /** The result lines, from the inputs. Each has a field for its unit, and the text key for its label. */
-  results: (v: Fields, t: TFunction, unit: 'mm' | 'inch', lang: string) => { key: string; text: string }[];
+  results: (v: Fields, t: TFunction, unit: Units, lang: string) => { key: string; text: string }[];
 }
 
 // Formulas: the physics functions named here have their source comments and golden tests (VALIDATION.md).
@@ -74,11 +72,11 @@ const LESSONS: Lesson[] = [
         { key: 'lessons.tofd.pcs', text: valueText(t, 'part.thickness', pair.pcs, unit) },
         {
           key: 'lessons.tofd.lateral',
-          text: `${micro(lateralTime(pair), lang)} ${t('lessons.us')}`,
+          text: factText(lateralTime(pair), 'time', unit, lang),
         },
         {
           key: 'lessons.tofd.tip',
-          text: `${micro(tipTime(pair, depth), lang)} ${t('lessons.us')}`,
+          text: factText(tipTime(pair, depth), 'time', unit, lang),
         },
       ];
     },
@@ -142,7 +140,7 @@ export function Lessons() {
             type="button"
             aria-pressed={l.id === picked}
             onClick={() => setPicked(l.id)}
-            className={`${plain} ${l.id === picked ? 'border-accent bg-accent/15' : ''}`}
+            className={`${plain} aria-pressed:border-accent aria-pressed:bg-accent aria-pressed:text-accent-ink`}
           >
             {t(`lessons.${l.id}.name`)}
           </button>

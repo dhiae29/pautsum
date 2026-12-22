@@ -1,4 +1,4 @@
-import type { Project, ReportSection, Unit } from '@ultrasim/core';
+import type { Project, ReportSection, Units } from '@ultrasim/core';
 import type { Coverage } from '@ultrasim/physics';
 import type { TFunction } from 'i18next';
 import { factsOf } from './facts.ts';
@@ -26,7 +26,7 @@ export function reportOf(
   project: Project,
   coverage: Coverage | null,
   t: TFunction,
-  unit: Unit,
+  unit: Units,
   language: string,
 ): ReportData {
   const plans = plansOf(project);
@@ -76,8 +76,10 @@ export function reportOf(
       title: t('report.coverage'),
       name: t('coverage.meaning'),
       rows: [
-        [t('coverage.weld'), percent(coverage.weld)],
-        ...(coverage.haz === null ? [] : ([[t('coverage.haz'), percent(coverage.haz)]] as Rows)),
+        [t('coverage.weld'), percent(coverage.weld, unit, language)],
+        ...(coverage.haz === null
+          ? []
+          : ([[t('coverage.haz'), percent(coverage.haz, unit, language)]] as Rows)),
       ],
     });
   return {

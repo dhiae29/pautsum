@@ -5,7 +5,7 @@ import i18n from './i18n/index.ts';
 import { importDxf } from './library.ts';
 import { copyLink, newProject, openFile, saveFile } from './projects.ts';
 import { useProject } from './store.ts';
-import { THEMES, usePrefs, useUi, say } from './ui.ts';
+import { setUnits, THEMES, usePrefs, useUi, say } from './ui.ts';
 
 const PANELS = ['project', 'section', 'space', 'properties', 'checks', 'signals', 'wave'] as const;
 
@@ -58,8 +58,12 @@ export const COMMANDS = {
   redo: { label: t('command.redo'), run: () => useProject.getState().redo(), key: 'shift+z', edit: true },
   unit: {
     label: t('command.unit'),
-    run: () => usePrefs.setState((s) => ({ unit: s.unit === 'mm' ? 'inch' : 'mm' })),
+    run: () => {
+      const { profile, own } = usePrefs.getState();
+      setUnits(profile === 'metric' ? 'us' : profile === 'us' && own ? 'own' : 'metric');
+    },
   },
+  units: { label: t('command.units'), run: () => useUi.setState({ dialog: 'units' }) },
   theme: {
     label: t('command.theme'),
     run: () => {

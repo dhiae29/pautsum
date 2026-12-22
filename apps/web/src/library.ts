@@ -12,6 +12,7 @@ import {
   withPart,
   type Entry,
   type RecordType,
+  sizeOf,
 } from '@ultrasim/core';
 import { create } from 'zustand';
 import i18n from './i18n/index.ts';
@@ -130,14 +131,13 @@ export function importDxf() {
     const read = readDxf(file.size > 20_000_000 ? '' : await file.text());
     if (!read.ok) {
       const unit = usePrefs.getState().unit;
-      const at =
-        read.reason === 'open' ? read.at.map((v) => (v * 1000) / (unit === 'mm' ? 1 : 25.4)) : [0, 0];
+      const at = read.reason === 'open' ? read.at.map((v) => v / sizeOf('length', unit)) : [0, 0];
       return say(
         t(`dxf.${read.reason}`, {
           name: read.reason === 'shape' ? read.name : '',
           x: at[0]?.toFixed(2),
           y: (-(at[1] ?? 0)).toFixed(2),
-          unit,
+          unit: unit.length,
         }),
         true,
       );

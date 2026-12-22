@@ -1,12 +1,4 @@
-import {
-  formatLength,
-  isArray,
-  isPair,
-  MOST_GROUPS,
-  newGroup,
-  type Group,
-  type Project,
-} from '@ultrasim/core';
+import { isArray, isPair, MOST_GROUPS, newGroup, type Group, type Project } from '@ultrasim/core';
 import { keptShare, pcsFor, type FaceResult } from '@ultrasim/physics';
 import { memo, useDeferredValue } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -18,7 +10,7 @@ import { NumberField } from './NumberField.tsx';
 import { plansOf, useCoverage } from './plan.ts';
 import { activeIndex, setField, useProject, withGroup } from './store.ts';
 import { usePrefs, useUi } from './ui.ts';
-import { factText, percent } from './words.ts';
+import { factText, numberText, percent } from './words.ts';
 
 const setGroups = (groups: Group[], active: number) => {
   const { project, change } = useProject.getState();
@@ -259,7 +251,7 @@ export function CoverageForm() {
               <dt className="flex-1">{t(`coverage.${k}`)}</dt>
               <dd className="flex items-center gap-2">
                 <span dir="ltr" className="num text-lg" data-testid={`coverage-${k}`}>
-                  {percent(share)}
+                  {percent(share, unit, i18n.language)}
                 </span>
                 {k === 'weld' && <Explain id="coverage" />}
               </dd>
@@ -319,7 +311,10 @@ export function CoverageForm() {
               return (
                 <tr key={i} className="border-t border-line">
                   <th scope="row" className="py-1 text-start font-normal">
-                    {t(where, { from: formatLength(from, unit, i18n.language), to: deep(to) })}
+                    {t(where, {
+                      from: numberText('part.thickness', from, unit, i18n.language),
+                      to: deep(to),
+                    })}
                   </th>
                   <td className="num">{found.length ? angle(Math.min(...found)) : t('coverage.never')}</td>
                   <td className="num">

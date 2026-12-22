@@ -244,3 +244,15 @@ Path = sum of the legs; time = sum of leg / speed of its wave (time = distance /
 | Two legs of 28.2843 mm, T at 3240 and L at 5920 m/s, half way up the second, by hand: 42.4264 mm, 11.1186 µs one way | within 0.0001 mm and 0.0005 µs |
 | Nearest beam, chosen beam first, nothing near, a missing speed | pass |
 | Skewed probe: the real length, not the drawn one | pass |
+
+## Units (phase 10)
+
+SI value = number x size of the unit. Inch 25.4 mm and pound 0.45359237 kg, both exact (NIST SP 811, appendix B). Tests in `units.test.ts` and `app.spec.ts`.
+
+| Check | Result |
+|---|---|
+| Conversions worked out by hand: 0.2 in/µs = 5080 m/s, 0.2836 lb/in³ = 7850.02 kg/m³, 1 dB/in = 39.3701 dB/m and others | within 0.0005 % |
+| Every unit there and back, typed on metric, US and own screens | within 1e-9 |
+| A length on the screen is as fine in every unit as in mm | pass |
+| Fractions only where a 64th is exact | pass |
+| A project saved in metric opens the same with own units, a comma and fractions, also after a reload | pass |

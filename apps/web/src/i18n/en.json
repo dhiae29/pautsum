@@ -24,7 +24,6 @@
     "redo": "Redo",
     "commands": "Commands",
     "unit": "Units: {{unit}}",
-    "mm": "mm",
     "inch": "inch",
     "library": "Library"
   },
@@ -38,7 +37,8 @@
     "link": "Copy a link to this project",
     "undo": "Undo",
     "redo": "Redo",
-    "unit": "Switch between mm and inch",
+    "unit": "Next units: metric, US, own",
+    "units": "Choose units and decimal sign",
     "theme": "Switch theme",
     "selectPart": "Edit the component",
     "selectWeld": "Edit the weld",
@@ -468,8 +468,27 @@
     "cursor": "Index {{x}}, depth {{z}} {{unit}}",
     "beam": "Beam {{angle}}, leg {{leg}}",
     "path": "Path {{path}} {{unit}}",
-    "time": "Time {{time}} µs there and back",
+    "time": "Time {{time}} {{unit}} there and back",
     "point": "Point at the part"
+  },
+  "units": {
+    "title": "Units",
+    "note": "For this device only. A project holds the same numbers in every unit.",
+    "profile": "Profile",
+    "metric": "Metric",
+    "us": "US",
+    "own": "Own",
+    "length": "Length",
+    "speed": "Speed of sound",
+    "time": "Time",
+    "frequency": "Frequency",
+    "density": "Density",
+    "loss": "Loss",
+    "decimal": "Decimal sign",
+    "auto": "As in the language",
+    "point": "Point: 12.5",
+    "comma": "Comma: 12,5",
+    "fractions": "Inches as fractions where exact, such as 3 1/8"
   },
   "projects": {
     "title": "Projects on this device",
@@ -1017,8 +1036,8 @@
       "T": "T part"
     },
     "idle": "Play preview shows the beam of the active group going into the part, with its echoes from faces and flaws. The exact run uses a finer grid and takes longer.",
-    "time": "Time {{now}} of {{end}} µs.",
-    "rate": "{{rate}} µs of sound per second.",
+    "time": "Time {{now}} of {{end}} {{unit}}.",
+    "rate": "{{rate}} {{unit}} of sound per second.",
     "beam": "Middle beam of the group: {{angle}}, {{wave}} wave.",
     "on": {
       "gpu": "Runs on the GPU.",
@@ -1105,7 +1124,6 @@
     "model": "Model",
     "inputs": "Your numbers",
     "results": "Results",
-    "us": "µs",
     "snell": {
       "name": "Snell: how a beam bends",
       "model": "Rays (level 1)",

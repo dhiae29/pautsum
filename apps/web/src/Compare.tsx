@@ -70,7 +70,7 @@ function Technique({ project, name, own }: { project: Project; name: TechniqueNa
       ? []
       : ([
           [t('compare.beams'), row?.beams, count],
-          [t('coverage.weld'), row?.coverage, (v) => percent(v / 100)],
+          [t('coverage.weld'), row?.coverage, (v) => percent(v / 100, unit, i18n.language)],
         ] as typeof lines)),
     [t(name === 'tfm' ? 'compare.spot' : 'compare.focus'), row?.focalSize, length],
     [t('compare.firings'), row?.firings, count],

@@ -1,11 +1,11 @@
-import { LIMITS, quantityOf, UNITS, type Field, type Problem } from '@ultrasim/core';
+import { isMeasure, LIMITS, quantityOf, sizeOf, UNITS, type Field, type Problem } from '@ultrasim/core';
 import { memo, useRef, useState, type PointerEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { getField, recordOf, setField, useProject, type Value } from './store.ts';
 import { usePrefs } from './ui.ts';
 import { numberText, problemText, readNumber, unitSign } from './words.ts';
 
-/** One press of an arrow key, in the unit on the screen. */
+/** One press of an arrow key, in the metric unit. */
 const STEP = {
   angle: 0.5,
   speed: 10,
@@ -53,9 +53,13 @@ export const NumberField = memo(function NumberField({ field, look = 'form', up 
 
   const text = value === null ? '' : numberText(field, value, unit, i18n.language);
   const q = quantityOf(field);
-  const inch = q === 'length' && unit === 'inch';
-  const si = inch ? 0.0254 : UNITS[q].si;
-  const step = q !== 'length' ? STEP[q] : inch ? 1 / 64 : FINE.test(field) ? 0.05 : 0.5;
+  const si = isMeasure(q) ? sizeOf(q, unit) : UNITS[q].si;
+  // In a unit that is no tenfold of the metric one, the nearest round step.
+  const near = ((q === 'length' ? (FINE.test(field) ? 0.05 : 0.5) : STEP[q]) * UNITS[q].si) / si;
+  const step =
+    q === 'length' && unit.length === 'in'
+      ? 1 / 64
+      : Number(near.toPrecision(/in|ft/.test(unitSign(field, unit)) ? 1 : 12));
 
   const apply = (next: Value) => {
     const { project, change } = useProject.getState();

@@ -1,6 +1,7 @@
 import {
   defaultProject,
   defaultReportTemplate,
+  METRIC,
   newFlaw,
   type Project,
   type ReportSection,
@@ -56,7 +57,7 @@ function unzip(bytes: Buffer): Map<string, string> {
 }
 
 async function made(template: ReportTemplate, direction: 'ltr' | 'rtl' = 'ltr', of: Project = project) {
-  const report = reportOf(of, coverage, i18n.t, 'mm', 'en');
+  const report = reportOf(of, coverage, i18n.t, METRIC, 'en');
   const blob = await reportDocx(report, template, { section: png }, i18n.t, direction);
   const bytes = Buffer.from(await blob.arrayBuffer());
   expect(bytes.toString('latin1', 0, 4)).toBe('PK\x03\x04');

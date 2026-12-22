@@ -1,5 +1,7 @@
+import { formatNumber } from '@ultrasim/core';
 import { echoColor } from '@ultrasim/render';
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
+import i18n from './i18n/index.ts';
 import { usePrefs } from './ui.ts';
 import { colorsOf } from './words.ts';
 
@@ -34,7 +36,7 @@ export function Plot(props: {
   const box = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const [size, setSize] = useState({ w: 0, h: 0, dpr: 1 });
-  const theme = usePrefs((s) => s.theme);
+  const { theme, unit } = usePrefs();
   useEffect(() => {
     const el = box.current;
     if (!el) return;
@@ -51,8 +53,8 @@ export function Plot(props: {
     g.setTransform(size.dpr, 0, 0, size.dpr, 0, 0);
     g.font = FONT;
     paint(g, size.w, size.h, colorsOf(document.documentElement));
-    // `theme` is read through the CSS variables.
-  }, [paint, size, theme]);
+    // `theme` is read through the CSS variables, `unit` by axisText.
+  }, [paint, size, theme, unit]);
   const point = (e: PointerEvent, first: boolean) => {
     const r = e.currentTarget.getBoundingClientRect();
     onPoint(e.clientX - r.left, e.clientY - r.top, size.w, size.h, e, first);
@@ -90,6 +92,9 @@ export function ticks(from: number, to: number, count: number): number[] {
   );
 }
 
+/** As in the boxes: with the decimal sign of the user. */
+const axisText = (v: number) => formatNumber(v, 10, i18n.language, usePrefs.getState().unit.decimal);
+
 export interface Axis {
   from: number;
   to: number;
@@ -115,7 +120,7 @@ export function drawAxes(
     const x = Math.round(f.x + ((v - across.from) / (across.to - across.from)) * f.w) + 0.5;
     g.moveTo(x, grid ? f.y : f.y + f.h);
     g.lineTo(x, f.y + f.h + 4);
-    g.fillText((across.show ?? String)(v), x, f.y + f.h + 6);
+    g.fillText((across.show ?? axisText)(v), x, f.y + f.h + 6);
   }
   g.textAlign = 'right';
   g.textBaseline = 'middle';
@@ -123,7 +128,7 @@ export function drawAxes(
     const y = Math.round(f.y + ((v - down.from) / (down.to - down.from)) * f.h) + 0.5;
     g.moveTo(f.x - 4, y);
     g.lineTo(grid ? f.x + f.w : f.x, y);
-    g.fillText((down.show ?? String)(v), f.x - 7, y);
+    g.fillText((down.show ?? axisText)(v), f.x - 7, y);
   }
   g.rect(f.x + 0.5, f.y + 0.5, f.w, f.h);
   g.stroke();

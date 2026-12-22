@@ -1,8 +1,61 @@
-// Lengths are metres everywhere in the project. mm and inch exist only in these functions and on the screen.
+// The project holds SI numbers only. The units here exist only on the screen, in what is typed and in the report.
 
-export type Unit = 'mm' | 'inch';
+/**
+ * SI value of one of each unit. Loss is kept in dB/m, as in the material record.
+ * The inch is 25.4 mm and the pound 0.45359237 kg, both exact: NIST Special Publication 811, appendix B.
+ */
+export const SCALES = {
+  length: { mm: 1e-3, cm: 1e-2, m: 1, in: 0.0254, ft: 0.3048 },
+  speed: { 'm/s': 1, 'km/s': 1000, 'mm/µs': 1000, 'in/µs': 25_400 },
+  time: { µs: 1e-6, ns: 1e-9 },
+  frequency: { MHz: 1e6, kHz: 1e3, Hz: 1 },
+  density: { 'kg/m³': 1, 'g/cm³': 1000, 'lb/in³': 0.45359237 / 0.0254 ** 3 },
+  loss: { 'dB/m': 1, 'dB/mm': 1000, 'dB/in': 1 / 0.0254 },
+} as const;
 
-const MM_PER: Record<string, number> = { mm: 1, cm: 10, m: 1000, in: 25.4, inch: 25.4, '"': 25.4 };
+/** A quantity whose unit the user can choose. */
+export type Measure = keyof typeof SCALES;
+export const MEASURES = Object.keys(SCALES) as Measure[];
+export const isMeasure = (quantity: string): quantity is Measure => quantity in SCALES;
+
+export const DECIMALS = ['auto', 'point', 'comma'] as const;
+export type Units = { [M in Measure]: keyof (typeof SCALES)[M] } & {
+  /** auto: as the language writes it. */
+  decimal: (typeof DECIMALS)[number];
+  /** Inches as 3 1/8 where that is exact. */
+  fractions: boolean;
+};
+
+export const METRIC: Units = {
+  length: 'mm',
+  speed: 'm/s',
+  time: 'µs',
+  frequency: 'MHz',
+  density: 'kg/m³',
+  loss: 'dB/m',
+  decimal: 'auto',
+  fractions: false,
+};
+export const US: Units = { ...METRIC, length: 'in', speed: 'in/µs', density: 'lb/in³', loss: 'dB/in' };
+
+/** Saved units. Anything that is not known becomes metric. */
+export function readUnits(raw: unknown): Units {
+  const r = (raw ?? {}) as Record<string, unknown>;
+  const known = MEASURES.map((m) => [m, Object.hasOwn(SCALES[m], String(r[m])) ? r[m] : METRIC[m]]);
+  return {
+    ...(Object.fromEntries(known) as Units),
+    decimal: DECIMALS.find((d) => d === r.decimal) ?? METRIC.decimal,
+    fractions: r.fractions === true,
+  };
+}
+
+/** SI value of one unit on the screen. */
+export const sizeOf = (measure: Measure, units: Units) =>
+  (SCALES[measure] as Record<string, number>)[units[measure]] as number;
+
+/** Digits after the point, from those that fit the metric unit: a larger unit needs more. */
+export const digitsOf = (measure: Measure, units: Units, metric: number) =>
+  Math.max(0, metric + Math.ceil(Math.log10(sizeOf(measure, units) / sizeOf(measure, METRIC)) - 1e-9));
 
 /** Latin digits, one kind of quote, one kind of minus; Arabic and Persian digits and the Arabic decimal sign are accepted. */
 const normalise = (text: string) =>
@@ -28,24 +81,31 @@ export function parseNumber(text: string): number | null {
   return (f[1] === '-' ? -1 : 1) * (Number(f[2] ?? 0) + Number(f[3]) / Number(f[4]));
 }
 
-/** Text to metres. A unit in the text ("0.5 in", `1/2"`, "20 mm") wins over the unit of the screen. */
-export function parseLength(text: string, unit: Unit): number | null {
-  const m = /^(.*?)\s*(mm|cm|m|inch|in|")?$/.exec(normalise(text));
-  const value = parseNumber(m?.[1] ?? '');
-  return value === null ? null : (value * (MM_PER[m?.[2] ?? unit] as number)) / 1000;
-}
-
-export const toUnit = (metres: number, unit: Unit) => (metres * 1000) / (unit === 'mm' ? 1 : 25.4);
-
-/** Number for the screen: up to 0.01 mm or 0.0001 inch, Latin digits in every language. */
-export function formatLength(metres: number, unit: Unit, language = 'en'): string {
-  return formatNumber(toUnit(metres, unit), unit === 'mm' ? 2 : 4, language);
+/** Typed text to SI. A unit in the text ("0.5 in", `1/2"`, "5.9 km/s") wins over the unit of the screen. */
+export function parseMeasure(text: string, measure: Measure, units: Units): number | null {
+  const s = normalise(text)
+    .replace(/["]$|inch$/, 'in')
+    .replace(/[uμ]s$/, 'µs')
+    .replace(/3$/, (d, at: number, all: string) => (/\/(m|cm|in)$/.test(all.slice(0, at)) ? '³' : d));
+  // The longest first: "mm" also ends in "m".
+  const [sign, size] = Object.entries(SCALES[measure])
+    .sort(([a], [b]) => b.length - a.length)
+    .find(([name]) => s.endsWith(name.toLowerCase())) ?? ['', sizeOf(measure, units)];
+  const value = parseNumber(s.slice(0, s.length - sign.length));
+  // 5 * 0.001 is not always exactly 0.005.
+  return value === null ? null : Number((value * size).toPrecision(12));
 }
 
 /** Making a formatter takes far longer than using one. */
 const formatters = new Map<string, Intl.NumberFormat>();
 
-export function formatNumber(value: number, digits: number, language = 'en'): string {
+/** Number for the screen: Latin digits in every language, no thousands mark. */
+export function formatNumber(
+  value: number,
+  digits: number,
+  language = 'en',
+  decimal: Units['decimal'] = 'auto',
+): string {
   const key = `${language} ${digits}`;
   let formatter = formatters.get(key);
   if (!formatter) {
@@ -56,5 +116,25 @@ export function formatNumber(value: number, digits: number, language = 'en'): st
     });
     formatters.set(key, formatter);
   }
-  return formatter.format(value === 0 ? 0 : value);
+  const text = formatter.format(value === 0 ? 0 : value);
+  return decimal === 'auto' ? text : text.replace(/[.,٫]/, decimal === 'comma' ? ',' : '.');
+}
+
+/** An SI value in the unit of the screen, without its sign. `metric`: digits that fit the metric unit. */
+export const formatMeasure = (
+  value: number,
+  measure: Measure,
+  units: Units,
+  metric: number,
+  language?: string,
+) => formatNumber(value / sizeOf(measure, units), digitsOf(measure, units, metric), language, units.decimal);
+
+/** Inches as "3 1/8", or null when no 64th fits: a fraction never rounds. */
+export function fractionText(metres: number): string | null {
+  const parts = Math.round((Math.abs(metres) / 0.0254) * 64);
+  if (Math.abs((parts * 0.0254) / 64 - Math.abs(metres)) > 1e-9 || parts % 64 === 0) return null;
+  let [over, under] = [parts % 64, 64];
+  while (over % 2 === 0) [over, under] = [over / 2, under / 2];
+  const whole = Math.floor(parts / 64);
+  return `${metres < 0 ? '-' : ''}${whole ? `${whole} ` : ''}${over}/${under}`;
 }

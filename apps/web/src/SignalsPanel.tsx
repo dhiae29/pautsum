@@ -1,4 +1,4 @@
-import { isPair, toUnit } from '@ultrasim/core';
+import { isPair, sizeOf } from '@ultrasim/core';
 import { gatesOf, halfDrop, heights, readGate, signalAt, type Beam } from '@ultrasim/physics';
 import { useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -149,8 +149,8 @@ function Panel({ shown, stale }: { shown: Shown; stale: boolean }) {
     pair: isPair(group.kind),
     signal,
     height,
-    per: toUnit(1, unit),
-    unit: unit === 'mm' ? 'mm' : 'in',
+    per: 1 / sizeOf('length', unit),
+    unit: unit.length,
   };
   const tofd = group.kind === 'tofd';
   // A cross-section made by steering, by stepping along the array, or by moving the probe has its own name.

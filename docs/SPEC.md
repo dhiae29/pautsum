@@ -148,7 +148,7 @@ The owner's document "UltraSim NDT: Full Product Specification" was compared wit
 
 | Area | We lack | Phase |
 |---|---|---|
-| Units | Metric, US and own profile; speed, time, frequency, density and loss in other units; cm, m, ft; decimal comma; fractions of an inch | 10 |
+| Units | Metric, US and own profile; speed, time, frequency, density and loss in other units; cm, m, ft; decimal comma; fractions of an inch | 10, built |
 | Units | Pipe size as NPS, DN and schedule; clock position | 12 |
 | Calibration | Screen and workshop drawing for the block designer; V1, V2, phased array, hole, notch and TOFD blocks; steps for speed, wedge delay, sensitivity, TCG, encoder; calibration report | 11 |
 | Job data | List of codes and standards (number, title, edition, date checked, link; no text or tables); welding process; welding position with flaws to suggest; clock position of a flaw | 12 |
@@ -163,7 +163,7 @@ The owner's document "UltraSim NDT: Full Product Specification" was compared wit
 | Joints | Cladding and overlay: two materials in one ray path | 15, needs the owner |
 | Parts | Elbow, reducer, tee, heads, nozzle set-through, slip-on and socket flange | 15 |
 | Flaws | Transverse, toe, root and crater cracks, branched cracks; linear porosity, wormhole; undercut, concavity, overlap; service damage; roughness; flaw library | 15 |
-| Views | Beam path of an echo; end and merged views; colour palettes; linked zoom | 16 |
+| Views | Beam path of an echo; A-scan axis in time or depth; end and merged views; colour palettes; linked zoom | 16 |
 | Analysis | Indication table with 3D; 12 dB drop; DGS; TOFD hyperbola; ligament; characterisation as a suggestion only | 16 |
 | Corrosion | 0° mapping, remaining wall, lamination and HIC | 17 |
 | TOFD | Parallel and offset scan, TOFD from phased array, removal of the lateral wave | 18 |

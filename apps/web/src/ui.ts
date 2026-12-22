@@ -1,5 +1,5 @@
 import type { DockviewApi } from 'dockview-react';
-import type { RecordType, Unit } from '@ultrasim/core';
+import { METRIC, readUnits, US, type RecordType, type Units } from '@ultrasim/core';
 import { useSyncExternalStore } from 'react';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
@@ -9,26 +9,48 @@ import type { Section } from './store.ts';
 export const THEMES = ['dark', 'light', 'flow', 'dense'] as const;
 export type Theme = (typeof THEMES)[number];
 
+export const PROFILES = ['metric', 'us', 'own'] as const;
+export type Profile = (typeof PROFILES)[number];
+
 interface Prefs {
-  unit: Unit;
+  profile: Profile;
+  /** The list of the user, or null when none was made. */
+  own: Units | null;
+  /** The units of the profile. */
+  unit: Units;
   theme: Theme;
   noticeRead: boolean;
 }
 
+/** An own profile that was never made starts as metric. */
+const unitsOf = (profile: Profile, own: Units | null) => ({
+  profile,
+  own,
+  unit: profile === 'us' ? US : profile === 'own' ? (own ?? METRIC) : METRIC,
+});
+
 /** Choices of this person on this device. They are not part of a project, so undo and links leave them alone. */
 export const usePrefs = create<Prefs>()(
-  persist((): Prefs => ({ unit: 'mm', theme: 'dark', noticeRead: false }), {
+  persist((): Prefs => ({ profile: 'metric', own: null, unit: METRIC, theme: 'dark', noticeRead: false }), {
     name: 'ultrasim-prefs',
     merge: (saved, start) => {
-      const s = (saved ?? {}) as Partial<Prefs>;
+      const s = (saved ?? {}) as Partial<Omit<Prefs, 'unit'>> & { unit?: unknown };
+      const own = s.own ? readUnits(s.own) : null;
+      // Before the profiles, the saved unit was the word mm or inch.
+      const profile = s.unit === 'inch' ? 'us' : (PROFILES.find((p) => p === s.profile) ?? start.profile);
       return {
-        unit: s.unit === 'inch' ? 'inch' : start.unit,
+        ...unitsOf(profile, own),
         theme: THEMES.includes(s.theme as Theme) ? (s.theme as Theme) : start.theme,
         noticeRead: s.noticeRead === true,
       };
     },
   }),
 );
+
+/** Without a list, the own profile starts from the units on the screen. */
+export function setUnits(profile: Profile, own?: Units) {
+  usePrefs.setState((s) => unitsOf(profile, own ?? s.own ?? (profile === 'own' ? s.unit : null)));
+}
 
 const applyTheme = (p: Prefs) => void (document.documentElement.dataset.theme = p.theme);
 applyTheme(usePrefs.getState());
@@ -39,7 +61,16 @@ interface Ui {
   /** Tablet: the checks are shown instead of the fields. */
   checks: boolean;
   dialog:
-    'commands' | 'projects' | 'library' | 'templates' | 'checklist' | 'lessons' | 'help' | 'compare' | null;
+    | 'commands'
+    | 'projects'
+    | 'library'
+    | 'templates'
+    | 'checklist'
+    | 'lessons'
+    | 'help'
+    | 'compare'
+    | 'units'
+    | null;
   /** The table of the library that is open. */
   library: RecordType;
   message: { text: string; bad: boolean } | null;

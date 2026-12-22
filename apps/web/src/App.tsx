@@ -12,6 +12,7 @@ import { Compare } from './Compare.tsx';
 import { Help } from './Help.tsx';
 import { Lessons } from './Lessons.tsx';
 import { useMedia, useUi } from './ui.ts';
+import { UnitsWindow } from './UnitsWindow.tsx';
 
 // The library is large and opens rarely: it loads on first use.
 // The dock is the desk layout only: phones and tablets do not download it.
@@ -65,6 +66,7 @@ export function App() {
       <Compare />
       <Lessons />
       <Help />
+      <UnitsWindow />
     </Direction.Provider>
   );
 }

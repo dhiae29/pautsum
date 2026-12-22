@@ -99,6 +99,7 @@ export function Bar({ layout }: { layout: Layout }) {
         label={t('bar.view')}
         items={[
           'unit',
+          'units',
           'theme',
           'fit',
           'compare',
@@ -126,7 +127,7 @@ export function Bar({ layout }: { layout: Layout }) {
         </p>
       )}
       <button className={`${plain} ms-auto`} onClick={COMMANDS.unit.run}>
-        {t('bar.unit', { unit: t(`bar.${unit}`) })}
+        {t('bar.unit', { unit: unit.length === 'in' ? t('bar.inch') : unit.length })}
       </button>
       {layout === 'desk' && (
         <button

@@ -109,6 +109,37 @@ test('mm to inch and back changes no stored value', async ({ page }) => {
   expect(await stored(page)).toEqual(before);
 });
 
+test('a project saved in one unit profile opens the same in another', async ({ page }) => {
+  await start(page);
+  await type(page, 'HAZ width', '10.13');
+  await expect.poll(async () => JSON.stringify((await stored(page))[0]?.project)).toContain('0.01013');
+  const before = (await stored(page))[0]?.project;
+  const download = page.waitForEvent('download');
+  await page.keyboard.press('Control+s');
+  const file = await (await download).path();
+
+  await command(page, 'Choose units and decimal sign');
+  const window = page.getByRole('dialog', { name: 'Units' });
+  await window.getByRole('button', { name: 'US' }).click();
+  await expect(window.getByLabel('Speed of sound')).toHaveValue('in/µs');
+  await window.getByLabel('Inches as fractions').check();
+  await window.getByLabel('Decimal sign').selectOption('comma');
+  await expect(window.getByRole('button', { name: 'Own' })).toHaveAttribute('aria-pressed', 'true');
+  await page.keyboard.press('Escape');
+
+  const chooser = page.waitForEvent('filechooser');
+  await page.keyboard.press('Control+o');
+  await (await chooser).setFiles(file);
+  await expect(field(page, 'HAZ width')).toHaveValue('0,3988');
+  await type(page, 'HAZ width', '3/8');
+  await expect(field(page, 'HAZ width')).toHaveValue('3/8');
+  await page.keyboard.press('Control+z');
+  // The own units are still there after a reload, and the project was never changed by them.
+  await page.reload();
+  await expect(field(page, 'HAZ width')).toHaveValue('0,3988');
+  for (const saved of await stored(page)) expect(saved.project).toEqual(before);
+});
+
 test('a change is there after a reload, also right after typing', async ({ page }) => {
   await start(page);
   await type(page, 'HAZ width', '17');

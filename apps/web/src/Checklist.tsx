@@ -40,7 +40,7 @@ export function Checklist() {
             type="button"
             aria-pressed={k === technique}
             onClick={() => setChosen(k)}
-            className={`${plain} ${k === technique ? 'border-accent bg-accent/15' : ''}`}
+            className={`${plain} aria-pressed:border-accent aria-pressed:bg-accent aria-pressed:text-accent-ink`}
           >
             {t(`checklist.tech.${k}`)}
           </button>

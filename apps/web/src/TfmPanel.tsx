@@ -1,4 +1,4 @@
-import { CHOICES, type Group, type Project } from '@ultrasim/core';
+import { CHOICES, sizeOf, type Group, type Project } from '@ultrasim/core';
 import type { Mute, TfmMaps } from '@ultrasim/physics';
 import { drawFlaws, echoColor, metalPath, paint, toScreen, type View } from '@ultrasim/render';
 import { useCallback, useEffect, useMemo } from 'react';
@@ -106,8 +106,8 @@ function TfmPlot(props: {
   const { t, i18n } = useTranslation();
   const unit = usePrefs((s) => s.unit);
   const { project, group, picture, show, maps } = props;
-  const per = unit === 'mm' ? 1000 : 1 / 0.0254;
-  const unitText = unit === 'mm' ? 'mm' : 'in';
+  const per = 1 / sizeOf('length', unit);
+  const unitText = unit.length;
   const gain = 10 ** (group.gain / 20);
   const image = useMemo(() => {
     if (show === 'picture')
@@ -236,6 +236,7 @@ function highestOf(p: Picture) {
 
 function PathSets({ group, maps }: { group: Group; maps: TfmMaps | null }) {
   const { t, i18n } = useTranslation();
+  const unit = usePrefs((s) => s.unit);
   const levels = new Map(maps?.sets.map((s) => [s.name, s.level]));
   return (
     <div className="min-h-0 flex-1 overflow-auto p-2">
@@ -265,7 +266,7 @@ function PathSets({ group, maps }: { group: Group; maps: TfmMaps | null }) {
                 <span className="num text-xs text-mute">
                   {level === undefined || !Number.isFinite(level)
                     ? '—'
-                    : t('tfm.setLevel', { level: factText(level, 'level', 'mm', i18n.language) })}
+                    : t('tfm.setLevel', { level: factText(level, 'level', unit, i18n.language) })}
                 </span>
               </span>
             </button>
@@ -420,6 +421,7 @@ function Caption(props: {
 }) {
   const { t, i18n } = useTranslation();
   const { project, group, maps, mapsBusy, length } = props;
+  const unit = usePrefs((s) => s.unit);
   const ui = useUi((s) => s.tfm);
   const state = useTfm();
   const active = useProject(activeIndex);
@@ -428,7 +430,7 @@ function Caption(props: {
   const gain = 10 ** (group.gain / 20);
   const top = picture && highestOf(picture);
   const limit = project.plan.gridLimit;
-  const level = (v: number) => factText(v, 'level', 'mm', i18n.language);
+  const level = (v: number) => factText(v, 'level', unit, i18n.language);
   return (
     <div className="shrink-0 border-t border-line bg-panel px-2 py-1 text-xs text-mute">
       {mapsBusy && (

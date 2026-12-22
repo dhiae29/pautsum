@@ -50,7 +50,8 @@ export const STEPS = [
 ] as const;
 
 export function StepsPanel() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const unit = usePrefs((s) => s.unit);
   const selected = useUi((s) => s.selected);
   const { part, weld, material, groups, flaws, signal } = useProject((s) => s.project);
   const probe = useProject((s) => groupAt(s.project, s.active)?.probe);
@@ -64,7 +65,7 @@ export function StepsPanel() {
     coverage: tfmOnly(groups)
       ? t('step.tfmCoverage')
       : coverage
-        ? percent(coverage.weld)
+        ? percent(coverage.weld, unit, i18n.language)
         : t('step.noCoverage'),
     flaws: flaws.length ? t('step.flawCount', { count: flaws.length }) : t('step.none'),
     signals: t(`choice.signal.correction.${signal.correction}`),

@@ -71,7 +71,7 @@ export function Phone() {
       coverage: tfmOnly(groups)
         ? t('step.tfmCoverage')
         : coverage
-          ? `${t('coverage.weld')} ${percent(coverage.weld)}${coverage.haz === null ? '' : `, ${t('coverage.haz')} ${percent(coverage.haz)}`}`
+          ? `${t('coverage.weld')} ${percent(coverage.weld, unit)}${coverage.haz === null ? '' : `, ${t('coverage.haz')} ${percent(coverage.haz, unit)}`}`
           : t('step.noCoverage'),
       flaws: flaws.length ? '' : t('step.none'),
       signals: '',
