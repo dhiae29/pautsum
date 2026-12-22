@@ -293,6 +293,18 @@ test('3D view and Full wave are open at the start, not hidden as tabs', async ({
   await expect(page.locator('canvas[aria-label^="3D view"]')).toBeVisible({ timeout: 30_000 });
 });
 
+test('on a narrow screen 3D view and Full wave are tabs in Signals, so Signals stays wide', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1100, height: 800 });
+  await start(page);
+  const bar = page
+    .getByRole('tablist')
+    .filter({ has: page.getByRole('tab', { name: 'Signals', exact: true }) });
+  await expect(bar.getByRole('tab', { name: 'Full wave', exact: true })).toHaveCount(1);
+  await expect(bar.getByRole('tab', { name: '3D view', exact: true })).toHaveCount(1);
+});
+
 test('a click on the drawing chooses what to edit', async ({ page }) => {
   await start(page);
   const c = await page.locator('canvas[aria-label^="Section through"]').boundingBox();

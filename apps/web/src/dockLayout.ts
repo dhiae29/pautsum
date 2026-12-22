@@ -17,6 +17,8 @@ export const LAYOUTS = {
   teach: { signals: 440, bottom: 'wave', top: 'section' },
 } as const;
 export type LayoutName = keyof typeof LAYOUTS;
+/** Dock width in pixels from which the 3D view and Full wave get panels of their own. */
+const WIDE = 1280;
 
 // The starting arrangement of the panels. Kept apart from Dock.tsx, so that the commands do not load the dock.
 export function defaultLayout(api: DockviewApi, name: LayoutName = 'plan') {
@@ -39,9 +41,15 @@ export function defaultLayout(api: DockviewApi, name: LayoutName = 'plan') {
   add('properties', 'section', rtl ? 'left' : 'right');
   add('checks', 'properties', 'below', { initialHeight: 220 });
   add('signals', 'section', 'below', { initialHeight: preset.signals });
-  // 3D and Full wave are open beside the signals, not hidden as tabs (DESIGN_SYSTEM, layout).
-  add('space', 'signals', 'right');
-  add('wave', 'space', 'below');
+  // On a wide screen 3D and Full wave are open panels beside the signals (DESIGN_SYSTEM, layout). On a narrow one
+  // they are tabs in the signals panel, so that the signals keep their width.
+  if (api.width >= WIDE) {
+    add('space', 'signals', 'right');
+    add('wave', 'space', 'below');
+  } else {
+    add('space', 'signals', 'within');
+    add('wave', 'signals', 'within');
+  }
   api.getPanel(preset.bottom)?.api.setActive();
   // Each new panel takes room from the others, so the widths are set when all are there. The one on the far right
   // goes last: a panel takes its room from the neighbour on its right, if it has one.

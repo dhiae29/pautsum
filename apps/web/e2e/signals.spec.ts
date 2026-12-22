@@ -135,6 +135,8 @@ test('it says why there are no signals, and which flaw lies outside', async ({ p
 test('a probe beside the part, and a crash of the worker, do not stop the views for good', async ({
   page,
 }) => {
+  // Waits for two worker runs and a crash; slow under a full run, so it gets Playwright's slow-test limit.
+  test.slow();
   // The next job of the worker that is asked for this fails, like a mistake in the app.
   await page.evaluate(() => {
     const post = Worker.prototype.postMessage;
