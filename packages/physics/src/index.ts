@@ -21,6 +21,7 @@ export * from './tfm.ts';
 export * from './tfmGpu.ts';
 export * from './tfmMaps.ts';
 export * from './tfmJob.ts';
+export * from './compare.ts';
 export * from './wave.ts';
 export * from './waveScene.ts';
 export * from './waveGpu.ts';

@@ -204,3 +204,17 @@ Not done: code signing (SmartScreen warns on an unsigned .exe); a clean install 
 | Square cap with no height equals round cap with no height | pass |
 | 25 random value sets per part and weld, now with both cap shapes: no open or crossing outline without a reason | pass |
 | Project file version 5 opens and gets `capShape: round` | pass (`project.test.ts`) |
+
+## Technique comparison (BeamTool gap 2)
+
+Uses the coverage, beam and TFM code above; no new formula. Tests in `compare.test.ts`. The FMC size is the spot along x, the size of a beam is across the beam at its focus: two different estimates. The width of a beam is our own rule (decision 45).
+
+| Check | Result |
+|---|---|
+| Beams and firings, counted by hand: 64 elements, 16 active, 45 to 70° by 0.5°: linear 49, sector and compound 51, FMC 16 firings; two groups give twice as much | pass |
+| Coverage of a 2 x 20 mm weld, areas by hand: linear and compound 98.75 %, sector 62.4 % | within 1 percentage point |
+| Smallest focus 10 mm deep, by hand: 0.7177 mm at 45°, 1.4353 mm at 60° | within 0.00005 mm |
+| Smallest FMC spot in a 1 mm frame at the place of S21, against the published 1.694 mm | within 10 % |
+| A sector group as FMC: 64 firings, a spot under two waves | pass |
+| No focus or a focus under the back wall, FMC coverage and beams, no steered group, no probe, no bandwidth (FMC spot), one beam (coverage): null | pass |
+| The project given in is not changed | pass |
