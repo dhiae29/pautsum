@@ -1,5 +1,5 @@
 import { FLAW_FIELDS, isPair, sectionOf, toUnit, type Field, type Flaw, type Group } from '@ultrasim/core';
-import { nearestTo, surfaceOf, type Surface } from '@ultrasim/physics';
+import { nearestTo, readBeam, surfaceOf, type Surface } from '@ultrasim/physics';
 import {
   dimensions,
   drawBeams,
@@ -199,6 +199,24 @@ export function SectionView({ readOnly = false, fixed = false }: { readOnly?: bo
     return () => el.removeEventListener('wheel', wheel);
   }, [view]);
 
+  /** The place under the pointer, and the beam of the active group that passes there. */
+  const readAt = (at: readonly [number, number]): string => {
+    const n = (v: number) => toUnit(v, unit).toFixed(unit === 'mm' ? 1 : 3);
+    const here = t('section.cursor', { x: n(at[0]), z: n(at[1]), unit });
+    const [plan, group] = [plans[active], project.groups[active]];
+    const found = plan && group && readBeam(plan, project.material, at, 8 / view.scale, beam);
+    if (!found) return here;
+    const angle = valueText(t, 'group.angle', plan.beams[found.beam]?.angle ?? null, unit);
+    const parts = [
+      here,
+      t('section.beam', { angle, leg: found.leg + 1 }),
+      t('section.path', { path: n(found.path), unit }),
+    ];
+    // Two probes: the echo comes back on another beam, so twice the time would be wrong.
+    if (found.time !== null && plan.shapes.length === 1 && !isPair(group.kind))
+      parts.push(t('section.time', { time: (2e6 * found.time).toFixed(2) }));
+    return parts.join(' · ');
+  };
   const zoom = (f: number) => setOwn(zoomView(view, f, size.w / 2, size.h / 2));
   const place = (e: PointerEvent) => {
     const r = e.currentTarget.getBoundingClientRect();
@@ -281,10 +299,7 @@ export function SectionView({ readOnly = false, fixed = false }: { readOnly?: bo
                 }
               }
             }
-            const [x, z] = toPart(view, ...place(e));
-            const n = (v: number) => toUnit(v, unit).toFixed(unit === 'mm' ? 1 : 3);
-            if (readout.current)
-              readout.current.textContent = t('section.cursor', { x: n(x), z: n(z), unit });
+            if (readout.current) readout.current.textContent = readAt(toPart(view, ...place(e)));
           }}
           onPointerUp={(e) => {
             const d = drag.current;
@@ -302,6 +317,10 @@ export function SectionView({ readOnly = false, fixed = false }: { readOnly?: bo
             drag.current = null;
           }}
         />
+        <div aria-hidden className="pointer-events-none absolute top-2 left-2 text-xs text-mute">
+          <div>{t('axis.index')} →</div>
+          <div>{t('axis.depth')} ↓</div>
+        </div>
         {size.w > 0 &&
           drawn.map((d) => (
             <div

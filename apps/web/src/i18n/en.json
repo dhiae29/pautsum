@@ -432,7 +432,6 @@
     "scans": "Pictures",
     "path": "Sound path",
     "depth": "Depth",
-    "along": "Along the weld",
     "angle": "Beam angle",
     "readings": "Readings",
     "gate": "Gate {{name}}",
@@ -456,12 +455,20 @@
     "openPanel": "Show the signals",
     "fieldNone": "The sound of this beam cannot be worked out."
   },
+  "axis": {
+    "index": "Index",
+    "depth": "Depth",
+    "scan": "Scan"
+  },
   "section": {
     "label": "Section through: {{part}}, {{weld}}. {{values}}. Arrow keys move, plus and minus zoom, 0 fits.",
     "fit": "Fit",
     "zoomIn": "Zoom in",
     "zoomOut": "Zoom out",
-    "cursor": "x {{x}}, depth {{z}} {{unit}}",
+    "cursor": "Index {{x}}, depth {{z}} {{unit}}",
+    "beam": "Beam {{angle}}, leg {{leg}}",
+    "path": "Path {{path}} {{unit}}",
+    "time": "Time {{time}} µs there and back",
     "point": "Point at the part"
   },
   "projects": {
@@ -946,8 +953,6 @@
     "pictureLabel": "TFM picture of group {{name}}, path set {{paths}}",
     "sensitivityLabel": "Sensitivity map of group {{name}}, path set {{paths}}",
     "spotLabel": "Spot size map of group {{name}}, path set {{paths}}",
-    "across": "Across",
-    "depth": "Depth",
     "highest": "Highest: {{value}} % at {{x}}, {{z}}.",
     "reference": "80 % is the reference hole ({{diameter}}) alone, at the + mark: where this path set sees it best.",
     "noReference": "The reference hole is seen nowhere in the frame: the picture is to its own highest pixel.",

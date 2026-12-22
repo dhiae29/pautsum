@@ -1,5 +1,11 @@
 # Changelog
 
+## Path, time and angle at the pointer (2026-12-22)
+
+- Point at a beam of the active group: its angle, leg, sound path, and time there and back, counted from the surface (decision 108). Two probes show no time.
+- The chosen beam stands out more; the others are fainter.
+- Index, Depth and Scan are named on the section, the 3D view and the pictures.
+
 ## Lap joint (2026-12-22)
 
 - New component "Lap joint": two overlapping plates with a fillet at one end or both, and a template for it. The gap is air: sound changes plate only through weld metal (decision 106).

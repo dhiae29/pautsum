@@ -200,8 +200,8 @@ function TfmPlot(props: {
         g,
         { x: sx1, y: sy1, w: sx2 - sx1, h: sy2 - sy1 },
         color,
-        { from: x1 * per, to: x2 * per, title: `${t('tfm.across')}, ${unitText}` },
-        { from: z1 * per, to: z2 * per, title: `${t('tfm.depth')}, ${unitText}` },
+        { from: x1 * per, to: x2 * per, title: `${t('axis.index')}, ${unitText}` },
+        { from: z1 * per, to: z2 * per, title: `${t('axis.depth')}, ${unitText}` },
         false,
       );
     },

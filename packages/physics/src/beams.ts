@@ -78,6 +78,51 @@ export interface GroupPlan {
   trouble: Trouble[];
 }
 
+/** A place on a beam: which one, on which leg, and how far the sound has come since it entered the part. */
+export interface BeamPlace {
+  beam: number;
+  leg: number;
+  /** Metres along the beam, one way. */
+  path: number;
+  /** Seconds, one way: each leg at the speed of its own wave. null: a speed is missing. */
+  time: number | null;
+}
+
+/** The beam nearest to a point, not further than `room`. Where the chosen beam is near enough too, it is that one. */
+export function readBeam(
+  plan: GroupPlan,
+  { cL, cT }: { cL: number | null; cT: number | null },
+  [x, z]: Point,
+  room: number,
+  chosen: number,
+): BeamPlace | null {
+  let best: BeamPlace | null = null;
+  let least = Infinity;
+  plan.beams.forEach(({ legs }, beam) => {
+    let path = 0;
+    let time: number | null = 0;
+    legs.forEach(({ a, b, wave, length }, leg) => {
+      const [dx, dz] = [b[0] - a[0], b[1] - a[1]];
+      const t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz || 1)));
+      const away = Math.hypot(a[0] + t * dx - x, a[1] + t * dz - z);
+      const c = wave === 'L' ? cL : cT;
+      const rank = beam === chosen ? away - room : away;
+      if (away <= room && rank < least) {
+        least = rank;
+        best = {
+          beam,
+          leg,
+          path: path + t * length,
+          time: time === null || !c ? null : time + (t * length) / c,
+        };
+      }
+      path += length;
+      time = time === null || !c ? null : time + length / c;
+    });
+  });
+  return best;
+}
+
 export interface Frame {
   surface: Surface;
   /** Place of the reference point of the wedge. */

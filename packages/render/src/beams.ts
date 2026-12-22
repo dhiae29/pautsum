@@ -85,9 +85,11 @@ export function drawBeams(
     const beams = plan.beams.filter((_, k) => k % every === 0 || k === plan.beams.length - 1);
     const beam = plan.beams[Math.min(chosen, plan.beams.length - 1)] ?? null;
     g.save();
-    g.globalAlpha = strong ? 0.6 : 0.28;
+    // The chosen beam stands out, the others stay behind it.
+    g.globalAlpha = strong && !beam ? 0.6 : 0.28;
     g.lineWidth = 1;
     strokeLegs(g, v, beams, color);
+    g.globalAlpha = strong ? 0.6 : 0.28;
     if (plan.cone) drawCone(g, v, plan, color);
     g.globalAlpha = 1;
     if (strong && beam) {

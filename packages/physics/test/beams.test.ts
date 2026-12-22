@@ -21,9 +21,11 @@ import {
   delaysFrom,
   delaysOf,
   planGroup,
+  readBeam,
   standAt,
   surfaceOf,
   type Beam,
+  type GroupPlan,
   type Surface,
 } from '../src/index.ts';
 
@@ -278,4 +280,46 @@ test('eight groups are fast enough to drag', () => {
   // Far above what it takes (2 ms and 60 ms), so that only a real fault is found on a busy computer.
   expect(a - t).toBeLessThan(16);
   expect(performance.now() - a).toBeLessThan(1000);
+});
+
+// Leg 1 from (0, 0) to (20, 20) mm as T, leg 2 back up to (40, 0) as L. Each leg is 20 √2 = 28.2843 mm.
+describe('the place under the pointer', () => {
+  const leg = (a: [number, number], b: [number, number], wave: 'L' | 'T') =>
+    ({ a: a.map(mm), b: b.map(mm), wave, length: mm(20 * Math.SQRT2) }) as unknown as Beam['legs'][number];
+  const bent = { legs: [leg([0, 0], [20, 20], 'T'), leg([20, 20], [40, 0], 'L')] };
+  const beside = { legs: [leg([2, 0], [22, 20], 'T')] };
+  const plan = { beams: [bent, beside] } as unknown as GroupPlan;
+  const steel = { cL: 5920, cT: 3240 };
+  const at = (
+    x: number,
+    z: number,
+    room: number,
+    chosen: number,
+    speeds: Parameters<typeof readBeam>[1] = steel,
+  ) => readBeam(plan, speeds, [mm(x), mm(z)], mm(room), chosen);
+  test('path and time, each leg at its own speed', () => {
+    // Half of leg 2: 28.2843 + 14.1421 mm; 28.2843 / 3.24 + 14.1421 / 5.92 = 11.1186 µs.
+    const found = at(30, 10, 1, 1);
+    expect(found).toMatchObject({ beam: 0, leg: 1 });
+    expect(found?.path).toBeCloseTo(mm(42.4264), 7);
+    expect((found?.time ?? 0) * 1e6).toBeCloseTo(11.1186, 3);
+  });
+  test('the nearest beam, but the chosen one when it is near enough', () => {
+    expect(at(10, 10, 3, 0)?.beam).toBe(0);
+    expect(at(10, 10, 3, 1)?.beam).toBe(1);
+    expect(at(10, 10, 1, 1)?.beam).toBe(0);
+  });
+  test('nothing near: null. A missing speed: no time, but a path', () => {
+    expect(at(30, 0, 2, 0)).toBeNull();
+    expect(at(30, 10, 1, 0, { cL: null, cT: 3240 })).toMatchObject({ time: null });
+    expect(at(30, 10, 1, 0, { cL: null, cT: 3240 })?.path).toBeCloseTo(mm(42.4264), 7);
+  });
+  test('a turned probe: the real length, not the one on the drawing', () => {
+    const g = on(newGroup('1', array64, wedge64), { skew: 20 });
+    const p = project([g]);
+    const beam = only(p).beams[0] as Beam;
+    const { a, b, length } = beam.legs[0] as Beam['legs'][number];
+    const half = readBeam(only(p), p.material, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], 1e-6, 0);
+    expect(half?.path).toBeCloseTo(length / 2, 9);
+  });
 });

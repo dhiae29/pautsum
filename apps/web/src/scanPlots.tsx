@@ -277,8 +277,8 @@ export function ScanPlot(props: Look & { scan: Scan }) {
           g,
           f,
           color,
-          { from: size(x1), to: size(x2), title: `${t('signals.across')}, ${unit}` },
-          { from: size(z1), to: size(z2), title: `${t('signals.depth')}, ${unit}` },
+          { from: size(x1), to: size(x2), title: `${t('axis.index')}, ${unit}` },
+          { from: size(z1), to: size(z2), title: `${t('axis.depth')}, ${unit}` },
           false,
         );
         return;
@@ -297,11 +297,11 @@ export function ScanPlot(props: Look & { scan: Scan }) {
         g,
         f,
         color,
-        { from: -half, to: half, title: `${t('signals.along')}, ${unit}` },
+        { from: -half, to: half, title: `${t('axis.scan')}, ${unit}` },
         scan === 'top'
           ? { from: 0, to: beams, title: t('signals.angle'), show: angle }
           : scan === 'side'
-            ? { from: size(depths.from), to: size(depths.to), title: `${t('signals.depth')}, ${unit}` }
+            ? { from: size(depths.from), to: size(depths.to), title: `${t('axis.depth')}, ${unit}` }
             : { from: size(from), to: size(end), title: `${t('signals.path')}, ${unit}` },
         false,
       );

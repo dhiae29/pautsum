@@ -200,3 +200,21 @@ test('techniques stand side by side, and the project stays as it is', async ({ p
   await all.getByRole('button', { name: 'Close' }).click();
   await expect(page.getByRole('button', { name: 'Undo' })).toBeDisabled();
 });
+
+test('the pointer reads path, time and angle of the beam under it', async ({ page }) => {
+  await start(page);
+  await template(page, /^Bolt/);
+  const drawing = page.getByRole('img', { name: /^Section through/ });
+  const box = await drawing.boundingBox();
+  if (!box) throw new Error('no drawing');
+  // The straight beam runs along the axis of the bolt, in the middle of the drawing.
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  const line = page.getByText(/^Index -?[\d.]+, depth/);
+  await expect(line).toHaveText(/ · Beam 0°, leg 1 · Path [\d.]+ mm · Time [\d.]+ µs there and back$/);
+  // Steel, L wave: there and back at 5920 m/s. The path is rounded to 0.1 mm on the screen.
+  const [, path, time] = /Path ([\d.]+) mm · Time ([\d.]+)/.exec(await line.innerText()) ?? [];
+  expect(Math.abs(Number(time) - (2 * Number(path)) / 5.92)).toBeLessThan(0.03);
+  // Away from the metal only the place is left.
+  await page.mouse.move(box.x + box.width / 2, box.y + 5);
+  await expect(line).not.toContainText('Path');
+});

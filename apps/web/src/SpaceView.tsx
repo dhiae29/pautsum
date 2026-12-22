@@ -6,10 +6,12 @@ import {
   AmbientLight,
   Box3,
   BufferGeometry,
+  CanvasTexture,
   Color,
   DirectionalLight,
   DoubleSide,
   Float32BufferAttribute,
+  Group as Axis,
   LineBasicMaterial,
   LineSegments,
   Mesh,
@@ -19,6 +21,8 @@ import {
   Sphere,
   ShapeUtils,
   Spherical,
+  Sprite,
+  SpriteMaterial,
   Vector2,
   Vector3,
   WebGLRenderer,
@@ -148,6 +152,8 @@ function sceneOf(project: Project, color: (name: string) => Color): Scene {
   };
   add(solids, 'mute');
   add(welds, 'ok');
+  const box = new Box3().setFromObject(scene);
+  const words = [i18n.t('axis.index'), i18n.t('axis.depth'), i18n.t('axis.scan')] as const;
   const plans = plansOf(project);
   plans.forEach((plan, i) => {
     const { probe, wedge } = project.groups[i] as Group;
@@ -172,7 +178,39 @@ function sceneOf(project: Project, color: (name: string) => Color): Scene {
     lines.renderOrder = 1;
     scene.add(lines);
   });
+  // Measured without the axes: a label keeps its size on the screen, so its size in space means nothing.
+  scene.userData.ball = new Box3().setFromObject(scene).getBoundingSphere(new Sphere());
+  if (!box.isEmpty()) scene.add(...axesOf(box, words, color('ink')));
   return scene;
+}
+
+/** Index, depth and scan from the corner of the part. Along a pipe or a ring, scan starts in that direction. */
+function axesOf(box: Box3, words: readonly [string, string, string], color: Color): Axis[] {
+  const long = 0.3 * box.getSize(new Vector3()).length();
+  const from = new Vector3(box.min.x, box.max.y, box.max.z);
+  const ways = [new Vector3(1, 0, 0), new Vector3(0, -1, 0), new Vector3(0, 0, -1)];
+  return ways.map((way, i) => {
+    const to = from.clone().addScaledVector(way, long);
+    const axis = new Axis();
+    const line = new BufferGeometry().setFromPoints([from, to]);
+    axis.add(new LineSegments(line, new LineBasicMaterial({ color, depthTest: false })));
+    const picture = document.createElement('canvas');
+    [picture.width, picture.height] = [192, 48];
+    const g = picture.getContext('2d') as CanvasRenderingContext2D;
+    g.font = '600 32px "Inter Variable", system-ui, sans-serif';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.fillStyle = `#${color.getHexString()}`;
+    g.fillText(words[i] as string, 96, 24);
+    const text = new Sprite(
+      new SpriteMaterial({ map: new CanvasTexture(picture), sizeAttenuation: false, depthTest: false }),
+    );
+    text.position.copy(to);
+    text.scale.set(0.24, 0.06, 1);
+    axis.add(text);
+    axis.renderOrder = 2;
+    return axis;
+  });
 }
 
 interface Stage {
@@ -203,6 +241,10 @@ function open(holder: HTMLElement, canvas: HTMLCanvasElement): Stage {
   watch.observe(holder);
   const clear = (old: Scene) =>
     old.traverse((o) => {
+      if (o instanceof Sprite) {
+        o.material.map?.dispose();
+        o.material.dispose();
+      }
       if (!(o instanceof Mesh || o instanceof LineSegments)) return;
       (o.geometry as BufferGeometry).dispose();
       (o.material as LineBasicMaterial).dispose();
@@ -217,7 +259,7 @@ function open(holder: HTMLElement, canvas: HTMLCanvasElement): Stage {
         const old = scene;
         scene = build();
         if (lookNow) {
-          const ball = new Box3().setFromObject(scene).getBoundingSphere(new Sphere());
+          const ball = scene.userData.ball as Sphere;
           controls.target.copy(ball.center);
           camera.position.copy(ball.center).add(new Vector3(-0.9, 0.9, 2.6).multiplyScalar(ball.radius));
           controls.update();

@@ -234,3 +234,13 @@ Geometry and the rays that exist already; no new formula. Tests in `section.test
 | 45° beam: through the fillet into the upper plate, but turned back beside it | pass |
 | Full wave grid: no way from plate to plate without a weld, one with it; T joint fillet: touching plates apart | pass |
 | Legs larger than the edge or smaller than the gap, and a part too narrow, are refused | pass |
+
+## Path and time at the pointer
+
+Path = sum of the legs; time = sum of leg / speed of its wave (time = distance / speed). Tests in `beams.test.ts`.
+
+| Check | Result |
+|---|---|
+| Two legs of 28.2843 mm, T at 3240 and L at 5920 m/s, half way up the second, by hand: 42.4264 mm, 11.1186 µs one way | within 0.0001 mm and 0.0005 µs |
+| Nearest beam, chosen beam first, nothing near, a missing speed | pass |
+| Skewed probe: the real length, not the drawn one | pass |
