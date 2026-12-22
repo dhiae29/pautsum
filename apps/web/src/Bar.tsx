@@ -101,6 +101,7 @@ export function Bar({ layout }: { layout: Layout }) {
           'unit',
           'theme',
           'fit',
+          'compare',
           ...(layout === 'desk' ? (['reset', 'layoutAnalyse', 'layoutTfm', 'layoutTeach'] as const) : []),
         ]}
       />

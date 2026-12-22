@@ -177,3 +177,26 @@ test('dragging a probe with eight groups keeps the drawing smooth', async ({ pag
   );
   expect(times[30]).toBeLessThan(16.7);
 });
+
+test('techniques stand side by side, and the project stays as it is', async ({ page }) => {
+  test.setTimeout(120_000);
+  await start(page);
+  await template(page, /^Plate, single V/);
+  await command(page, 'Compare techniques');
+  const all = page.getByRole('dialog', { name: 'Compare techniques' });
+  const card = (name: string) => all.getByRole('region', { name });
+  // Two groups: 60 places of the aperture; 26 angles each.
+  await expect(card('Linear scan')).toContainText(/Beams60.*Weld seen91\.\d %/);
+  await expect(card('Sector scan')).toContainText(/Beams52.*Weld seen99\.\d %/);
+  await expect(card('Compound scan')).toContainText('Beams52');
+  // No focus is set, so a beam has no width to compare.
+  await expect(card('Sector scan')).toContainText('Smallest beam widthno focus in the part');
+  // Two groups of 64 elements. TFM shows no coverage.
+  await expect(card('TFM')).toContainText(/Smallest spot0\.\d+ mm.*Firings at one place128/, {
+    timeout: 90_000,
+  });
+  await expect(card('TFM')).not.toContainText('Weld seen');
+  await axe(page);
+  await all.getByRole('button', { name: 'Close' }).click();
+  await expect(page.getByRole('button', { name: 'Undo' })).toBeDisabled();
+});

@@ -5,7 +5,7 @@ Source: the vendor product page (eclipsescientific.com/beamtool.html), read on 2
 | # | BeamTool feature | UltraSim NDT | Plan |
 |---|---|---|---|
 | 1 | Calibration block designer (curved pieces, notches, SDHs) | Partly: data and geometry (decision 103) | Next: screen and drawing |
-| 2 | Technique comparison (FMC, linear, sectorial, spread side by side) | Partly: the numbers (decision 104) | Next: Web Worker and screen |
+| 2 | Technique comparison (FMC, linear, sectorial, spread side by side) | Done: "Compare techniques" in View and Ctrl K (decisions 104, 107) | Done |
 | 3 | Warnings tab: probe values differ from catalogue | Done (library warnings, and typed-over values, decision 99) | Done |
 | 4 | Instrument data import (MX2.odat and others) | Missing | Not planned: formats under licence |
 | 5 | Focal-law export to instrument law file | Missing | Not planned: formats under licence. CSV export exists |

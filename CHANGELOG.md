@@ -1,5 +1,9 @@
 # Changelog
 
+## Compare techniques (2026-12-22)
+
+- New window "Compare techniques" (View menu, Ctrl K): TFM, linear, sector and compound side by side, with a drawing and the numbers of each (decision 107). The project does not change.
+
 ## Calibration blocks, technique comparison, Word report: the parts underneath (2026-12-22)
 
 No new screens or buttons yet.

@@ -4,6 +4,7 @@ import { registerSW } from 'virtual:pwa-register';
 import { App } from './App.tsx';
 import { Landing } from './Landing.tsx';
 import { loadOwn } from './library.ts';
+import { startCompare } from './compare.ts';
 import { startCoverage } from './plan.ts';
 import { startSignals } from './signals.ts';
 import { startTfm } from './tfm.ts';
@@ -25,6 +26,7 @@ if (new URLSearchParams(location.search).has('about')) {
   void openAtStart().then(() => {
     startAutosave();
     startCoverage();
+    startCompare();
     startSignals();
     startTfm();
     createRoot(document.getElementById('root') as HTMLElement).render(

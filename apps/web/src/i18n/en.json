@@ -63,6 +63,7 @@
     "selectFlaws": "Edit the flaws",
     "selectSignals": "Edit the signals, gates and gain",
     "checklist": "Checklist of set-up values",
+    "compare": "Compare techniques",
     "lessons": "Guided lessons",
     "help": "Help and limits"
   },
@@ -1007,6 +1008,24 @@
       "noBeams": "No full-wave run: this group has no beam in the part. TFM groups have none: pick a UT, PAUT or TOFD group.",
       "failed": "No full-wave run: the app made a mistake. Press Play preview to try again."
     }
+  },
+  "compare": {
+    "title": "Compare techniques",
+    "intro": "The same part, probes and positions, with each technique. Your project does not change.",
+    "beams": "Beams",
+    "focus": "Smallest beam width",
+    "spot": "Smallest spot",
+    "firings": "Firings at one place",
+    "busy": "working it out",
+    "none": "not known",
+    "noFocus": "no focus in the part",
+    "notWith": "This set-up cannot work with this technique.",
+    "drawing": "{{name}}: section with the beams",
+    "noGroups": "Add a group with an array probe to compare techniques.",
+    "leftOut": "Groups without an array are left out.",
+    "sizes": "Beam width is across the beam at its focus. It needs a focus inside the part. The TFM spot is measured along x. They are two different estimates: do not compare them number by number.",
+    "coverage": "TFM has no beams, so it has no coverage. See its sensitivity map in the TFM panel.",
+    "model": "Model level 1 for beams and coverage: rays. For the TFM spot: the spot map of the TFM panel, at its smallest place."
   },
   "checklist": {
     "title": "Checklist",

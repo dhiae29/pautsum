@@ -28,12 +28,18 @@ const LABEL_HEIGHT = 30;
 /** From the part to a dimension line beside it. */
 const OFF = 26;
 
-/** Shows the weld, its HAZ, some metal beside it and the probes, with room for the dimension lines. */
+/** Edge around a drawing without dimension lines, pixels. */
+const BARE = 10;
+
+/**
+ * Shows the weld, its HAZ, some metal beside it and the probes, with room for the dimension lines. label null: a small
+ * drawing without them.
+ */
 export function fitView(
   project: Project,
   width: number,
   height: number,
-  label = LABEL.field,
+  label: number | null = LABEL.field,
   plans: readonly GroupPlan[] = [],
 ): View {
   const section = sectionOf(project);
@@ -44,15 +50,17 @@ export function fitView(
     box.z1 = Math.min(box.z1, z);
     box.z2 = Math.max(box.z2, z);
   }
-  const room = (side: string) => (section.dims.some((d) => d.side === side) ? OFF + 2 * label + 12 : label);
+  const room = (side: string) =>
+    label === null ? BARE : section.dims.some((d) => d.side === side) ? OFF + 2 * label + 12 : label;
+  const { top, bottom } = label === null ? { top: BARE, bottom: BARE } : ROOM;
   const left = room('left');
   const w = Math.max(60, width - left - room('right'));
-  const h = Math.max(40, height - ROOM.top - ROOM.bottom);
+  const h = Math.max(40, height - top - bottom);
   const scale = Math.min(w / (box.x2 - box.x1), h / (box.z2 - box.z1));
   return {
     scale,
     x: left + w / 2 - ((box.x1 + box.x2) / 2) * scale,
-    y: ROOM.top + (h - (box.z2 - box.z1) * scale) / 2 - box.z1 * scale,
+    y: top + (h - (box.z2 - box.z1) * scale) / 2 - box.z1 * scale,
   };
 }
 
