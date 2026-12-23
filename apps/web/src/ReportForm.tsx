@@ -6,6 +6,7 @@ import { savePicture, saveWord } from './exports.ts';
 import { button, Choice, TextField } from './form.tsx';
 import {
   changeTemplate,
+  chooseLogo,
   newTemplate,
   openTemplate,
   removeTemplate,
@@ -87,6 +88,20 @@ export function ReportForm() {
             most={120}
             onChange={(name) => changeTemplate({ name })}
           />
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <span className="text-mute">{t('report.logo')}</span>
+            {template.logo && (
+              <img src={template.logo} alt={t('report.logo')} className="max-h-12 max-w-40 bg-white p-1" />
+            )}
+            <button className={button} onClick={chooseLogo}>
+              {t('report.chooseLogo')}
+            </button>
+            {template.logo && (
+              <button className={button} onClick={() => changeTemplate({ logo: null })}>
+                {t('report.removeLogo')}
+              </button>
+            )}
+          </div>
           <Parts
             title={t('report.lines')}
             all={REPORT_FIELDS}
@@ -105,9 +120,7 @@ export function ReportForm() {
             title={t('report.sections')}
             all={REPORT_SECTIONS}
             on={template.sections}
-            text={(s) =>
-              s === 'groups' ? t('step.groups') : s === 'flaws' ? t('step.flaws') : t(`report.${s}`)
-            }
+            text={(s) => (s === 'groups' || s === 'flaws' || s === 'job' ? t(`step.${s}`) : t(`report.${s}`))}
             onChange={(sections) => changeTemplate({ sections })}
           />
           <p className="mt-2 text-mute">{t('report.always')}</p>

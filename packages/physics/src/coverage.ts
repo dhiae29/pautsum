@@ -158,6 +158,7 @@ export function coverageOf(project: Project, plans: readonly GroupPlan[]): Cover
     if (beams.length === 1) return meetFaces([(beams[0] as Beam).legs], () => true, legs, fused, faces);
     for (let i = 0; i + 1 < beams.length; i++) {
       const [a, b] = [beams[i] as Beam, beams[i + 1] as Beam];
+      if (b.afterGap) continue;
       const reach = Math.max(sum(a.legs), sum(b.legs));
       const apart = Math.abs(a.s - b.s) + Math.abs(a.angle - b.angle) * DEG * reach;
       const rays = raysBetween(project, group, a, b, Math.min(200, Math.max(1, Math.ceil(apart / FINE))));

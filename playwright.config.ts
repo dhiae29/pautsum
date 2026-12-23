@@ -27,6 +27,7 @@ export default defineConfig({
         'print.spec.ts',
         'learn.spec.ts',
         'blocks.spec.ts',
+        'job.spec.ts',
       ],
       use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 }, ...channel },
     },

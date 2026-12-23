@@ -9,6 +9,7 @@ import {
   type Point,
   type Project,
   type Section,
+  OPEN_ACCESS,
 } from '@ultrasim/core';
 import { planGroup, type Beam, type GroupPlan } from './beams.ts';
 import {
@@ -166,6 +167,7 @@ const keep = (sheet: Sheet, beam: number, samples: number, { re, im }: Trace) =>
 const blockOf = (project: Project): Project =>
   ({
     ...project,
+    access: OPEN_ACCESS,
     part: { kind: 'plate', thickness: 3, width: 12 },
     weld: {
       kind: 'square',

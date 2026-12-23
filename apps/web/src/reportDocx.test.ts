@@ -79,6 +79,13 @@ test('the Word file holds the title, the notice, the values in mm and the drawin
   expect(xml).not.toMatch(/\b(accept|reject)/i);
 });
 
+/** Only the headings: a table may hold the same word. */
+const headingsOf = (xml: string) =>
+  xml
+    .split('</w:p>')
+    .filter((p) => p.includes('w:val="Heading'))
+    .join('');
+
 test('what the template turns off is left out, the notice never', async () => {
   const headings: [ReportSection, string][] = [
     ['component', '>Component<'],
@@ -90,9 +97,9 @@ test('what the template turns off is left out, the notice never', async () => {
     ['notes', '>Warnings<'],
   ];
   for (const [section, heading] of headings) {
-    expect((await made(all)).xml).toContain(heading);
+    expect(headingsOf((await made(all)).xml)).toContain(heading);
     const { xml } = await made({ ...all, sections: all.sections.filter((s) => s !== section) });
-    expect(xml).not.toContain(heading);
+    expect(headingsOf(xml)).not.toContain(heading);
   }
   const { files, xml } = await made({ ...all, sections: [], pictures: [], fields: [] });
   expect(xml).toContain(en.app.notice);
@@ -117,4 +124,51 @@ test('a part without a weld and a name with control characters still give a soun
   expect(xml).toContain('A B C');
   // A table without rows makes Word call the file damaged.
   for (const table of xml.split('<w:tbl>').slice(1)) expect(table.split('</w:tbl>')[0]).toContain('<w:tr>');
+});
+
+test('job data, checklist, focal laws, reviewer and logo are in the Word file', async () => {
+  const pipe = TEMPLATES.pipe(defaultProject('Line 4'));
+  const flaw = { ...newFlaw(pipe, 'fusion', 'A'), y: 0 };
+  const of: Project = {
+    ...pipe,
+    flaws: [flaw],
+    job: {
+      ...pipe.job,
+      client: 'Client & Co',
+      number: 'J-77',
+      reviewer: 'R. Viewer',
+      codes: ['ISO 13588:2019'],
+      zero: '3',
+      length: 6,
+      passes: 2,
+      pace: 0.05,
+    },
+    access: {
+      sides: 'before',
+      faces: 'both',
+      obstructions: [{ name: 'Lug', face: 'top', from: 0.3, to: 0.35 }],
+    },
+  };
+  const logo = `data:image/png;base64,${Buffer.from(png).toString('base64')}`;
+  const { files, xml } = await made(
+    { ...all, sections: [...all.sections, 'laws'], pictures: [], logo },
+    'ltr',
+    of,
+  );
+  for (const text of [
+    'Client &amp; Co',
+    'J-77',
+    'Reviewed by: R. Viewer',
+    'ISO 13588:2019',
+    '3:00',
+    '4 min',
+    'Lug',
+    '300 mm … 350 mm',
+    'Checklist: PAUT',
+    'Focal laws: Group',
+  ])
+    expect(xml).toContain(text);
+  expect([...files.keys()].some((name) => name.endsWith('.png'))).toBe(true);
+  // The list of delays is long, so it is not in the full report.
+  expect((await made(all, 'ltr', of)).xml).not.toContain('Focal laws');
 });

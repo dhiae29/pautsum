@@ -246,6 +246,11 @@
   .report svg {
     width: 100%;
   }
+  .report .logo {
+    width: auto;
+    max-width: 50mm;
+    max-height: 18mm;
+  }
   .report .blocks {
     columns: 3;
     column-gap: 14pt;

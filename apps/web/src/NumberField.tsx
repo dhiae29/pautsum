@@ -18,6 +18,7 @@ const STEP = {
   share: 5,
   time: 0.1,
   steps: 0.1,
+  pace: 5,
 };
 /** These are small: half a millimetre would be too much. */
 const FINE = /^probe\.(pitch|gap|rowPitch)$|^part\.pitch$|^flaw\.(height|width|diameter)$|^signal\.step$/;
@@ -36,7 +37,7 @@ export const NumberField = memo(function NumberField({ field, look = 'form', up 
   const unit = usePrefs((s) => s.unit);
   const value = useProject((s) => getField(s.project, field)) as number | null;
   // Records may have empty numbers; a part may not.
-  const canBeEmpty = /^(material|probe|wedge)\./.test(field);
+  const canBeEmpty = /^(material|probe|wedge)\.|^job\.(length|pace)$/.test(field);
   const typedHere = useProject((s) => {
     const [type, key] = field.split('.') as ['probe', string];
     return canBeEmpty && (recordOf(s.project, type)?.typed.includes(key) ?? false);

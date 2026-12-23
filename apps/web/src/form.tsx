@@ -73,6 +73,7 @@ export function TextField(props: {
   label: string;
   value: string;
   most: number;
+  canBeEmpty?: boolean;
   onChange: (v: string) => void;
 }) {
   const { id, value } = props;
@@ -80,7 +81,7 @@ export function TextField(props: {
   const finish = () => {
     const next = draft?.trim();
     setDraft(null);
-    if (next && next !== value) props.onChange(next);
+    if (next !== undefined && (next || props.canBeEmpty) && next !== value) props.onChange(next);
   };
   return (
     <div className="py-1">

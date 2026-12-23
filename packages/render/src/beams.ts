@@ -1,5 +1,13 @@
-import type { Point } from '@ultrasim/core';
-import type { Beam, Coverage, GroupPlan, Leg, Shape } from '@ultrasim/physics';
+import { sectionOf, type Point, type Project } from '@ultrasim/core';
+import {
+  standAt,
+  surfaceOf,
+  type Beam,
+  type Coverage,
+  type GroupPlan,
+  type Leg,
+  type Shape,
+} from '@ultrasim/physics';
 import { toScreen, type Colors, type View } from './section.ts';
 
 /** More lines than this in one group hide the drawing. The plan itself uses all beams. */
@@ -66,6 +74,40 @@ function drawShape(
   g.moveTo(...toScreen(v, beam.from));
   g.lineTo(...toScreen(v, beam.entry));
   g.stroke();
+}
+
+/** Height of an obstruction on the drawing, pixels. Its real height is not asked for. */
+const OBSTRUCTION = 16;
+/** What stands in the way of the probes, as hatched blocks on the surface. */
+export function drawObstructions(g: CanvasRenderingContext2D, project: Project, v: View, color: Colors) {
+  for (const { face, from, to } of project.access.obstructions) {
+    const surface = surfaceOf(sectionOf(project), face);
+    if (!surface) continue;
+    const high = OBSTRUCTION / v.scale;
+    const foot = Array.from({ length: 25 }, (_, i) => standAt(surface, from + ((to - from) * i) / 24));
+    const top = foot.map(({ p, into }): Point => [p[0] - into[0] * high, p[1] - into[1] * high]);
+    const block = closed(v, [...foot.map(({ p }) => p), ...top.reverse()]);
+    g.save();
+    g.fillStyle = color('field');
+    g.fill(block);
+    g.strokeStyle = color('gap');
+    g.lineWidth = 1.5;
+    g.stroke(block);
+    g.clip(block);
+    g.lineWidth = 1;
+    g.beginPath();
+    const points = [...foot.map(({ p }) => p), ...top].map((p) => toScreen(v, p));
+    const [x1, x2] = [Math.min(...points.map(([x]) => x)), Math.max(...points.map(([x]) => x))];
+    const [y1, y2] = [Math.min(...points.map(([, y]) => y)), Math.max(...points.map(([, y]) => y))];
+    // Never more lines than a screen has pixels, however far the drawing is zoomed in.
+    const gap = Math.max(6, (x2 - x1 + y2 - y1) / 500);
+    for (let x = x1 - (y2 - y1); x < x2; x += gap) {
+      g.moveTo(x, y2);
+      g.lineTo(x + y2 - y1, y1);
+    }
+    g.stroke();
+    g.restore();
+  }
 }
 
 /** Middle lines of the beams. Model level 1: rays. The width of a beam is not drawn. */

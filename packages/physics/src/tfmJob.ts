@@ -93,7 +93,8 @@ export const dataKey = (project: Project, index: number) => {
     index
   ] as Group;
   void [frameLeft, frameRight, frameTop, frameBottom, pixel, paths, gain, name];
-  return JSON.stringify([project.part, project.weld, project.material, project.flaws, project.signal, rest]);
+  const { part, weld, access, material, flaws, signal } = project;
+  return JSON.stringify([part, weld, access, material, flaws, signal, rest]);
 };
 
 /** Element data of walls and flaws, or of one share of them. */

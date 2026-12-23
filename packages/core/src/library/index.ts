@@ -6,3 +6,4 @@ export * from './blocks.ts';
 export * from './records.ts';
 /** The built-in library. Vendor names only say where the numbers come from; no vendor has checked them. */
 export const LIBRARY = [...MATERIALS, ...PROBES, ...WEDGES];
+export * from './codes.ts';

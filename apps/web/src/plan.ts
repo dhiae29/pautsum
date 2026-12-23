@@ -10,7 +10,7 @@ const ofGroup = new WeakMap<Group, { project: Project; plan: GroupPlan }>();
 
 function planOf(project: Project, group: Group): GroupPlan {
   const old = ofGroup.get(group);
-  const same = (['part', 'weld', 'material'] as const).every((k) => old?.project[k] === project[k]);
+  const same = (['part', 'weld', 'material', 'access'] as const).every((k) => old?.project[k] === project[k]);
   const plan = old && same ? old.plan : planGroup(project, group);
   ofGroup.set(group, { project, plan });
   return plan;

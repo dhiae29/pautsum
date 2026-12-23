@@ -63,6 +63,7 @@ export function Phone() {
   const steps = STEPS.filter(([, s]) => s !== 'report');
   const named = (s: Section) =>
     ({
+      job: project.job.number || project.job.client || t('step.empty'),
       part: t(`part.${part.kind}`),
       weld: weld ? t(`part.${weld.kind}`) : t('step.noWeld'),
       material: material.name,

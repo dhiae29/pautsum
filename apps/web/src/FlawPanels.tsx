@@ -1,11 +1,25 @@
-import { CHOICES, GATE_FIELDS, MOST_FLAWS, newFlaw, type Flaw, type FlawKind } from '@ultrasim/core';
+import {
+  CHOICES,
+  clockOf,
+  clockText,
+  FLAW_SOURCES,
+  flawsToSuggest,
+  GATE_FIELDS,
+  MOST_FLAWS,
+  newFlaw,
+  placeOfClock,
+  readClock,
+  type Flaw,
+  type FlawKind,
+} from '@ultrasim/core';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Explain } from './Explain.tsx';
 import { button, Fields, TextField, ValueField } from './form.tsx';
 import { useField } from './signals.ts';
 import { activeIndex, flawIndex, SIGNAL_FIELDS, useProject, withFlaw } from './store.ts';
-import { useUi } from './ui.ts';
+import { say, usePrefs, useUi } from './ui.ts';
+import { problemText } from './words.ts';
 
 const setFlaws = (flaws: Flaw[], flaw: number) => {
   const { project, change } = useProject.getState();
@@ -23,6 +37,10 @@ export function FlawForm({ big }: { big: boolean }) {
   const { flaws } = project;
   const now = flaws[active];
   const full = flaws.length >= MOST_FLAWS;
+  const add = (k: FlawKind) => setFlaws([...flaws, newFlaw(project, k, freeName(flaws))], flaws.length);
+  const suggested = project.weld ? flawsToSuggest(project.job) : [];
+  const unit = usePrefs((s) => s.unit);
+  const clock = now ? clockOf(project, now.y) : null;
   return (
     <>
       {flaws.length === 0 && <p className="mb-2 text-mute">{t('flaw.none')}</p>}
@@ -55,11 +73,7 @@ export function FlawForm({ big }: { big: boolean }) {
             </option>
           ))}
         </select>
-        <button
-          className={button}
-          disabled={full}
-          onClick={() => setFlaws([...flaws, newFlaw(project, kind, freeName(flaws))], flaws.length)}
-        >
+        <button className={button} disabled={full} onClick={() => add(kind)}>
           {t('flaw.add')}
         </button>
         {now && (
@@ -72,6 +86,36 @@ export function FlawForm({ big }: { big: boolean }) {
         )}
       </div>
       {full && <p className="mb-2 text-xs text-mute">{t('flaw.most')}</p>}
+      {suggested.length > 0 && (
+        <section aria-label={t('flaw.suggested')} className="mb-3 rounded border border-line p-2">
+          <h3 className="font-medium">{t('flaw.suggested')}</h3>
+          <ul>
+            {suggested.map((k) => (
+              <li key={k} className="flex items-center gap-2 py-0.5">
+                <span className="min-w-0 flex-1">{t(`choice.flaw.kind.${k}`)}</span>
+                <a
+                  className="text-xs underline hover:text-ink"
+                  href={FLAW_SOURCES[k]}
+                  target="_blank"
+                  rel="noreferrer"
+                  aria-label={t('flaw.sourceOf', { kind: t(`choice.flaw.kind.${k}`) })}
+                >
+                  {t('flaw.source')}
+                </a>
+                <button
+                  className={button}
+                  disabled={full}
+                  aria-label={t('flaw.addOne', { kind: t(`choice.flaw.kind.${k}`) })}
+                  onClick={() => add(k)}
+                >
+                  {t('job.add')}
+                </button>
+              </li>
+            ))}
+          </ul>
+          <p className="text-xs text-mute">{t('flaw.suggestedText')}</p>
+        </section>
+      )}
       {now && (
         <>
           <p className="mb-1 text-xs text-mute">
@@ -89,6 +133,22 @@ export function FlawForm({ big }: { big: boolean }) {
             }}
           />
           <Fields section="flaws" big={big} />
+          {clock !== null && (
+            <TextField
+              id="flaw-clock"
+              label={t('flaw.clock')}
+              value={clockText(clock)}
+              most={5}
+              onChange={(typed) => {
+                const { project, change } = useProject.getState();
+                const hours = readClock(typed);
+                if (hours === null) return say(t('flaw.notClock'), true);
+                const y = placeOfClock(project, hours) as number;
+                const problem = change(withFlaw(project, (f) => ({ ...f, y })));
+                if (problem) say(problemText(t, problem, unit), true);
+              }}
+            />
+          )}
         </>
       )}
     </>

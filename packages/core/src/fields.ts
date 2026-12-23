@@ -134,6 +134,11 @@ export const LIMITS = {
   'calibration.delay': [0, 1e-3],
   'calibration.gain': [-60, 80],
   'calibration.steps': [10, 1e6],
+  'access.from': [mm(-5000), mm(5000)],
+  'access.to': [mm(-5000), mm(5000)],
+  'job.length': [mm(1), 1e5],
+  'job.passes': [1, 100],
+  'job.pace': [mm(0.1), 1],
 } as const satisfies Record<string, readonly [number, number]>;
 
 export type Field = keyof typeof LIMITS;
@@ -151,7 +156,8 @@ export type Quantity =
   | 'gain'
   | 'share'
   | 'time'
-  | 'steps';
+  | 'steps'
+  | 'pace';
 
 /** Everything that is not a length. */
 const OTHER: Partial<Record<Field, Quantity>> = {
@@ -201,6 +207,8 @@ const OTHER: Partial<Record<Field, Quantity>> = {
   'calibration.delay': 'time',
   'calibration.gain': 'gain',
   'calibration.steps': 'steps',
+  'job.passes': 'count',
+  'job.pace': 'pace',
 };
 export const quantityOf = (field: string): Quantity => OTHER[field as Field] ?? 'length';
 
@@ -217,6 +225,8 @@ export const UNITS: Record<Quantity, { si: number; sign: string }> = {
   gain: { si: 1, sign: 'dB' },
   time: { si: 1e-6, sign: 'µs' },
   steps: { si: 1000, sign: '/mm' },
+  /** Speed of a probe. */
+  pace: { si: 1e-3, sign: 'mm/s' },
   /** Of the height of the screen. */
   share: { si: 1, sign: '%' },
 };
@@ -299,6 +309,25 @@ export const CHOICES = {
   'flaw.side': ['before', 'after'],
   /** Nothing, a curve on the screen, or more gain with depth. */
   'signal.correction': ['none', 'dac', 'tcg'],
+  'job.process': ['unknown', 'mma', 'tig', 'mig', 'fcaw', 'saw', 'other'],
+  'job.position': [
+    'unknown',
+    'flat',
+    'horizontal',
+    'vertical-up',
+    'vertical-down',
+    'overhead',
+    'pipe-up',
+    'pipe-down',
+    'pipe-inclined',
+  ],
+  /** Clock position at the start of the scan, and the way it runs. */
+  'job.zero': ['12', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11'],
+  'job.turn': ['clockwise', 'counter'],
+  /** Sides of the weld and surfaces where a probe can stand. */
+  'access.sides': ['both', 'before', 'after'],
+  'access.faces': ['both', 'top', 'bottom'],
+  'access.face': ['top', 'bottom'],
   'group.focusOn': ['none', 'depth', 'path', 'projection', 'plane'],
 } as const;
 export type ChoiceField = keyof typeof CHOICES;

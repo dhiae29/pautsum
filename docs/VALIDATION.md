@@ -270,3 +270,18 @@ Paths by plane geometry (level 1): flat s = d / cos a; curved, by the law of cos
 | Height of a single hole against the curve of the reference hole | within 0.5 dB (the curve is a line between nine places) |
 
 Not checked: a real block (phase 23, needs the owner), and the fit of a flat wedge on a curved block.
+
+## Job data (phase 12)
+
+Plane geometry only. Clock position: hours = start + 12 y / (pi x outside diameter), minus when it runs counter-clockwise. Scan time = length x scans / speed. Tests in `job.test.ts`, `access.test.ts`, `reportDocx.test.ts` and `job.spec.ts`.
+
+| Check | Result |
+|---|---|
+| Clock position of a quarter turn, both ways, and back to a place, by hand | within 1e-9 |
+| 6 m twice at 50 mm/s is 240 s | pass |
+| No beam from a probe that overlaps an obstruction by 0.1 mm at either edge; no change when it only touches | pass |
+| A probe moved over 300 mm loses its own length plus the width of the obstruction | within one step |
+| Coverage is not joined across the gap | by the code (`afterGap`); not compared with a second method |
+| Files of version 6 open with empty job data and free access | pass |
+
+Not checked: access on a real part, and the list of suggested flaws by a welding engineer.

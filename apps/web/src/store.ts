@@ -87,7 +87,7 @@ export const useProject = create<Store>()((set, get) => ({
 }));
 
 export type Section =
-  'part' | 'weld' | 'material' | 'probe' | 'group' | 'coverage' | 'flaws' | 'signals' | 'report';
+  'job' | 'part' | 'weld' | 'material' | 'probe' | 'group' | 'coverage' | 'flaws' | 'signals' | 'report';
 export type Value = number | string | null;
 
 const split = (field: string) => field.split('.') as [string, string];
@@ -103,6 +103,11 @@ export const flawIndex = ({ project, flaw }: Pick<Store, 'project' | 'flaw'>) =>
   Math.min(flaw, project.flaws.length - 1);
 export const flawAt = (project: Project, index = useProject.getState().flaw): Flaw | null =>
   project.flaws[Math.min(index, project.flaws.length - 1)] ?? null;
+/** What no beam, signal or coverage depends on. */
+const TEXT_ONLY = ['name', 'job', 'checklist'];
+export const sameResults = (a: Project, b: Project) =>
+  (Object.keys(a) as (keyof Project)[]).every((k) => TEXT_ONLY.includes(k) || a[k] === b[k]);
+
 export const withFlaw = (project: Project, change: (f: Flaw) => Flaw): Project => {
   const i = flawIndex({ project, flaw: useProject.getState().flaw });
   return { ...project, flaws: project.flaws.map((f, k) => (k === i ? change(f) : f)) };
@@ -145,7 +150,7 @@ export function getField(project: Project, field: string, index?: number): Value
       ? groupAt(project, index)
       : top === 'flaw'
         ? flawAt(project, index)
-        : project[top as 'part' | 'weld' | 'plan' | 'signal'];
+        : project[top as 'part' | 'weld' | 'plan' | 'signal' | 'job' | 'access'];
   return (holder as unknown as Record<string, Value> | null)?.[key] ?? null;
 }
 
@@ -170,7 +175,7 @@ export function setField(project: Project, field: string, value: Value): Project
       ? { ...project, material: next as Material }
       : withGroup(project, (g) => ({ ...g, [top]: next }));
   }
-  const holder = project[top as 'part' | 'weld' | 'plan' | 'signal'];
+  const holder = project[top as 'part' | 'weld' | 'plan' | 'signal' | 'job' | 'access'];
   return { ...project, [top]: { ...holder, [key]: value } };
 }
 

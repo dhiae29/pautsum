@@ -1,6 +1,6 @@
 import { defaultProject } from '@ultrasim/core';
 import { beforeEach, expect, test } from 'vitest';
-import { setField, useProject } from './store.ts';
+import { sameResults, setField, useProject } from './store.ts';
 
 const s = () => useProject.getState();
 const set = (field: string, v: number) => s().change(setField(s().project, field, v));
@@ -53,4 +53,11 @@ test('a new change after undo forgets the old future', () => {
   set('weld.haz', 0.014);
   s().redo();
   expect(s().project.weld?.haz).toBe(0.014);
+});
+
+test('a name or job text leaves the results as they are, an access limit does not', () => {
+  const a = s().project;
+  expect(sameResults(a, { ...a, name: 'B', job: { ...a.job, client: 'C' } })).toBe(true);
+  expect(sameResults(a, { ...a, access: { ...a.access, sides: 'before' } })).toBe(false);
+  expect(sameResults(a, { ...a, part: { ...a.part } })).toBe(false);
 });

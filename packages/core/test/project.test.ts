@@ -27,7 +27,7 @@ test('every refusal has a reason', () => {
   expect(reason('{"a":')).toEqual({ ok: false, reason: 'notProject' });
   expect(reason('[]')).toEqual({ ok: false, reason: 'notProject' });
   expect(reason('{"format":"other","version":1}')).toEqual({ ok: false, reason: 'notProject' });
-  expect(reason(JSON.stringify({ ...plate, version: 7 }))).toEqual({ ok: false, reason: 'newer' });
+  expect(reason(JSON.stringify({ ...plate, version: 8 }))).toEqual({ ok: false, reason: 'newer' });
   expect(reason(' '.repeat(2_000_001))).toEqual({ ok: false, reason: 'tooLarge' });
   expect(reason(JSON.stringify(withWeld({ bevel: 61 })))).toEqual({
     ok: false,
@@ -83,7 +83,7 @@ test('a project of version 1 opens, and nothing in it changes', () => {
   if (!read.ok) throw new Error(JSON.stringify(read));
   expect(read.project).toMatchObject({
     ...old,
-    version: 6,
+    version: 7,
     groups: [],
     plan: { bevelLimit: 10, gridLimit: 2 },
     flaws: [],

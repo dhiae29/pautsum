@@ -168,7 +168,7 @@ test('a saved file opens with no difference, a broken one changes nothing', asyn
   await expect(field(page, 'HAZ width')).toHaveValue('10');
   for (const [content, words] of [
     [text.slice(0, 80), 'not a complete UltraSim project'],
-    [text.replace('"version": 6', '"version": 7'), 'newer version'],
+    [text.replace(/"version": \d+/, '"version": 999'), 'newer version'],
     [text.replace('"bevel": 30', '"bevel": 80'), 'Bevel angle: the largest value is 60°'],
   ] as const) {
     await open(content);

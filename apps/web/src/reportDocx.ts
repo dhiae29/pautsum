@@ -44,27 +44,36 @@ export async function reportDocx(
           }),
       ),
     });
-  const image = (picture: ReportPicture) => {
-    const data = pictures[picture];
+  const png = (data: Uint8Array<ArrayBuffer>, name: string, most: { width: number; height: number }) => {
     // A PNG file has its width and height at bytes 16 and 20.
     const size = new DataView(data.buffer, data.byteOffset);
-    const height = Math.round((WIDTH * size.getUint32(20)) / size.getUint32(16));
-    const name = t(`panel.${picture}`);
+    const [w, h] = [size.getUint32(16), size.getUint32(20)];
+    const scale = Math.min(most.width / w, most.height / h);
     return new d.Paragraph({
       children: [
         new d.ImageRun({
           type: 'png',
           data,
-          transformation: { width: WIDTH, height },
+          transformation: { width: Math.round(w * scale), height: Math.round(h * scale) },
           altText: { name, description: name },
         }),
       ],
     });
   };
+  const image = (picture: ReportPicture) =>
+    png(pictures[picture], t(`panel.${picture}`), { width: WIDTH, height: Infinity });
+  // 50 x 18 mm at most, as on the printed page.
+  const logo = (address: string) =>
+    png(
+      Uint8Array.from(atob(address.slice(address.indexOf(',') + 1)), (c) => c.charCodeAt(0)),
+      t('report.logo'),
+      { width: 189, height: 68 },
+    );
   const fields = {
     date: `${t('report.date')}: ${report.date}`,
     by: `${t('report.by')}: ${LINE}`,
     checked: `${t('report.checked')}: ${LINE}`,
+    reviewed: `${t('report.reviewed')}: ${report.reviewer || LINE}`,
   };
   const has = (section: ReportTemplate['sections'][number]) => template.sections.includes(section);
   const margin = d.convertMillimetersToTwip(20);
@@ -92,8 +101,9 @@ export async function reportDocx(
           page: { margin: { top: margin, bottom: margin, left: margin, right: margin } },
         },
         children: [
+          ...(template.logo ? [logo(template.logo)] : []),
           line(report.title, { heading: d.HeadingLevel.HEADING_1 }),
-          ...(['date', 'by', 'checked'] as const)
+          ...(['date', 'by', 'checked', 'reviewed'] as const)
             .filter((f) => template.fields.includes(f))
             .map((f) => line(fields[f])),
           line(t('app.notice'), {}, true),
@@ -103,7 +113,7 @@ export async function reportDocx(
             .filter((b) => has(b.section))
             .flatMap((b) => [
               h2(b.title),
-              line(b.name),
+              ...(b.name ? [line(b.name)] : []),
               // A table without rows makes Word call the file damaged.
               ...(b.rows.length ? [table(b.rows)] : []),
             ]),

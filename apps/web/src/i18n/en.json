@@ -79,6 +79,8 @@
   },
   "step": {
     "title": "Steps",
+    "job": "Job",
+    "empty": "not filled in",
     "component": "Component",
     "weld": "Weld",
     "material": "Material",
@@ -275,7 +277,19 @@
     "calibration.speed": "Speed of sound",
     "calibration.delay": "Wedge delay",
     "calibration.gain": "Gain",
-    "calibration.steps": "Encoder"
+    "calibration.steps": "Encoder",
+    "job.process": "Welding process",
+    "job.position": "Welding position",
+    "job.zero": "Scan starts at",
+    "job.turn": "Scan runs",
+    "job.length": "Length of weld to scan",
+    "job.passes": "Scans along it",
+    "job.pace": "Scan speed",
+    "access.sides": "Sides of the weld",
+    "access.faces": "Surfaces",
+    "access.face": "Surface",
+    "access.from": "From, across",
+    "access.to": "To, across"
   },
   "short": {
     "part.thickness": "Wall",
@@ -335,7 +349,8 @@
     "tooManyPlaces": "The scan has more than 1000 steps. Use a shorter length or a larger step",
     "tooManyElements": "TFM uses 128 elements at most",
     "frameSwapped": "The frame must be at least 1 mm wide and 1 mm high",
-    "tooManyPixels": "More than 1.1 million pixels. Make the pixels larger or the frame smaller"
+    "tooManyPixels": "More than 1.1 million pixels. Make the pixels larger or the frame smaller",
+    "obstructionSwapped": "The second place must lie further right than the first"
   },
   "read": {
     "tooLarge": "Not opened: the file is too large for a project",
@@ -387,7 +402,11 @@
     "flawOutside": "Flaw does not lie in the metal",
     "flawOutsideDo": "It gives no echo. Move it, or change its size",
     "flawSmall": "Flaw is small for this model",
-    "flawSmallDo": "Under {{least}} the height of its echo is only a rough guess. Its place and time are right"
+    "flawSmallDo": "Under {{least}} the height of its echo is only a rough guess. Its place and time are right",
+    "noAccess": "The probe cannot get there",
+    "noAccessDo": "Your access limits rule out this side or surface. Its beams are left out. Move the group, or change the access under Job",
+    "obstructed": "Something stands in the way of the probe",
+    "obstructedDo": "The places where the probe would touch it are left out. Move the probe, or change the obstruction under Job"
   },
   "signals": {
     "label": "Signals",
@@ -648,6 +667,58 @@
       "none": "None",
       "dac": "DAC curve",
       "tcg": "TCG"
+    },
+    "job.process": {
+      "unknown": "not filled in",
+      "mma": "MMA / SMAW",
+      "tig": "TIG / GTAW",
+      "mig": "MIG, MAG / GMAW",
+      "fcaw": "Flux-cored / FCAW",
+      "saw": "Submerged arc / SAW",
+      "other": "Another process"
+    },
+    "job.position": {
+      "unknown": "not filled in",
+      "flat": "Flat",
+      "horizontal": "Horizontal",
+      "vertical-up": "Vertical, upwards",
+      "vertical-down": "Vertical, downwards",
+      "overhead": "Overhead",
+      "pipe-up": "Fixed pipe, upwards",
+      "pipe-down": "Fixed pipe, downwards",
+      "pipe-inclined": "Fixed pipe, inclined"
+    },
+    "job.zero": {
+      "1": "1:00",
+      "2": "2:00",
+      "3": "3:00",
+      "4": "4:00",
+      "5": "5:00",
+      "6": "6:00",
+      "7": "7:00",
+      "8": "8:00",
+      "9": "9:00",
+      "10": "10:00",
+      "11": "11:00",
+      "12": "12:00"
+    },
+    "job.turn": {
+      "clockwise": "Clockwise",
+      "counter": "Counter-clockwise"
+    },
+    "access.sides": {
+      "both": "Both sides",
+      "before": "Left only",
+      "after": "Right only"
+    },
+    "access.faces": {
+      "both": "Both surfaces",
+      "top": "Top, outside only",
+      "bottom": "Bottom, inside only"
+    },
+    "access.face": {
+      "top": "Top, outside",
+      "bottom": "Bottom, inside"
     }
   },
   "value": {
@@ -930,7 +1001,7 @@
     "template": "Report template",
     "use": "Use",
     "full": "Full report",
-    "fullText": "Everything is in it. Make a new template to leave parts out.",
+    "fullText": "Everything but the focal laws and a logo. Make a new template to choose.",
     "name": "Name of the template",
     "newName": "Template {{n}}",
     "lines": "Lines under the title",
@@ -960,7 +1031,17 @@
     "notes": "Warnings",
     "noNotes": "None",
     "model": "Model: rays, level 1. Beam paths, times and delays only. No beam width, no echoes.",
-    "app": "Made with UltraSim NDT"
+    "app": "Made with UltraSim NDT",
+    "reviewed": "Reviewed by",
+    "logo": "Logo",
+    "chooseLogo": "Choose a picture",
+    "removeLogo": "Remove logo",
+    "logoFailed": "This picture cannot be used. Try a smaller PNG or JPEG",
+    "checklist": "Checklist",
+    "checklistText": "Values of the project. Clauses and limits are typed by the user and not checked.",
+    "laws": "Focal laws",
+    "lawsText": "Firing delay of each element in ns, from the first active element to the last.",
+    "law": "Beam {{n}}, {{angle}}, elements {{from}} to {{to}}"
   },
   "space": {
     "label": "3D view of the part with its probes and beams. Drag or use the arrow keys to turn, wheel or plus and minus to zoom.",
@@ -976,7 +1057,14 @@
     "most": "12 flaws at most",
     "ofFlaw": "Flaw {{name}}",
     "drag": "You can drag a flaw on the drawing.",
-    "first": "First values are ours, to start with. Put in your own."
+    "first": "First values are ours, to start with. Put in your own.",
+    "suggested": "Flaws to think of",
+    "suggestedText": "Known for the welding process under Job. A reminder, not a full list.",
+    "source": "Source",
+    "sourceOf": "Source: {{kind}}",
+    "addOne": "Add {{kind}}",
+    "clock": "Clock position",
+    "notClock": "Type a clock position, for example 4:30"
   },
   "tfm": {
     "label": "TFM",
@@ -1323,5 +1411,43 @@
     "after": "Now",
     "report": "Calibration report",
     "model": "Paths: rays (level 1). Heights: beam field and echo of a hole in a thick flat block (level 3). The wrong settings are made by chance, for training. The encoder is an example. The fit of a flat wedge on a curved block is not checked. This is not a record of a real calibration."
+  },
+  "job": {
+    "client": "Client",
+    "number": "Job number",
+    "revision": "Revision",
+    "reviewer": "Reviewed by",
+    "codes": "Codes and standards",
+    "codesText": "Number, title and edition only. Look at the page of the publisher for a newer edition. Limits come from your own copy.",
+    "addCode": "Add from the list",
+    "ownCode": "Another code or procedure",
+    "add": "Add",
+    "remove": "Remove",
+    "removeOne": "Remove {{name}}",
+    "codeSource": "Publisher, looked at on {{date}}",
+    "noEdition": "Edition not confirmed: check it there.",
+    "welding": "Welding",
+    "weldingText": "The Flaws step then names flaws this process is known for.",
+    "clock": "Clock position",
+    "clockText": "For flaws along a girth weld. The place 0 along the weld is the start of the scan. Look at the pipe the way your procedure says.",
+    "access": "Access for the probe",
+    "obstructions": "Obstructions",
+    "obstructionsText": "Along the whole weld. Places count along the surface from the weld centre: left is minus.",
+    "obstructionName": "What it is",
+    "newObstruction": "Obstruction {{n}}",
+    "addObstruction": "Add an obstruction",
+    "time": "Scan time",
+    "noTime": "Fill in the length and the speed.",
+    "timeIs": "{{time}} of scanning",
+    "timeText": "Length × scans ÷ speed. Set-up, couplant, calibration and repeats are not in it.",
+    "minutes": "{{m}} min",
+    "hours": "{{h}} h {{m}} min"
+  },
+  "pipe": {
+    "title": "Pipe sizes",
+    "text": "Your own list, on this device. Set the outside diameter and the wall above, then keep them under a name such as NPS 6 Sch 40 or DN 150.",
+    "choose": "Choose a pipe size",
+    "name": "Name of this size",
+    "keep": "Keep this size"
   }
 }

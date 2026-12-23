@@ -7,6 +7,7 @@ import {
   drawDimensions,
   drawField,
   drawFlaws,
+  drawObstructions,
   drawSection,
   fitView,
   LABEL,
@@ -167,6 +168,7 @@ export function SectionView({ readOnly = false, fixed = false }: { readOnly?: bo
       g.strokeRect(x1, y1, x2 - x1, y2 - y1);
       g.restore();
     });
+    drawObstructions(g, project, view, color);
     drawFlaws(g, project, view, color, selected === 'flaws' ? flaw : -1, !!shown);
     drawDimensions(g, dimensions(project, view, label), color);
     // `theme` is read through the CSS variables.

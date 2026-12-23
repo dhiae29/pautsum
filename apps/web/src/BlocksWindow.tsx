@@ -303,7 +303,11 @@ function ReflectorTable({ block }: { block: CalibrationBlock }) {
         <thead>
           <tr>
             <th scope="col">{t('blocks.mark')}</th>
-            {list === 'notches' && <th scope="col">{t('blocks.face')}</th>}
+            {list === 'notches' && (
+              <th scope="col" className="!text-end">
+                {t('blocks.face')}
+              </th>
+            )}
             {COLUMNS[list].map(([key]) => (
               <th key={key} scope="col" className="!text-end">
                 {t(key === 'position' ? 'blocks.fromLeft' : `blocks.column.${key as 'depth'}`)}

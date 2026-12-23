@@ -5,6 +5,7 @@ export * from './fields.ts';
 export * from './flaws.ts';
 export * from './geometry.ts';
 export * from './groups.ts';
+export * from './job.ts';
 export * from './library/index.ts';
 export * from './link.ts';
 export * from './parts.ts';

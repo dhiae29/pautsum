@@ -21,8 +21,8 @@ test('damaged input gives a reason and never throws', () => {
     '['.repeat(1e5),
   ])
     expect(readReportTemplate(text)).toEqual({ ok: false, reason: 'notTemplate' });
-  expect(readReportTemplate(' '.repeat(100_001))).toEqual({ ok: false, reason: 'tooLarge' });
-  expect(damaged({ version: 2 })).toEqual({ ok: false, reason: 'newer' });
+  expect(readReportTemplate(' '.repeat(500_001))).toEqual({ ok: false, reason: 'tooLarge' });
+  expect(damaged({ version: 3 })).toEqual({ ok: false, reason: 'newer' });
   for (const change of [
     { version: 0 },
     { name: ' ' },
@@ -30,6 +30,16 @@ test('damaged input gives a reason and never throws', () => {
     { sections: undefined },
     { pictures: 'section' },
     { fields: [null] },
+    { logo: 'https://example.com/logo.png' },
+    { logo: 'data:image/svg+xml;base64,PHN2Zz4=' },
   ])
     expect(damaged(change)).toEqual({ ok: false, reason: 'invalid' });
+});
+
+test('a template of version 1 opens, and leaves out what it did not know', () => {
+  const old = { ...full, version: 1, sections: ['weld'], fields: ['date'], logo: undefined };
+  expect(readReportTemplate(JSON.stringify(old))).toEqual({
+    ok: true,
+    template: { ...full, sections: ['weld'], fields: ['date'], logo: null },
+  });
 });

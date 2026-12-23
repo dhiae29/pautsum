@@ -149,11 +149,11 @@ The owner's document "UltraSim NDT: Full Product Specification" was compared wit
 | Area | We lack | Phase |
 |---|---|---|
 | Units | Metric, US and own profile; speed, time, frequency, density and loss in other units; cm, m, ft; decimal comma; fractions of an inch | 10, built |
-| Units | Pipe size as NPS, DN and schedule; clock position | 12 |
+| Units | Pipe size as NPS, DN and schedule; clock position | 12, built; pipe sizes as an own list (decision 118) |
 | Calibration | Screen and workshop drawing for the block designer; V1, V2, phased array, hole, notch and TOFD blocks; steps for speed, wedge delay, sensitivity, TCG, encoder; calibration report | 11, built; V2 and phased array block wait for sizes (decision 112) |
-| Job data | List of codes and standards (number, title, edition, date checked, link; no text or tables); welding process; welding position with flaws to suggest; clock position of a flaw | 12 |
-| Access | One or two sides, inside or outside, obstructions that limit the probe | 12 |
-| Reports | Logo, revision, client and job number, reviewed by, checklist and focal laws in the report, inspection time | 12 |
+| Job data | List of codes and standards (number, title, edition, date checked, link; no text or tables); welding process; welding position with flaws to suggest; clock position of a flaw | 12, built |
+| Access | One or two sides, inside or outside, obstructions that limit the probe | 12, built |
+| Reports | Logo, revision, client and job number, reviewed by, checklist and focal laws in the report, inspection time | 12, built |
 | Set-up | Pulse width, filters, PRF, averaging, rectification, range, sampling; dead elements; apodisation; transfer correction; ACG | 13 |
 | Warnings | Scan speed against PRF, aperture larger than the wedge, angle outside the range of the wedge, low beam quality; data lost by speed; scan speed and PRF units | 13 |
 | Coverage | Page that shows what the sound never reached, and why | 13 |

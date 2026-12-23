@@ -37,6 +37,7 @@ export function placeOf(n: AnyNote): Section {
   if ('step' in n) return n.step;
   if (n.code === 'gap') return 'coverage';
   if ('flaw' in n) return 'flaws';
+  if (n.code === 'noAccess' || n.code === 'obstructed') return 'job';
   if (n.code === 'noSpeed') return 'material';
   return n.code === 'noProbe' || n.code === 'needs' || n.code === 'exitPoint' ? 'probe' : 'group';
 }

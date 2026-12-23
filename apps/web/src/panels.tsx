@@ -15,6 +15,8 @@ import { button, Choice, Fields, TextField, ValueField } from './form.tsx';
 import { FlawForm, SignalForm } from './FlawPanels.tsx';
 import { CoverageForm, GroupForm } from './GroupPanels.tsx';
 import { ReportForm } from './ReportForm.tsx';
+import { JobForm } from './JobForm.tsx';
+import { PipeSizes } from './PipeSizes.tsx';
 import { choosePart, importDxf, keepRecord, putRecord } from './library.ts';
 import { noteText, notesOf, placeOf } from './notes.ts';
 import { plansOf, useCoverage } from './plan.ts';
@@ -38,6 +40,7 @@ const select = (selected: Section) => {
 const openLibrary = (library: RecordType) => useUi.setState({ dialog: 'library', library });
 
 export const STEPS = [
+  ['job', 'job'],
   ['component', 'part'],
   ['weld', 'weld'],
   ['material', 'material'],
@@ -53,10 +56,11 @@ export function StepsPanel() {
   const { t, i18n } = useTranslation();
   const unit = usePrefs((s) => s.unit);
   const selected = useUi((s) => s.selected);
-  const { part, weld, material, groups, flaws, signal } = useProject((s) => s.project);
+  const { job, part, weld, material, groups, flaws, signal } = useProject((s) => s.project);
   const probe = useProject((s) => groupAt(s.project, s.active)?.probe);
   const coverage = useCoverage((s) => s.coverage);
   const now: Record<Section, string> = {
+    job: job.number || job.client || t('step.empty'),
     part: t(`part.${part.kind}`),
     weld: weld ? t(`part.${weld.kind}`) : t('step.noWeld'),
     material: material.name,
@@ -199,6 +203,7 @@ function PartForm({ big }: { big: boolean }) {
         <p className="py-1 text-mute">{t('dxf.holds', { count: part.loops.length })}</p>
       )}
       <Fields section="part" big={big} />
+      <PipeSizes />
       <button className={`${button} mt-3`} onClick={importDxf}>
         {t('command.dxf')}
       </button>
@@ -247,10 +252,11 @@ function WhichGroup() {
 export function PropertiesPanel({ big = false }: { big?: boolean }) {
   const { t } = useTranslation();
   const selected = useUi((s) => s.selected);
-  const step = STEPS.find((s) => s[1] === selected)?.[0] ?? 'component';
+  const step = STEPS.find((s) => s[1] === selected)?.[0] ?? 'job';
   return (
     <section className="h-full overflow-auto p-3">
       <h2 className="mb-2 text-base font-semibold">{t(`step.${step}`)}</h2>
+      {selected === 'job' && <JobForm big={big} />}
       {selected === 'part' && <PartForm big={big} />}
       {selected === 'weld' && <WeldForm big={big} />}
       {selected === 'material' && <RecordForm type="material" big={big} onlyOne />}

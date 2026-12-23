@@ -1,5 +1,17 @@
 # Changelog
 
+## Job data (phase 12, 2026-12-23)
+
+- New first step "Job": client, job number, revision, reviewer, codes and standards, welding process and position, access, scan time.
+- List of 22 codes and standards: number, edition, title, link to the publisher and the day we looked. No text and no limits from them. Any other code or procedure can be typed. For four ASTM practices the edition is not confirmed, and the app says so.
+- Access: one or both sides, one or both surfaces, and up to eight obstructions. Where the probe would touch one, its beams are left out of the drawing, the coverage and the signals, and Checks says why.
+- Flaws to think of for the chosen welding process, each with its public source.
+- Clock position of a flaw on a girth weld: shown, and it can be typed.
+- Own list of pipe sizes on the device, under Component.
+- Report: logo, job data, reviewer, checklist, clock position, scan time and, when switched on, the focal laws. Same content in Word.
+- Changing the name or the job texts no longer works out the echoes and the coverage again.
+- Project files are now version 7. Older files open as before; an older app says that the file is newer.
+
 ## Calibration blocks (phase 11, 2026-12-22)
 
 - New window "Calibration blocks" (View menu, Ctrl K): six blocks to start from, with side-drilled holes, flat-bottomed holes, notches, TOFD, a curved surface, and the outside shape of a V1 type block.

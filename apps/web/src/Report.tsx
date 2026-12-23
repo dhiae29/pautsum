@@ -43,12 +43,13 @@ function Page({ src, project, template }: PageOf) {
   const unit = usePrefs((s) => s.unit);
   const result = useCoverage.getState();
   const coverage = result.of === project ? result.coverage : null;
-  const { title, date, blocks, notes } = reportOf(project, coverage, t, unit, i18n.language);
+  const { title, date, reviewer, blocks, notes } = reportOf(project, coverage, t, unit, i18n.language);
   const has = (section: ReportSection) => template.sections.includes(section);
   const line = '______________________';
   const signed = (['by', 'checked'] as const).filter((f) => template.fields.includes(f));
   return (
     <article data-paper="" className="report">
+      {template.logo && <img className="logo" src={template.logo} alt="" />}
       <h1>{title}</h1>
       {template.fields.includes('date') && (
         <p>
@@ -56,6 +57,11 @@ function Page({ src, project, template }: PageOf) {
         </p>
       )}
       {signed.length > 0 && <p>{signed.map((f) => `${t(`report.${f}`)}: ${line}`).join(' ')}</p>}
+      {template.fields.includes('reviewed') && (
+        <p>
+          {t('report.reviewed')}: {reviewer || line}
+        </p>
+      )}
       <p className="notice">{t('app.notice')}</p>
       {template.pictures.includes('section') && <img src={src} alt={t('panel.section')} />}
       <p>{t('report.model')}</p>
@@ -88,7 +94,7 @@ function Block({ title, name, rows }: ReportBlock) {
   return (
     <section>
       <h2>{title}</h2>
-      <p>{name}</p>
+      {name && <p>{name}</p>}
       <table>
         <tbody>
           {rows.map(([k, v], i) => (

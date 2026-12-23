@@ -1,11 +1,20 @@
-import type { Project, ReportSection, Units } from '@ultrasim/core';
-import type { Coverage } from '@ultrasim/physics';
+import {
+  checklistOf,
+  clockOf,
+  clockText,
+  scanTime,
+  TECHNIQUE,
+  type Project,
+  type ReportSection,
+  type Units,
+} from '@ultrasim/core';
+import { delaysOf, type Coverage } from '@ultrasim/physics';
 import type { TFunction } from 'i18next';
 import { factsOf } from './facts.ts';
 import { noteText, notesOf } from './notes.ts';
 import { plansOf } from './plan.ts';
 import { fieldsOf, getField, type Section } from './store.ts';
-import { factText, percent, valueText } from './words.ts';
+import { factText, marked, percent, timeText, valueText } from './words.ts';
 
 type Rows = [name: string, value: string][];
 export interface ReportBlock {
@@ -17,6 +26,8 @@ export interface ReportBlock {
 export interface ReportData {
   title: string;
   date: string;
+  /** Name of the reviewer. '': a line to write on. */
+  reviewer: string;
   blocks: ReportBlock[];
   notes: string[];
 }
@@ -35,8 +46,10 @@ export function reportOf(
       t(`field.${f}` as 'field.weld.haz'),
       valueText(t, f, getField(project, f, index), unit),
     ]);
-  const { part, weld, material, groups, flaws } = project;
+  const { part, weld, material, groups, flaws, job, access } = project;
+  const jobRows = jobOf();
   const blocks: ReportBlock[] = [
+    ...(jobRows.length ? [{ section: 'job' as const, title: t('step.job'), name: '', rows: jobRows }] : []),
     {
       section: 'component',
       title: t('report.component'),
@@ -67,7 +80,7 @@ export function reportOf(
       section: 'flaws',
       title: t('flaw.ofFlaw', { name: f.name }),
       name: t(`choice.flaw.kind.${f.kind}`),
-      rows: values('flaws', i),
+      rows: [...values('flaws', i), ...clockRow(f.y)],
     })),
   ];
   if (coverage)
@@ -82,7 +95,48 @@ export function reportOf(
           : ([[t('coverage.haz'), percent(coverage.haz, unit, language)]] as Rows)),
       ],
     });
+  for (const technique of new Set(groups.map((g) => TECHNIQUE[g.kind])))
+    blocks.push({
+      section: 'checklist',
+      title: `${t('checklist.title')}: ${t(`checklist.tech.${technique}`)}`,
+      name: t('report.checklistText'),
+      rows: checklistOf(project, technique).map(({ id, field, value, note }) => [
+        t(`checklist.row.${id}` as 'checklist.row.material'),
+        [
+          field === null ? t('checklist.missing') : valueText(t, field, value, unit),
+          note.clause && `${t('checklist.clause')}: ${note.clause}`,
+          note.limit && `${t('checklist.limit')}: ${note.limit}`,
+        ]
+          .filter(Boolean)
+          .join('; '),
+      ]),
+    });
+  groups.forEach((g, i) => {
+    const rows = (plans[i] as (typeof plans)[number]).beams.flatMap((beam, n): Rows => {
+      const delays = delaysOf(project, g, beam);
+      if (!delays || !beam.elements) return [];
+      return [
+        [
+          t('report.law', {
+            n: n + 1,
+            angle: factText(beam.angle, 'angle', unit, language),
+            from: beam.elements[0],
+            to: beam.elements[1],
+          }),
+          delays.map((d) => marked((d * 1e9).toFixed(0), unit, language)).join('  '),
+        ],
+      ];
+    });
+    if (rows.length)
+      blocks.push({
+        section: 'laws',
+        title: `${t('report.laws')}: ${t('report.group', { name: g.name })}`,
+        name: t('report.lawsText'),
+        rows,
+      });
+  });
   return {
+    reviewer: job.reviewer,
     title: `${t('report.heading')}: ${project.name}`,
     date: new Intl.DateTimeFormat(language, { dateStyle: 'medium' }).format(new Date()),
     blocks,
@@ -91,4 +145,28 @@ export function reportOf(
       return `${group ? `${group}: ` : ''}${title}. ${text}`;
     }),
   };
+
+  /** Only what is filled in. */
+  function jobOf(): Rows {
+    const rows: Rows = [];
+    for (const k of ['client', 'number', 'revision'] as const) if (job[k]) rows.push([t(`job.${k}`), job[k]]);
+    if (job.codes.length) rows.push([t('job.codes'), job.codes.join('; ')]);
+    for (const k of ['process', 'position'] as const)
+      if (job[k] !== 'unknown') rows.push([t(`field.job.${k}`), valueText(t, `job.${k}`, job[k], unit)]);
+    for (const k of ['sides', 'faces'] as const)
+      if (access[k] !== 'both')
+        rows.push([t(`field.access.${k}`), valueText(t, `access.${k}`, access[k], unit)]);
+    for (const o of access.obstructions)
+      rows.push([
+        `${o.name} (${t(`choice.access.face.${o.face}`)})`,
+        `${valueText(t, 'access.from', o.from, unit)} … ${valueText(t, 'access.to', o.to, unit)}`,
+      ]);
+    const time = scanTime(job);
+    if (time !== null) rows.push([t('job.time'), timeText(t, time, unit, language)]);
+    return rows;
+  }
+  function clockRow(y: number): Rows {
+    const clock = clockOf(project, y);
+    return clock === null ? [] : [[t('flaw.clock'), clockText(clock)]];
+  }
 }

@@ -37,6 +37,8 @@ export interface Beam {
   /** Distance of the focus along the beam from the entry, metres. null: not focused. */
   focus: number | null;
   legs: Leg[];
+  /** The probe cannot stand between the beam before this one and here: what lies between them is not scanned. */
+  afterGap?: true;
 }
 
 /** The probe and its wedge as they stand on the part. */
@@ -53,6 +55,8 @@ export interface Shape {
 
 export type Trouble =
   | { code: 'noProbe' | 'noFace' | 'noSpeed' | 'overCap' | 'skewOnCurve' | 'exitOutside' | 'exitPoint' }
+  /** Places left out: the side or the surface cannot be reached, or something stands in the way. */
+  | { code: 'noAccess' | 'obstructed' }
   /** Numbers of the probe or wedge that the beams need. */
   | { code: 'needs'; fields: Field[] }
   /** Angles that this wedge cannot make. */
@@ -371,7 +375,50 @@ export function raysBetween(project: Project, group: Group, a: Beam, b: Beam, n:
   });
 }
 
+/** The beams of a group from every place where its probe can stand. */
 export function planGroup(project: Project, group: Group): GroupPlan {
+  const plan = planFree(project, group);
+  const { sides, faces, obstructions } = project.access;
+  const inWay = obstructions.filter((o) => o.face === group.face);
+  const wrongFace = faces !== 'both' && ['top', 'bottom'].includes(group.face) && group.face !== faces;
+  // Without a weld there are no two sides.
+  const oneSide = project.weld ? sides : 'both';
+  if (!wrongFace && oneSide === 'both' && !inWay.length) return plan;
+
+  // The body of the probe, from the reference point of its wedge. Without its size only the exit point counts.
+  const shape = plan.shapes[0];
+  const ahead = shape ? (group.wedge?.front ?? 0) * Math.cos(skewOf(group) * DEG) : 0;
+  const behind = shape ? ahead - Math.abs(shape.front - shape.back) : 0;
+  const found = new Set<'noAccess' | 'obstructed'>();
+  const free = ({ stand, way }: Pick<Beam, 'stand' | 'way'>) => {
+    const [a, b] = [stand + way * ahead, stand + way * behind];
+    const middle = (a + b) / 2;
+    const [low, high] = [Math.min(a, b) - 1e-9, Math.max(a, b) + 1e-9];
+    const why =
+      wrongFace || (oneSide === 'before' && middle > 0) || (oneSide === 'after' && middle < 0)
+        ? 'noAccess'
+        : inWay.some((o) => o.from < high - 2e-9 && o.to > low + 2e-9) ||
+            (!shape && inWay.some((o) => o.from <= middle && o.to >= middle))
+          ? 'obstructed'
+          : null;
+    if (why) found.add(why);
+    return !why;
+  };
+  if (plan.stand && !free(plan.stand)) plan.stand = null;
+  const all = plan.beams;
+  const good = all.map(free);
+  if (isPair(group.kind) || group.kind === 'tandem') {
+    // One probe alone hears nothing.
+    if (good.includes(false)) [plan.beams, plan.cone] = [[], null];
+  } else
+    plan.beams = all.flatMap((b, i): Beam[] =>
+      !good[i] ? [] : i > 0 && !good[i - 1] ? [{ ...b, afterGap: true }] : [b],
+    );
+  for (const code of found) plan.trouble.push({ code });
+  return plan;
+}
+
+function planFree(project: Project, group: Group): GroupPlan {
   const { wave, probe, wedge } = group;
   const { material } = project;
   const c = (wave === 'L' ? material.cL : material.cT) ?? 0;

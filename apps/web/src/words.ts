@@ -35,6 +35,7 @@ const DIGITS = {
   gain: 1,
   share: 0,
   steps: 3,
+  pace: 1,
 };
 
 /** A worked-out number with its sign. `small`: a length with three digits, for wavelengths and pitches. */
@@ -73,6 +74,15 @@ export function numberText(field: string, value: number, unit: Units, language?:
   if (!isMeasure(q)) return formatNumber(value / UNITS[q].si, DIGITS[q], language, unit.decimal);
   const fraction = q === 'length' && unit.length === 'in' && unit.fractions ? fractionText(value) : null;
   return fraction ?? formatMeasure(value, q, unit, DIGITS[q], language);
+}
+
+/** "4 min", "1 h 20 min". Rounded up to whole minutes. */
+export function timeText(t: TFunction, seconds: number, unit: Units, language?: string): string {
+  const minutes = Math.ceil(seconds / 60 - 1e-9);
+  const n = (v: number) => formatNumber(v, 0, language, unit.decimal);
+  return minutes < 60
+    ? t('job.minutes', { m: n(minutes) })
+    : t('job.hours', { h: n(Math.floor(minutes / 60)), m: n(minutes % 60) });
 }
 
 /** The typed text as an SI value. null: not a number. */

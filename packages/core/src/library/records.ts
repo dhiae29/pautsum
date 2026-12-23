@@ -215,6 +215,7 @@ const SUFFIX: Record<Quantity, string> = {
   share: '_%',
   time: '_us',
   steps: '_1/mm',
+  pace: '_mm/s',
 };
 
 const isNumber = (type: RecordType, key: string) => `${type}.${key}` in LIMITS;

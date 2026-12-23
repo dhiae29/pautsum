@@ -13,10 +13,10 @@ import {
 } from '@ultrasim/physics';
 import { layBeams, paint, type View } from '@ultrasim/render';
 import { create } from 'zustand';
-import { plansOf } from './plan.ts';
+import { plansOf, useCoverage } from './plan.ts';
 import { runner } from './runner.ts';
 import type { Answer, Answered, Ask } from './signals.worker.ts';
-import { activeIndex, useProject } from './store.ts';
+import { activeIndex, sameResults, useProject } from './store.ts';
 import { useUi } from './ui.ts';
 
 interface Signals {
@@ -50,6 +50,16 @@ export const useField = create<Field>()(() => ({ field: null, of: null, index: 0
 export function wantSignals() {
   useSignals.setState((s) => ({ wanted: s.wanted + 1 }));
   return () => useSignals.setState((s) => ({ wanted: s.wanted - 1 }));
+}
+
+/** Results stay when only a text changed, such as the name of the client. Call it before the work starts. */
+export function keepResults() {
+  useProject.subscribe(({ project: of }, { project: old }) => {
+    if (of === old || !sameResults(of, old)) return;
+    if (useCoverage.getState().of === old) useCoverage.setState({ of });
+    if (useSignals.getState().of === old) useSignals.setState({ of });
+    if (useField.getState().of === old) useField.setState({ of });
+  });
 }
 
 const worker = () => new Worker(new URL('./signals.worker.ts', import.meta.url), { type: 'module' });

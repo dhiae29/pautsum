@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { CHOICES, LIMITS, type ChoiceField, type Field } from './fields.ts';
 import { flawSchema, MOST_FLAWS } from './flaws.ts';
 import { groupSchema, MOST_GROUPS, newGroup, START, type GroupReason } from './groups.ts';
+import { accessSchema, jobSchema, NEW_JOB, OPEN_ACCESS } from './job.ts';
 import { materialSchema, type Probe, type Wedge } from './library/records.ts';
 import { defaultMaterial } from './library/materials.ts';
 import { PARTS, WELDS, weldsFor, type PartKind, type WeldKind } from './parts.ts';
@@ -72,10 +73,12 @@ const MOST_STEPS = 1000;
 export const projectSchema = z
   .object({
     format: z.literal('ultrasim-project'),
-    version: z.literal(6),
+    version: z.literal(7),
     name: z.string().trim().min(1).max(120),
     part: partSchema,
     weld: weldSchema.nullable(),
+    job: jobSchema,
+    access: accessSchema,
     material: materialSchema,
     groups: z.array(groupSchema).max(MOST_GROUPS),
     plan: z.object({
@@ -134,10 +137,12 @@ const SIGNAL: Project['signal'] = {
 
 export const defaultProject = (name: string): Project => ({
   format: 'ultrasim-project',
-  version: 6,
+  version: 7,
   name,
   part: partOf('plate'),
   weld: weldOf('single-v'),
+  job: NEW_JOB,
+  access: OPEN_ACCESS,
   material: defaultMaterial,
   groups: [],
   plan: PLAN,
@@ -200,7 +205,7 @@ export function frameOn(project: Project) {
 
 /** Why a project is refused. The screen turns this into words. */
 export interface Problem {
-  code: 'tooLow' | 'tooHigh' | 'wrongValue' | 'tooManyPlaces' | Reason | GroupReason;
+  code: 'tooLow' | 'tooHigh' | 'wrongValue' | 'tooManyPlaces' | 'obstructionSwapped' | Reason | GroupReason;
   /** Name of the field, for example "weld.rootFace" or "group.offset". */
   field: string;
   /** Which group or flaw it belongs to. */
@@ -268,6 +273,8 @@ function upgrade(raw: Record<string, unknown>): unknown {
         : now.weld;
     now = { ...now, version: 6, weld };
   }
+  // No job data and no limits to where a probe stands.
+  if (now.version === 6) now = { ...now, version: 7, job: NEW_JOB, access: OPEN_ACCESS };
   return now;
 }
 
@@ -282,7 +289,7 @@ export function readProject(text: string): ReadResult {
   }
   const head = z.looseObject({ format: z.literal('ultrasim-project'), version: z.number() }).safeParse(raw);
   if (!head.success) return { ok: false, reason: 'notProject' };
-  if (head.data.version > 6) return { ok: false, reason: 'newer' };
+  if (head.data.version > 7) return { ok: false, reason: 'newer' };
   const full = projectSchema.safeParse(upgrade(head.data));
   return full.success
     ? { ok: true, project: full.data }

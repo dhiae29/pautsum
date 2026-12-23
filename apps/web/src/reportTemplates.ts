@@ -48,6 +48,24 @@ export const changeTemplate = (change: Partial<ReportTemplate>) =>
 export const removeTemplate = () =>
   useTemplates.setState(({ own, chosen }) => ({ own: own.filter((_, i) => i !== chosen), chosen: null }));
 
+/** Any picture the browser can read becomes a PNG of 600 x 220 pixels at most. */
+export function chooseLogo() {
+  pickFile('image/png,image/jpeg,image/webp', async (file) => {
+    const image = await createImageBitmap(file).catch(() => null);
+    if (!image) return say(i18n.t('report.logoFailed'), true);
+    const scale = Math.min(1, 600 / image.width, 220 / image.height);
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(image.width * scale));
+    canvas.height = Math.max(1, Math.round(image.height * scale));
+    canvas.getContext('2d')?.drawImage(image, 0, 0, canvas.width, canvas.height);
+    image.close();
+    const logo = canvas.toDataURL('image/png');
+    const read = readReportTemplate(writeReportTemplate({ ...templateOf(useTemplates.getState()), logo }));
+    if (read.ok) changeTemplate({ logo });
+    else say(i18n.t('report.logoFailed'), true);
+  });
+}
+
 export function saveTemplate() {
   const template = templateOf(useTemplates.getState());
   saveText(`${template.name}.json`, writeReportTemplate(template), 'application/json');
