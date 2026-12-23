@@ -29,3 +29,4 @@ export * from './waveGpu.ts';
 export * from './pulser.ts';
 export * from './setup.ts';
 export * from './missed.ts';
+export * from './wedgeMaker.ts';

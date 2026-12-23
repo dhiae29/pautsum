@@ -6,6 +6,14 @@ const read = (maker: string | null, source: string | null, csv: string, shared: 
 
 const EDDYFI = 'https://www.eddyfi.com/doc/ProductsDownloadables/Eddyfi-PAUT-Product-Catalog-2023-12-08.pdf';
 
+const SONATEST = 'https://sonatest.com/products/phased-array/x-series/';
+/** The pages say that these sizes are for Rexolite and give its speed. */
+const REXOLITE = {
+  velocity: 2330,
+  date: '2026-12-23',
+  note: 'The maker prints the cut angle and the outside heights, not the height of the elements or their distance to the front',
+};
+
 export const WEDGES = [
   ...read(
     null,
@@ -126,5 +134,105 @@ WSA15-60S-FLAT-IH,A15,T,60,18.3,21.8,11.2
 WTOFD-ST1-45LW-IRR,ST1,L,45,21.1,31.8,12.7
 WTOFD-ST1-60LW-IRR,ST1,L,60,21.1,31.8,12.7
 WTOFD-ST1-70LW-IRR,ST1,L,70,21.1,31.8,12.7`,
+  ),
+  ...read(
+    'Sonatest',
+    `${SONATEST}x0`,
+    `name,fits,wave,nominal_deg,angle_deg,length_mm,width_mm,tall_mm
+X0AW-001 X0AW-N60S-IH,X0A,T,60,39,18,21,13.2
+X0AW-002 X0AW-N55S-IH,X0A,T,55,36,18,21,11.9
+X0AW-003 X0AW-N45S-IH,X0A,T,45,31,18,21,11.9
+X0AW-004 X0AW-N60L-IH,X0A,L,60,20,18,21,13.2`,
+    REXOLITE,
+  ),
+  ...read(
+    'Sonatest',
+    `${SONATEST}x1`,
+    `name,fits,wave,nominal_deg,angle_deg,length_mm,width_mm,tall_mm
+X1AW-001 X1AW-0L10,X1A,L,0,0,23,15,11
+X1AW-002 X1AW-0L20,X1A,L,0,0,23,15,21
+X1AW-003 X1AW-N55S,X1A,T,55,36,35.5,16,24.9
+X1AW-004 X1AW-N60L,X1A,L,60,20,29.1,16,22.6
+X1BW-001 X1BW-0L5,X1B,L,0,0,15,15,15
+X1BW-002 X1BW-0L20,X1B,L,0,0,15,15,30
+X1BW-003 X1BW-N45S,X1B,T,45,31,23,16,16.03
+X1BW-004 X1BW-N55S,X1B,T,55,36,23,16,15.39
+X1BW-005 X1BW-N60S,X1B,T,60,39,23,16,15.36
+X1BW-006 X1BW-N60L,X1B,L,60,20,23,16,21.4
+X1BW-007 X1BW-N80S,X1B,T,80,45,25,16,18.4`,
+    REXOLITE,
+  ),
+  ...read(
+    'Sonatest',
+    `${SONATEST}x2`,
+    `name,fits,wave,nominal_deg,angle_deg,length_mm,width_mm,tall_mm
+X2AW-001 X2AW-0L25,X2A,L,0,0,23,25,25
+X2AW-002 X2AW-N45S,X2A,T,45,31,26.5,25,14.6
+X2AW-003 X2AW-N55S,X2A,T,55,36,26.5,25,15.7
+X2AW-004 X2AW-N60S,X2A,T,60,39,26.5,25,15.4
+X2AW-005 X2AW-N60L,X2A,L,60,20,26.5,25,24
+X2AW-006 X2AW-0L25-IHC,X2A,L,0,0,23,36,25
+X2AW-007 X2AW-N45S-IHC,X2A,T,45,31,26.5,36,14.6
+X2AW-008 X2AW-N55S-IHC,X2A,T,55,36,26.5,36,15.7
+X2AW-009 X2AW-N60S-IHC,X2A,T,60,39,31,36,17.6
+X2AW-010 X2AW-N60L-IHC,X2A,L,60,20,26.5,36,24
+X2BW-001 X2BW-0L25,X2B,L,0,0,33,25,25
+X2BW-002 X2BW-N45S,X2B,T,45,31,43,25,26.8
+X2BW-003 X2BW-N60S,X2B,T,60,39,43,25,27.4
+X2BW-004 X2BW-N60L,X2B,L,60,20,43,25,29.2
+X2BW-005 X2BW-0L25-IHC,X2B,L,0,0,33,36,25
+X2BW-006 X2BW-N45S-IHC,X2B,T,45,31,43,36,26.8
+X2BW-007 X2BW-N60S-IHC,X2B,T,60,39,43,36,27.4
+X2BW-008 X2BW-N60L-IHC,X2B,L,60,20,43,36,29.2`,
+    REXOLITE,
+  ),
+  ...read(
+    'Sonatest',
+    `${SONATEST}x3`,
+    `name,fits,wave,nominal_deg,angle_deg,length_mm,width_mm,tall_mm
+X3AW-001 X3AW-0L25,X3A,L,0,0,65,25,25
+X3AW-002 X3AW-N45S,X3A,T,45,31,65,25,41
+X3AW-003 X3AW-N55S,X3A,T,55,36,65,25,38.6
+X3AW-004 X3AW-N60S,X3A,T,60,39,65,25,36.3
+X3AW-005 X3AW-N45L,X3A,L,45,16,65,25,34.4
+X3AW-006 X3AW-N60L,X3A,L,60,20,65,25,43
+X3AW-007 X3AW-0L25-IHC,X3A,L,0,0,65,42,25
+X3AW-008 X3AW-N45S-IHC,X3A,T,45,31,65,38,41
+X3AW-009 X3AW-N55S-IHC,X3A,T,55,36,65,38,38.6
+X3AW-010 X3AW-N60S-IHC,X3A,T,60,39,65,38,36.3
+X3AW-011 X3AW-N45L-IHC,X3A,L,45,16,65,38,34.4
+X3AW-012 X3AW-N60L-IHC,X3A,L,60,20,65,38,43
+X3AG-001 X3AG-0L25,X3A,L,0,0,66,34.1,25`,
+    REXOLITE,
+  ),
+  ...read(
+    'Sonatest',
+    `${SONATEST}x5`,
+    `name,fits,wave,nominal_deg,angle_deg,length_mm,width_mm,tall_mm
+X5AW-001 X5AW-0L40,X5A,L,0,0,38,38,40
+X5AW-002 X5AW-N60S,X5A,T,60,39,45,38,30.2
+X5AW-003 X5AW-N60L,X5A,L,60,20,45,38,33
+X5AW-004 X5AW-0L40-IHC,X5A,L,0,0,38,52,40
+X5AW-005 X5AW-N60S-IHC,X5A,T,60,39,45,49,30.2
+X5AW-006 X5AW-N60L-IHC,X5A,L,60,20,45,49,33`,
+    REXOLITE,
+  ),
+  ...read(
+    'Sonatest',
+    `${SONATEST}x6a`,
+    `name,fits,wave,nominal_deg,angle_deg,length_mm,width_mm,tall_mm
+X6AW-001 X6AW-0L25,X6A,L,0,0,103,30,25
+X6AW-002 X6AW-N55S,X6A,T,55,36,140,30,74.8
+X6AW-003 X6AW-0L25-IHC,X6A,L,0,0,103,45,25
+X6AW-004 X6AW-N55S-IHC,X6A,T,55,36,140,45,74.8`,
+    REXOLITE,
+  ),
+  ...read(
+    'Sonatest',
+    `${SONATEST}x6b`,
+    `name,fits,wave,nominal_deg,angle_deg,length_mm,width_mm,tall_mm
+X6BW-001 X6BW-0L30-IHC,X6B,L,0,0,153,28,30
+X6BW-002 X6BW-0L60-IHC,X6B,L,0,0,153,28,60`,
+    REXOLITE,
   ),
 ];

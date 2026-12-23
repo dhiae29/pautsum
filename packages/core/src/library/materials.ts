@@ -87,6 +87,43 @@ Oil SAE 20,1740,870
 Mineral oil,1440,825`,
     { group: 'liquid' },
   ),
+  ...read(
+    'https://js.vnu.edu.vn/MaP/article/view/124/118',
+    `name,cL_m/s,cT_m/s,density_kg/m3,temperature_C,cLT_m/s/C,cTT_m/s/C,note
+Steel AISI 1018,5922,3222,7800,15,-0.8,-0.44,"Measured from 0 to 50 °C. Density worked out from the printed impedance. Hotter steel changes faster"`,
+    { group: 'steel', date: '2026-12-23' },
+  ),
+  ...read(
+    'https://js.vnu.edu.vn/MaP/article/view/4205/3934',
+    `name,cL_m/s,cT_m/s,cLT_m/s/C,cTT_m/s/C
+Steel X40H,5920,3249,-0.56,-0.48
+Steel S45,5915.5,3223,-0.61,-0.58
+Steel SCM420,5908,3260,-0.66,-0.6`,
+    {
+      group: 'steel',
+      date: '2026-12-23',
+      note: 'Speeds measured at room temperature, their change from 0 to 50 °C',
+    },
+  ),
+  ...read(
+    'https://scielo.br/j/mr/a/WsgjGCgtjHxrnmGSBW7XkHf',
+    `name,cL_m/s,cT_m/s,density_kg/m3,note
+Super duplex SAF 2507,5993,3075,7750,"One sample before ageing. The shear speed of the aged samples was 2956 to 3313 m/s: measure your own"`,
+    { group: 'stainless', date: '2026-12-23' },
+  ),
+  ...read(
+    'https://sonatest.com/products/phased-array/x-series/x1',
+    `name,cL_m/s,note
+Torlon,2710,At 5 MHz. The maker of the wedges gives 260 °C as the highest temperature
+Vespel,2510,At 5 MHz. The maker of the wedges gives 300 °C as the highest temperature`,
+    { group: 'plastic', date: '2026-12-23' },
+  ),
+  ...read(
+    'https://ims.evidentscientific.com/en/applications/ultrasonic-phased-array-wedge-for-inspecting-high-temperature-parts-up-to-150c',
+    `name,cL_m/s,temperature_C,cLT_m/s/C,note
+Ultem,2470,24,-1.59,"Change worked out from two printed speeds, 2470 m/s at 24 °C and 2270 m/s at 150 °C"`,
+    { group: 'plastic', date: '2026-12-23' },
+  ),
 ];
 
 export const defaultMaterial = (steel[0] as { record: Material }).record;

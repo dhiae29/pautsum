@@ -39,6 +39,7 @@
     "redo": "Redo",
     "unit": "Next units: metric, US, own",
     "units": "Choose units and decimal sign",
+    "wedge": "Compute or measure a wedge",
     "theme": "Switch theme",
     "selectPart": "Edit the component",
     "selectWeld": "Edit the weld",
@@ -190,6 +191,9 @@
     "material.attL4": "L loss with f⁴, at 1 MHz",
     "material.attT1": "S loss with f, at 1 MHz",
     "material.attT4": "S loss with f⁴, at 1 MHz",
+    "material.temperature": "Speeds hold at",
+    "material.cLT": "Change of L speed",
+    "material.cTT": "Change of S speed",
     "probe.kind": "Type",
     "probe.frequency": "Frequency",
     "probe.bandwidth": "Bandwidth, −6 dB",
@@ -207,6 +211,8 @@
     "wedge.nominal": "Nominal angle in steel",
     "wedge.angle": "Wedge angle",
     "wedge.velocity": "Speed in the wedge",
+    "wedge.temperature": "Speed holds at",
+    "wedge.velocityT": "Change of speed",
     "wedge.reference": "Offsets measured at",
     "wedge.height": "Height of that point",
     "wedge.front": "From that point to the front",
@@ -813,6 +819,7 @@
     "own": "My records",
     "complete": "Complete records only",
     "fitting": "Only wedges for {{name}}",
+    "forGroup": "Only for group {{name}} ({{kind}})",
     "found_one": "{{count}} record",
     "found_other": "{{count}} records",
     "more_one": "{{count}} more. Type in the search box to find it",
@@ -835,6 +842,56 @@
     "wrongRow": "Row {{line}} left out, see column {{column}}.",
     "moreWrong_one": "And {{count}} more.",
     "moreWrong_other": "And {{count}} more."
+  },
+  "wedge": {
+    "title": "Wedge from numbers",
+    "open": "Compute or measure",
+    "compute": "Compute",
+    "measure": "Measure mine",
+    "use": "Use this wedge",
+    "noProbe": "Choose a probe first, under Probe and wedge.",
+    "noSpeed": "The speed of this wave in the material is not known. Fill it in under Material.",
+    "noArray": "This way needs an array with a known number of elements and pitch. Measure a single probe on a calibration block instead.",
+    "under": "Least wedge under the probe",
+    "out": {
+      "angle": "Wedge angle",
+      "height": "Height of element 1, or of the middle of a single probe",
+      "front": "From there to the front",
+      "length": "Length",
+      "width": "Width",
+      "tall": "Height of the wedge"
+    },
+    "computeText": "A wedge for {{name}} that sends the chosen angle with no delays.",
+    "computedName": "Computed {{angle}}° {{wave}} for {{probe}}",
+    "computedNote": "Worked out by this app, not a product. Do not use it for a real wedge: measure that one",
+    "measuredName": "Measured wedge",
+    "steps": {
+      "clean": "Couple the array to the wedge. Keep the face of the wedge clean, dry and in the air.",
+      "speed": "Find the speed in the wedge: twice a known height, divided by the time of its echo. Type it below.",
+      "first": "Send and receive with element 1 only. It must be the lowest one. Read the time of the echo from the face, there and back, without the delay of the instrument.",
+      "last": "Do the same with element {{last}}.",
+      "front": "With a ruler, measure from the middle of element 1 to the front of the wedge, along the part."
+    },
+    "read": {
+      "velocity": "Speed in the wedge",
+      "first": "Time, element 1",
+      "last": "Time, element {{last}}",
+      "front": "Element 1 to the front"
+    },
+    "fault": {
+      "noSize": "The size of the probe is not known. Fill it in under Probe and wedge.",
+      "dual": "Not for dual probes: their roof angle needs a drawing of the maker.",
+      "noAngle": "No wedge can do this: the speed in the wedge is too high for this angle.",
+      "tooLarge": "This wedge would be larger than the app allows. Use fewer elements, a smaller angle or less wedge under the probe.",
+      "notStraight": "These times do not fit a straight row of elements that rises from element 1. Check the numbering and the times."
+    }
+  },
+  "temperature": {
+    "title": "At another temperature",
+    "to": "Temperature",
+    "apply": "Move the speeds",
+    "material": "One temperature for the whole part. The app does not model a part that is hotter on one side.",
+    "wedge": "One temperature for the whole wedge. A real wedge on a hot part is hotter near its face."
   },
   "dxf": {
     "opened_one": "Drawing opened: {{count}} outline.",

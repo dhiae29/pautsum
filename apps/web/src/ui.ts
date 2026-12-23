@@ -71,6 +71,7 @@ interface Ui {
     | 'compare'
     | 'units'
     | 'blocks'
+    | 'wedge'
     | null;
   /** The table of the library that is open. */
   library: RecordType;

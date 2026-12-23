@@ -304,3 +304,17 @@ Formulas: highest PRF = 1 / (2 x way in the wedge / its speed + 2 x range / spee
 | Each reason for a place not reached, by a plan made for it (not the reason "one more leg") | pass |
 
 Not checked: a real instrument. Its pulse, filters and dead time differ. The dead time of the instrument between shots is not counted, so a real highest PRF is lower.
+
+## Library, wedges and temperature (phase 14)
+
+| What | Result |
+|---|---|
+| Computed wedges for 45, 55, 60 and 70° shear, 60 and 0° longitudinal: the fastest way (Fermat) from every element to a far plane, without Snell's law | arrival times equal within 1 ns at the nominal angle, more than 20 ns apart at 2° beside it |
+| The same wedge in a plan: beam at 60°, all delays | equal within 1e-12 s |
+| Angle and height from two echo times worked out by hand (39°, 5 mm) | within 0.005° and 0.0001 mm |
+| Steel AISI 1018 at 0 and 50 °C against the printed speeds (VNU Journal of Science) | within 4 m/s (L), 2 m/s (S); the paper gives ± 1 m/s and a straight line |
+| Ultem at 150 °C against the printed speed (Evident) | within 1 m/s |
+| Beam of 60° when wedge and steel are hot: Evident found 63° | Snell gives between 62.5 and 65° |
+| Every new record has a link and a date | pass |
+
+Not checked: a real wedge. The change per degree of steel holds from 0 to 50 °C; Evident prints a larger one up to 150 °C.

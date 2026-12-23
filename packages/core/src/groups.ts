@@ -107,6 +107,11 @@ export const isArray = (kind: GroupKind) => ['sector', 'linear', 'compound', 'si
 export const usesElements = (kind: GroupKind) => isArray(kind) || kind === 'tfm';
 /** Two probes that face each other across the weld. */
 export const isPair = (kind: GroupKind) => kind === 'tofd' || kind === 'pitch-catch';
+/** Can the technique use this probe? Another one would change the technique. */
+export const suits = (kind: GroupKind, probe: Probe) =>
+  usesElements(kind)
+    ? hasArray(probe)
+    : !hasArray(probe) && (kind === 'tofd' ? probe.kind !== 'dual' : probe.kind !== 'tofd');
 const hasArray = (probe: Probe | null) => !!probe && probe.elements !== null;
 
 /** First values are ours, for a first look. They are not from a standard. */

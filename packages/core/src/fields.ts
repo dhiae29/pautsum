@@ -54,6 +54,9 @@ export const LIMITS = {
   'material.attL4': [0, 100],
   'material.attT1': [0, 2000],
   'material.attT4': [0, 100],
+  'material.temperature': [-100, 1000],
+  'material.cLT': [-20, 20],
+  'material.cTT': [-20, 20],
   'probe.frequency': [0.1e6, 50e6],
   'probe.bandwidth': [0.05, 2],
   'probe.diameter': [mm(1), mm(100)],
@@ -68,6 +71,8 @@ export const LIMITS = {
   'probe.radius': [mm(1), mm(1000)],
   'wedge.angle': [0, 80],
   'wedge.velocity': [300, 8000],
+  'wedge.temperature': [-100, 400],
+  'wedge.velocityT': [-20, 20],
   'wedge.height': [0, mm(300)],
   'wedge.front': [0, mm(500)],
   'wedge.side': [mm(-200), mm(200)],
@@ -170,7 +175,9 @@ export type Quantity =
   | 'time'
   | 'steps'
   | 'pace'
-  | 'rate';
+  | 'rate'
+  | 'temperature'
+  | 'drift';
 
 /** Everything that is not a length. */
 const OTHER: Partial<Record<Field, Quantity>> = {
@@ -188,12 +195,17 @@ const OTHER: Partial<Record<Field, Quantity>> = {
   'material.attL4': 'loss',
   'material.attT1': 'loss',
   'material.attT4': 'loss',
+  'material.temperature': 'temperature',
+  'material.cLT': 'drift',
+  'material.cTT': 'drift',
   'probe.frequency': 'frequency',
   'probe.bandwidth': 'percent',
   'probe.elements': 'count',
   'probe.rows': 'count',
   'wedge.angle': 'angle',
   'wedge.velocity': 'speed',
+  'wedge.temperature': 'temperature',
+  'wedge.velocityT': 'drift',
   'wedge.roof': 'angle',
   'wedge.nominal': 'angle',
   'group.skew': 'angle',
@@ -250,6 +262,10 @@ export const UNITS: Record<Quantity, { si: number; sign: string }> = {
   pace: { si: 1e-3, sign: 'mm/s' },
   /** Shots in a second. */
   rate: { si: 1, sign: 'Hz' },
+  /** Kept in °C, the only quantity that is not SI: its kelvin would confuse everybody. */
+  temperature: { si: 1, sign: '°C' },
+  /** Change of a speed with temperature. */
+  drift: { si: 1, sign: 'm/s/°C' },
   /** Of the height of the screen. */
   share: { si: 1, sign: '%' },
 };

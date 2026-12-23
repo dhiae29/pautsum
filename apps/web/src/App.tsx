@@ -13,6 +13,7 @@ import { Help } from './Help.tsx';
 import { Lessons } from './Lessons.tsx';
 import { useMedia, useUi } from './ui.ts';
 import { UnitsWindow } from './UnitsWindow.tsx';
+import { WedgeWindow } from './WedgeWindow.tsx';
 
 // The library is large and opens rarely: it loads on first use.
 // The dock is the desk layout only: phones and tablets do not download it.
@@ -69,6 +70,7 @@ export function App() {
       <Lessons />
       <Help />
       <UnitsWindow />
+      <WedgeWindow />
       {blocksOpen && (
         <Suspense fallback={null}>
           <BlocksWindow />

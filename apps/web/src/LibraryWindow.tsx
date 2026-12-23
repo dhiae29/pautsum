@@ -99,11 +99,13 @@ function Browser() {
   const { t } = useTranslation();
   const type = useUi((s) => s.library);
   const own = useOwn((s) => s.own);
-  const probe = useProject((s) => groupAt(s.project, s.active)?.probe ?? null);
+  const group = useProject((s) => groupAt(s.project, s.active) ?? null);
+  const probe = group?.probe ?? null;
   const [text, setText] = useState('');
   const [maker, setMaker] = useState('');
   const [complete, setComplete] = useState(false);
   const [onlyFitting, setOnlyFitting] = useState(true);
+  const [forJob, setForJob] = useState(false);
   const canFit = type === 'wedge' && !!probe?.fits;
   const filter = useDeferredValue({
     type,
@@ -111,6 +113,7 @@ function Browser() {
     maker,
     complete,
     fitting: canFit && onlyFitting ? probe.fits : null,
+    group: forJob ? group : null,
   });
   const found = filtered(own, filter);
   const box = 'h-8 rounded border border-line bg-field px-2 pointer-coarse:h-11';
@@ -160,6 +163,12 @@ function Browser() {
           <label className={tick}>
             <input type="checkbox" checked={onlyFitting} onChange={(e) => setOnlyFitting(e.target.checked)} />
             {t('library.fitting', { name: probe.name })}
+          </label>
+        )}
+        {group && type !== 'material' && (
+          <label className={tick}>
+            <input type="checkbox" checked={forJob} onChange={(e) => setForJob(e.target.checked)} />
+            {t('library.forGroup', { name: group.name, kind: t(`choice.group.kind.${group.kind}`) })}
           </label>
         )}
         <span role="status" className="ms-auto text-mute">

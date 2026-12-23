@@ -37,6 +37,8 @@ const DIGITS = {
   steps: 3,
   pace: 1,
   rate: 0,
+  temperature: 1,
+  drift: 2,
 };
 
 /** A worked-out number with its sign. `small`: a length with three digits, for wavelengths and pitches. */

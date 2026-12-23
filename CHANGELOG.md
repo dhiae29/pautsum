@@ -1,5 +1,14 @@
 # Changelog
 
+## Library, wedges and temperature (phase 14, 2026-12-23)
+
+- 33 Sonatest arrays and 58 of their wedges, from the public pages of the maker. The pages give the wedge angle, its speed and outside sizes, but not the height of the elements, so these wedges are marked as not complete.
+- New materials with a source: steel AISI 1018, X40H, S45 and SCM420, super duplex SAF 2507, and the wedge plastics Torlon, Vespel and Ultem.
+- New window "Wedge from numbers": a wedge worked out for the probe and the angle, or the angle and height of a real wedge from the echoes of its own face.
+- Speeds at another temperature, for the material and for the wedge, from the change per degree in the record. Where it is not known, the app says so and changes nothing.
+- Library filter: only what the technique of the group can use.
+- Project and library files keep their version. Older files open as before.
+
 ## Set-up and warnings (phase 13, 2026-12-23)
 
 - Pulser and receiver of each group, under Signals: pulse width, high-pass and low-pass filter, rectification, range. Apodisation (Hann, Hamming) and elements that do not work, under Groups. They change the signals; dead elements, pulse width and filters also change the TFM picture.

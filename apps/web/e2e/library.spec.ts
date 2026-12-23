@@ -152,3 +152,67 @@ test('a project stored by the first version of the app opens', async ({ page }) 
   await expect(page.getByRole('textbox', { name: 'Project name' })).toHaveValue('From before');
   await expect(field(page, 'Bevel angle')).toHaveValue('25');
 });
+
+test('a wedge is computed for the probe, measured from echoes, and moved to another temperature', async ({
+  page,
+}) => {
+  await start(page);
+  await page.getByRole('button', { name: 'Library' }).click();
+  await page.getByRole('searchbox').fill('evident 5L16-A1');
+  await page.getByRole('button', { name: 'Use 5L16-A1', exact: true }).click();
+  await page.getByRole('button', { name: 'Compute or measure' }).click();
+  const box = page.getByRole('dialog', { name: 'Wedge from numbers' });
+  await axe(page);
+  await box.getByRole('textbox', { name: 'Nominal angle in steel' }).fill('60');
+  await box.getByRole('textbox', { name: 'Nominal angle in steel' }).press('Enter');
+  // asin(2330 / 3240 x sin 60) = 38.52 degrees.
+  await expect(box.getByText('38.52°')).toBeVisible();
+  await box.getByRole('button', { name: 'Use this wedge' }).click();
+  await expect(field(page, 'Wedge angle')).toHaveValue('38.52');
+
+  await page.getByRole('button', { name: 'Compute or measure' }).click();
+  await box.getByRole('button', { name: 'Measure mine' }).click();
+  for (const [name, value] of [
+    ['Time, element 1', '4.29185'],
+    ['Time, element 16', '9.15356'],
+    ['Element 1 to the front', '27.3'],
+  ] as const) {
+    await box.getByRole('textbox', { name, exact: true }).fill(value);
+    await box.getByRole('textbox', { name, exact: true }).press('Enter');
+  }
+  await box.getByRole('button', { name: 'Use this wedge' }).click();
+  await expect(field(page, 'Wedge angle')).toHaveValue('39');
+  await expect(field(page, 'Height of that point')).toHaveValue('5');
+  await expect(field(page, 'From that point to the front')).toHaveValue('27.3');
+
+  await step(page, /Material/);
+  await page.getByText('At another temperature').click();
+  const to = page.getByRole('textbox', { name: 'Temperature', exact: true });
+  await to.fill('45');
+  await to.press('Enter');
+  await page.getByRole('button', { name: 'Move the speeds' }).click();
+  await expect(page.getByText(/^Not known: .*Change of S speed/)).toBeVisible();
+  await page.getByRole('button', { name: 'Material: choose from library' }).click();
+  await page.getByRole('searchbox').fill('1018');
+  await page.getByRole('button', { name: 'Use Steel AISI 1018' }).click();
+  await page.getByText('At another temperature').click();
+  await to.fill('45');
+  await to.press('Enter');
+  await page.getByRole('button', { name: 'Move the speeds' }).click();
+  // 5922 - 0.8 x 30 and 3222 - 0.44 x 30.
+  await expect(page.getByRole('textbox', { name: /^Longitudinal speed/ })).toHaveValue('5898');
+  await expect(page.getByRole('textbox', { name: /^Shear speed/ })).toHaveValue('3209');
+});
+
+test('the library shows only what the technique of the group can use', async ({ page }) => {
+  await start(page);
+  await command(page, 'Open the library');
+  await page.getByRole('searchbox').fill('Example');
+  await page.getByRole('button', { name: 'Use Example array 5 MHz 64 elements' }).click();
+  await page.getByRole('button', { name: 'Probe: choose from library' }).click();
+  await page.getByRole('searchbox').fill('Example');
+  const rows = library(page).getByRole('list', { name: 'Probes' }).getByRole('listitem');
+  await expect(rows).toHaveCount(8);
+  await page.getByLabel(/^Only for group/).check();
+  await expect(rows).toHaveCount(4);
+});

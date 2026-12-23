@@ -18,6 +18,8 @@ const number = (field: Field) =>
     .min(LIMITS[field][0])
     .max(LIMITS[field][1])
     .nullable();
+/** Newer than the first files, so an older file may lack it. */
+const newer = (field: Field) => number(field).default(null);
 
 /** A link is shown as a link, so nothing but http may come in. */
 const link = z
@@ -54,6 +56,10 @@ export const materialSchema = z.object({
   attL4: number('material.attL4'),
   attT1: number('material.attT1'),
   attT4: number('material.attT4'),
+  /** At which the speeds hold, °C, and their change in m/s for each °C more. */
+  temperature: newer('material.temperature'),
+  cLT: newer('material.cLT'),
+  cTT: newer('material.cTT'),
 });
 
 export const probeSchema = z.object({
@@ -86,6 +92,9 @@ export const wedgeSchema = z.object({
   nominal: number('wedge.nominal'),
   angle: number('wedge.angle'),
   velocity: number('wedge.velocity'),
+  /** At which the speed holds, °C, and its change in m/s for each °C more. */
+  temperature: newer('wedge.temperature'),
+  velocityT: newer('wedge.velocityT'),
   reference: z.enum(CHOICES['wedge.reference']),
   /** Of the middle of element 1, or of the whole array, above the part. */
   height: number('wedge.height'),
@@ -200,6 +209,38 @@ export function withValue<T extends Material | Probe | Wedge>(
   return next;
 }
 
+/** Each speed with its change per degree. */
+const DRIFTS = {
+  material: [
+    ['cL', 'cLT'],
+    ['cT', 'cTT'],
+  ],
+  wedge: [['velocity', 'velocityT']],
+} as const;
+
+/**
+ * The record at another temperature: every speed moves by its change per degree, c = c0 + k (T - T0).
+ * `needs`: what must be known first. The record is then given back unchanged.
+ */
+export function atTemperature<T extends 'material' | 'wedge'>(
+  type: T,
+  record: T extends 'material' ? Material : Wedge,
+  to: number,
+): { record: typeof record; needs: Field[] } {
+  const r = record as unknown as Record<string, number | null>;
+  const pairs = DRIFTS[type].filter(([speed]) => r[speed] !== null);
+  const from = r.temperature ?? null;
+  const needs = [
+    ...(from === null ? ['temperature'] : []),
+    ...pairs.filter(([, k]) => r[k] === null).map(([, k]) => k),
+  ].map((k) => `${type}.${k}` as Field);
+  if (from === null || needs.length || from === to) return { record, needs };
+  let next = withValue(record as Material, 'temperature', to);
+  for (const [speed, k] of pairs)
+    next = withValue(next, speed, (r[speed] as number) + (r[k] as number) * (to - from));
+  return { record: next as typeof record, needs };
+}
+
 // ---- CSV and JSON ----
 
 const SUFFIX: Record<Quantity, string> = {
@@ -217,6 +258,8 @@ const SUFFIX: Record<Quantity, string> = {
   steps: '_1/mm',
   pace: '_mm/s',
   rate: '_Hz',
+  temperature: '_C',
+  drift: '_m/s/C',
 };
 
 const isNumber = (type: RecordType, key: string) => `${type}.${key}` in LIMITS;

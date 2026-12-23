@@ -157,8 +157,8 @@ The owner's document "UltraSim NDT: Full Product Specification" was compared wit
 | Set-up | Pulse width, filters, PRF, averaging, rectification, range, sampling; dead elements; apodisation; transfer correction; ACG | 13, built |
 | Warnings | Scan speed against PRF, aperture larger than the wedge, angle outside the range of the wedge, low beam quality; data lost by speed; scan speed and PRF units | 13, built |
 | Coverage | Page that shows what the sound never reached, and why | 13, built |
-| Library | Missing Evident, Eddyfi and Sonatest records; other makers where public data exists; filter by job and fit; computed wedges; steps to measure a wedge | 14 |
-| Materials | Duplex and more alloys with a source; speed against temperature; high-temperature wedges | 14 |
+| Library | Missing Evident, Eddyfi and Sonatest records; other makers where public data exists; filter by job and fit; computed wedges; steps to measure a wedge | 14, built |
+| Materials | Duplex and more alloys with a source; speed against temperature; high-temperature wedges | 14, built; Rexolite has no public change per degree (decision 131) |
 | Joints | Edge, flare-V, flare-bevel, compound bevel, backing strip, insert, repair weld, buttering, angular mismatch | 15 |
 | Joints | Cladding and overlay: two materials in one ray path | 15, needs the owner |
 | Parts | Elbow, reducer, tee, heads, nozzle set-through, slip-on and socket flange | 15 |

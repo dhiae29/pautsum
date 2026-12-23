@@ -7,10 +7,12 @@ import {
   readDxf,
   readLibrary,
   search,
+  suits,
   toCsv,
   toJson,
   withPart,
   type Entry,
+  type Group,
   type RecordType,
   sizeOf,
 } from '@ultrasim/core';
@@ -89,7 +91,12 @@ export interface Filter {
   complete: boolean;
   /** Case words of the probe in the project, when only fitting wedges are asked for. */
   fitting: string | null;
+  /** Only probes and wedges that the technique of this group can use. */
+  group: Group | null;
 }
+
+const suitsGroup = (e: Entry, g: Group) =>
+  e.type === 'probe' ? suits(g.kind, e.record) : e.type !== 'wedge' || e.record.wave === g.wave;
 
 export const filtered = (own: Entry[], f: Filter) =>
   search([...own, ...LIBRARY], f.text).filter(
@@ -97,6 +104,7 @@ export const filtered = (own: Entry[], f: Filter) =>
       e.type === f.type &&
       (!f.maker || (f.maker === 'own' ? isOwn(e) : e.record.maker === f.maker)) &&
       (!f.complete || missing(e).length === 0) &&
+      (!f.group || suitsGroup(e, f.group)) &&
       (f.fitting === null || (e.type === 'wedge' && fits(e.record, { fits: f.fitting }))),
   );
 

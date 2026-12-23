@@ -64,6 +64,7 @@ export const COMMANDS = {
     },
   },
   blocks: { label: t('command.blocks'), run: () => useUi.setState({ dialog: 'blocks' }) },
+  wedge: { label: t('command.wedge'), run: () => useUi.setState({ dialog: 'wedge' }) },
   units: { label: t('command.units'), run: () => useUi.setState({ dialog: 'units' }) },
   theme: {
     label: t('command.theme'),

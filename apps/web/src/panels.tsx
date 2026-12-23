@@ -5,8 +5,10 @@ import {
   weldsFor,
   withWeld,
   type PartKind,
+  type Material,
   type Project,
   type RecordType,
+  type Wedge,
   type WeldKind,
 } from '@ultrasim/core';
 import { memo, useDeferredValue } from 'react';
@@ -16,6 +18,7 @@ import { FlawForm, SignalForm } from './FlawPanels.tsx';
 import { CoverageForm, GroupForm } from './GroupPanels.tsx';
 import { ReportForm } from './ReportForm.tsx';
 import { JobForm } from './JobForm.tsx';
+import { Temperature } from './Temperature.tsx';
 import { PipeSizes } from './PipeSizes.tsx';
 import { choosePart, importDxf, keepRecord, putRecord } from './library.ts';
 import { noteText, notesOf, placeOf } from './notes.ts';
@@ -134,6 +137,11 @@ function RecordForm({ type, big, onlyOne }: { type: RecordType; big: boolean; on
             {t('record.keep')}
           </button>
         )}
+        {type === 'wedge' && (
+          <button className={button} onClick={() => useUi.setState({ dialog: 'wedge' })}>
+            {t('wedge.open')}
+          </button>
+        )}
         {record && type !== 'material' && (
           <button
             className={button}
@@ -177,6 +185,9 @@ function RecordForm({ type, big, onlyOne }: { type: RecordType; big: boolean; on
               <ValueField key={f} field={f} big={big} />
             ))}
           </div>
+          {type !== 'probe' && (
+            <Temperature key={record.id} type={type} record={record as Material | Wedge} />
+          )}
         </>
       )}
     </section>

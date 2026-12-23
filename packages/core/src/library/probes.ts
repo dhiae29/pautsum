@@ -352,6 +352,92 @@ AM-5MHz,AM,5,16,0.60,10`,
   { kind: 'linear' },
 );
 
+/** Tables of the maker's pages X0 to X6B. The case is the first three signs of the code; its wedges start with the same three. */
+const SONATEST = 'https://sonatest.com/products/phased-array/x-series/';
+const sonatest = [
+  ...read(
+    'Sonatest',
+    `${SONATEST}x0`,
+    `${ARRAY},note
+X0A-001 X0A-2.25M16EFC35-0.5x10-SQX5,X0A,2.25,16,0.5,10,
+X0A-002 X0A-5M16EFC35-0.5x10-SQX5,X0A,5,16,0.5,10,
+X0A-003 X0A-7.5M16EFC35-0.5x10-SQX5,X0A,7.5,16,0.5,10,
+X0A-004 X0A-10M16EFC35-0.5x10-SQX5,X0A,10,16,0.5,10,
+X0A-005 X0A-10M32EFC35-0.25x10-SQX5,X0A,10,32,0.25,10,`,
+    { kind: 'linear', date: '2026-12-23' },
+  ),
+  ...read(
+    'Sonatest',
+    `${SONATEST}x1`,
+    `${ARRAY},note
+X1A-001 X1A-5M10E-0.6x5-SQX2.5,X1A,5,10,0.6,5,
+X1A-002 X1A-10M10E-0.6x5-SQX2.5,X1A,10,10,0.6,5,
+X1B-001 X1B-10M16E-0.3x5-SQX2.5,X1B,10,16,0.3,5,`,
+    { kind: 'linear', date: '2026-12-23' },
+  ),
+  ...read(
+    'Sonatest',
+    `${SONATEST}x2`,
+    `${ARRAY},note
+X2A-002 X2A-5M16E-0.6x10-SQX2.5,X2A,5,16,0.6,10,
+X2A-003 X2A-7.5M16E-0.6x10-SQX2.5,X2A,7.5,16,0.6,10,
+X2A-004 X2A-10M16E-0.6x10-SQX2.5,X2A,10,16,0.6,10,
+X2A-005 X2A-10M32E-0.3x10-SQX2.5,X2A,10,32,0.3,10,
+X2B-001 X2B-5M32E-0.6x10-SQX2.5,X2B,5,32,0.6,10,
+X2B-002 X2B-7.5M32E-0.6x10-SQX2.5,X2B,7.5,32,0.6,10,
+X2B-005 X2B-2.25M32E-0.6x10 SQX2.5,X2B,2.25,32,0.6,10,
+X2B-006 X2B-5M64E-0.3x10 SQX2.5,X2B,5,64,0.3,10,
+X2B-007 X2B-10M32E-0.6x10 SQX2.5,X2B,10,32,0.6,10,
+X2B-008 X2B-10M64E-0.3x7 SQX2.5,X2B,10,64,0.3,7,
+X2B-009 X2B-15M64E-0.3x6 SQX2.5,X2B,15,64,0.3,6,`,
+    { kind: 'linear', date: '2026-12-23' },
+  ),
+  ...read(
+    'Sonatest',
+    `${SONATEST}x3`,
+    `${ARRAY},note
+X3A-001 X3A-2.25M48E-0.8x10-SQX2.5,X3A,2.25,48,0.8,10,
+X3A-002 X3A-3.5M64E-0.6x10-SQX2.5,X3A,3.5,64,0.6,10,
+X3A-003 X3A-5M64E-0.6x10-SQX2.5,X3A,5,64,0.6,10,
+X3A-004 X3A-10M64E-0.6x7-SQX2.5,X3A,10,64,0.6,7,`,
+    { kind: 'linear', date: '2026-12-23' },
+  ),
+  ...read(
+    'Sonatest',
+    `${SONATEST}x4`,
+    `${ARRAY},note
+X4Z-001 X4Z-2M8E-N50S-1x9-SQX2.5,,2,8,1,9,"The wedge is part of the probe, 50° shear"
+X4Z-002 X4Z-4M16E-N50S-0.5x9-SQX2.5,,4,16,0.5,9,"The wedge is part of the probe, 50° shear"`,
+    { kind: 'linear', date: '2026-12-23' },
+  ),
+  ...read(
+    'Sonatest',
+    `${SONATEST}x5`,
+    `${ARRAY},note
+X5A-001 X5A-2.25M16E-1x16-SQX2.5,X5A,2.25,16,1,16,
+X5A-002 X5A-5M16E-1x16-SQX2.5,X5A,5,16,1,16,
+X5A-003 X5A-2.25M16EHF-1x16-SQX2.5,X5A,2.25,16,1,16,Hard face
+X5A-004 X5A-5M16EHF-1x16-SQX2.5,X5A,5,16,1,16,Hard face`,
+    { kind: 'linear', date: '2026-12-23' },
+  ),
+  ...read(
+    'Sonatest',
+    `${SONATEST}x6a`,
+    `${ARRAY},note
+X6A-001 X6A-3.5M128E-0.75x10-SQX2.5,X6A,3.5,128,0.75,10,
+X6A-002 X6A-5M128E-0.75x10-SQX2.5,X6A,5,128,0.75,10,`,
+    { kind: 'linear', date: '2026-12-23' },
+  ),
+  ...read(
+    'Sonatest',
+    `${SONATEST}x6b`,
+    `${ARRAY},note
+X6B-005 X6B-0.5M64E-2x10-SQX5,X6B,0.5,64,2,10,
+X6B-006 X6B-1M64E-2x10-SQX5,X6B,1,64,2,10,`,
+    { kind: 'linear', date: '2026-12-23' },
+  ),
+];
+
 const example = { date: null, note: 'Example, not a real product' };
 export const PROBES = [
   ...read(
@@ -378,4 +464,5 @@ Example TOFD probe 10 MHz 6 mm,tofd,EX6,10,80,6`,
   ...eddyfi,
   ...waygate,
   ...zetec,
+  ...sonatest,
 ];

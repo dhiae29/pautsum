@@ -221,14 +221,27 @@ export const SIGNAL_FIELDS = [
   'length',
   'step',
 ].map((k) => `signal.${k}`);
-const MATERIAL_FIELDS = ['group', 'cL', 'cT', 'density', 'coarse', 'attL1', 'attL4', 'attT1', 'attT4'].map(
-  (k) => `material.${k}`,
-);
+const MATERIAL_FIELDS = [
+  'group',
+  'cL',
+  'cT',
+  'density',
+  'coarse',
+  'attL1',
+  'attL4',
+  'attT1',
+  'attT4',
+  'temperature',
+  'cLT',
+  'cTT',
+].map((k) => `material.${k}`);
 const WEDGE_FIELDS = [
   'wave',
   'nominal',
   'angle',
   'velocity',
+  'temperature',
+  'velocityT',
   'reference',
   'height',
   'front',
