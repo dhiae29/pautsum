@@ -383,3 +383,16 @@ Compared with the shape that was drawn, not with real steel. The corroded area i
 Sources: water: Marczak 1997, coefficients as printed at https://gorbatschow.github.io/SonarDocs/sound_speed_water_marczak.en and in the R package sonar, https://rdrr.io/cran/sonar/man/SpeedOfSoundPureWaterMarczak.html (looked at on 2026-12-23). Surface wave: Rayleigh 1885, the equation in PHYSICS.md W01. Shadow of a flaw: Kirchhoff and the rule of Babinet. TOFD curves: geometry.
 
 Not compared with real steel. Echoes that go back and forth in the water or in the delay line are not in the signals: only the warning speaks of them. The curve of a pipe is left out along the weld.
+
+## Zonal scan (phase 19)
+
+| What | Result |
+|---|---|
+| Zones on a single V of 16 mm: depths, places and direction of the face by hand | exact |
+| Beam to each bevel zone: angle to the face; distance from the middle of the zone; path (2 T - z) / cos of its angle | within 0.3 degrees; within 0.05 mm; within 0.05 mm |
+| Upright root face with 70 degrees as the last angle: 20 degrees from square, and a warning | pass |
+| Other angles from square on five bevels: most zones that have a beam | within 0.5 degrees |
+| Lack of fusion 2 mm high in one zone: highest in its own strip; place of the echo; next strips; strips further away | over 100 %; within 0.3 mm; at least 6 dB less; under the gate |
+| 20 dB of lost contact: height of the echo | a tenth, within 0.005 |
+
+Source: geometry and Snell's law. No real zonal block was compared. A beam is wider than a small zone, so the next strip hears a flaw near the border: that is shown, not hidden.

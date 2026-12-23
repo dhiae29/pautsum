@@ -5,7 +5,7 @@ import {
   flawSchema,
   formatNumber,
   flawsToSuggest,
-  GATE_FIELDS,
+  gateFields,
   MOST_FLAWS,
   newFlaw,
   placeOfClock,
@@ -279,7 +279,7 @@ export function SignalForm({ big }: { big: boolean }) {
           <h3 className="font-semibold">{t('signals.gates', { name: group.name })}</h3>
           <p className="mt-1 text-xs text-mute">{t('signals.gatesText')}</p>
           <div className={grid}>
-            {GATE_FIELDS.map((f) => (
+            {gateFields(group).map((f) => (
               <ValueField key={f} field={f} big={big} />
             ))}
           </div>

@@ -1,5 +1,14 @@
 # Changelog
 
+## Zonal scan (phase 19, 2026-12-23)
+
+- A new kind of group for arrays: the fusion face is cut into zones, and each zone gets one beam. The app chooses its elements, angle and focus, so that it meets the face at the angle you ask for.
+- Strip chart: one strip for each zone with the height and the place of the echo, and a strip for the contact of the probe.
+- Contact lost: type how much and where, and see that a quiet strip there says nothing.
+- Warnings for zones without a beam and for zones met at another angle, such as an upright root face.
+- New template: zonal scan.
+- Fixed: the weld was hatched as "not reached" when no group counts for the coverage.
+
 ## More techniques (phase 18, 2026-12-23)
 
 - Through-transmission: two probes that face each other. A flaw takes sound away.

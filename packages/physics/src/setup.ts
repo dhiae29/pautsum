@@ -100,8 +100,7 @@ export function reviewSetup(project: Project, plans: readonly GroupPlan[]): Setu
       const { legFrom, legTo } = group;
       const legs = hasTwo(group.kind) ? 0 : legTo;
       const need = Math.max(
-        group.gateATo,
-        group.gateBTo,
+        ...(group.kind === 'zonal' ? [] : [group.gateATo, group.gateBTo]),
         ...plan.beams.map((b) => b.legs.slice(0, Math.max(legFrom, legs)).reduce((s, l) => s + l.length, 0)),
       );
       if (need > group.range + 1e-9) notes.push({ code: 'rangeShort', ...at, need });

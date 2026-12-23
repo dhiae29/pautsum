@@ -20,6 +20,8 @@ export interface Screen {
   noise: Float32Array;
   /** Height of the noise for each sample of each beam. */
   grain: Float32Array;
+  /** What is left of the sound at each place of the scan, there and back. */
+  contact: Float32Array;
   /** The mean of all places, taken off every signal: what is the same everywhere goes. Up to the back wall. */
   mean?: Signal;
 }
@@ -79,9 +81,18 @@ export function screenOf(project: Project, group: Group, signals: GroupSignals):
       grain[i] = level * h * (signals.disc ? far : Math.sqrt(far));
     }
   }
-  const screen: Screen = { signals, scale, gain, noise: noiseOf(), grain };
+  const screen: Screen = { signals, scale, gain, noise: noiseOf(), grain, contact: contactOf(project) };
   if (group.kind === 'tofd' && group.lateral === 'removed') screen.mean = meanOf(screen, project, group);
   return screen;
+}
+
+/** What is left of the sound at each place, for the places where the contact is lost. */
+export function contactOf(project: Project): Float32Array {
+  const { lost, lostFrom, lostTo, length, step } = project.signal;
+  return Float32Array.from({ length: placesOf(project) }, (_, k) => {
+    const y = -length / 2 + k * step;
+    return lost > 0 && y >= lostFrom - 1e-9 && y <= lostTo + 1e-9 ? 10 ** (-lost / 20) : 1;
+  });
 }
 
 /** Mean signal of the whole scan. It ends two waves before the back wall, which stays as it is. */
@@ -102,7 +113,11 @@ function meanOf(screen: Screen, project: Project, group: Group): Signal {
 }
 
 /** One signal on the screen, carrier taken out, at one place of the scan. null as the place: all flaws in the middle. */
-export function signalAt({ signals, gain, noise, grain, mean }: Screen, beam: number, place: number) {
+export function signalAt(
+  { signals, gain, noise, grain, contact, mean }: Screen,
+  beam: number,
+  place: number,
+) {
   const { samples, walls, flaws } = signals;
   const from = beam * samples;
   const re = new Float32Array(samples);
@@ -136,7 +151,7 @@ export function signalAt({ signals, gain, noise, grain, mean }: Screen, beam: nu
       im[k] = (im[k] as number) + g * (noise[i + 1] as number);
     }
   for (let k = 0; k < samples; k++) {
-    const a = gain[from + k] as number;
+    const a = (gain[from + k] as number) * (contact[place] ?? 1);
     re[k] = (re[k] as number) * a;
     im[k] = (im[k] as number) * a;
     if (!mean) continue;
@@ -193,10 +208,26 @@ const gateOf = (g: Group, name: GateName): Gate => ({
 });
 
 /**
- * The gates of one signal. When gate I is on and finds an echo, A and B count from where that echo first reaches the
- * level of gate I. Without an echo in I they stay where they are, counted from the surface.
+ * The gates of one signal. A beam of a zonal scan has one gate, round its own zone. When gate I is on and finds an
+ * echo, A and B count from where that echo first reaches the level of gate I. Without an echo in I they stay where they are, counted from the surface.
  */
-export function gatesOf(group: Group, height: ArrayLike<number>, dt: number, c: number): Gate[] {
+export function gatesOf(
+  given: Group,
+  beam: Pick<Beam, 'zone'> | undefined,
+  height: ArrayLike<number>,
+  dt: number,
+  c: number,
+): Gate[] {
+  const zone = beam?.zone;
+  const group = zone
+    ? {
+        ...given,
+        gateAFrom: Math.max(0, zone.path - given.zoneGate),
+        gateATo: zone.path + given.zoneGate,
+        gateBTo: 0,
+        gateITo: 0,
+      }
+    : given;
   const [i, a, b] = [gateOf(group, 'I'), gateOf(group, 'A'), gateOf(group, 'B')];
   const on = (g: Gate) => g.to > g.from;
   let shift = 0;
@@ -249,6 +280,8 @@ export function placeOn(beam: Beam, path: number): { x: number; z: number; leg: 
 export interface Scans {
   /** C-scan: in gate A, for each beam. */
   top: Float32Array;
+  /** Strip chart: way of that echo against the zone of the beam, metres. NaN: under the gate. null: no zones. */
+  shift: Float32Array | null;
   /** D-scan: at each depth, over all beams. */
   side: Float32Array;
   depths: { from: number; to: number; rows: number };
@@ -276,6 +309,7 @@ export function scansOf(screen: Screen, group: Group, plan: GroupPlan, places: n
       leg[b * samples + k] = at.leg;
     }
   const top = new Float32Array(places * beams);
+  const shift = plan.beams[0]?.zone ? new Float32Array(places * beams).fill(NaN) : null;
   const wall = mapsWall(group, plan) ? new Float32Array(places * beams).fill(NaN) : null;
   const side = new Float32Array(places * rows);
   const end = new Float32Array(beams * samples);
@@ -286,9 +320,11 @@ export function scansOf(screen: Screen, group: Group, plan: GroupPlan, places: n
     let last: Float32Array | null = null;
     for (let b = 0; b < beams; b++) {
       const now = heights(signalAt(screen, b, p));
-      const gate = gatesOf(group, now, dt, c).find((g) => g.name === 'A');
-      top[p * beams + b] = gate ? (readGate(gate, now, dt, c)?.height ?? 0) : 0;
+      const gate = gatesOf(group, plan.beams[b], now, dt, c).find((g) => g.name === 'A');
+      const read = gate && readGate(gate, now, dt, c);
+      top[p * beams + b] = read?.height ?? 0;
       const beam = plan.beams[b] as Beam;
+      if (shift && beam.zone && read?.over) shift[p * beams + b] = read.path - beam.zone.path;
       const first = wall && gate ? firstInGate(gate, now, dt, c) : null;
       const at = first && placeOn(beam, first.path);
       if (wall && at) wall[p * beams + b] = Math.abs(at.z - beam.entry[1]);
@@ -305,7 +341,7 @@ export function scansOf(screen: Screen, group: Group, plan: GroupPlan, places: n
       last = now;
     }
   }
-  return { top, side, wall, end, depths: { from, to, rows } };
+  return { top, shift, side, wall, end, depths: { from, to, rows } };
 }
 
 /**

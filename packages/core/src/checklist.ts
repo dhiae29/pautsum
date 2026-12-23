@@ -14,6 +14,7 @@ export const TECHNIQUE: Record<GroupKind, Technique> = {
   sector: 'pa',
   linear: 'pa',
   compound: 'pa',
+  zonal: 'pa',
   tofd: 'tofd',
   tfm: 'tfm',
 };

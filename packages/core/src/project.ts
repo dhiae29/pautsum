@@ -107,6 +107,10 @@ export const projectSchema = z
         step: ranged('signal.step'),
         /** Files made before the wall map do not have it. */
         wallLimit: ranged('signal.wallLimit').default(0),
+        /** Places where the probe lost its contact, and how much is lost there and back. */
+        lost: ranged('signal.lost').default(0),
+        lostFrom: ranged('signal.lostFrom').default(0),
+        lostTo: ranged('signal.lostTo').default(0),
         prf: ranged('signal.prf'),
         averages: ranged('signal.averages').int(),
         sampling: ranged('signal.sampling'),
@@ -145,6 +149,9 @@ const SIGNAL: Project['signal'] = {
   length: mm(100),
   step: mm(1),
   wallLimit: 0,
+  lost: 0,
+  lostFrom: 0,
+  lostTo: mm(10),
   prf: 1000,
   averages: 1,
   sampling: 100e6,

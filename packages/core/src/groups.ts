@@ -44,6 +44,10 @@ export const groupSchema = z
     legTo: whole('group.legTo'),
     pcs: number('group.pcs'),
     depth: number('group.depth'),
+    /** Files made before the zonal scan do not have these three. */
+    zoneHeight: number('group.zoneHeight').default(mm(3)),
+    zoneTilt: number('group.zoneTilt').default(0),
+    zoneGate: number('group.zoneGate').default(mm(3)),
     gain: number('group.gain'),
     gateAFrom: number('group.gateAFrom'),
     gateATo: number('group.gateATo'),
@@ -106,7 +110,8 @@ export type Group = z.infer<typeof groupSchema>;
 export type GroupKind = Group['kind'];
 
 /** These steer with several elements. The others use one fixed beam. */
-export const isArray = (kind: GroupKind) => ['sector', 'linear', 'compound', 'single'].includes(kind);
+export const isArray = (kind: GroupKind) =>
+  ['sector', 'linear', 'compound', 'zonal', 'single'].includes(kind);
 /** These need a probe with several elements. */
 export const usesElements = (kind: GroupKind) => isArray(kind) || kind === 'tfm';
 /** Two probes that face each other across the weld. */
@@ -153,6 +158,9 @@ export const START: Omit<Group, 'name' | 'probe' | 'wedge' | 'kind' | 'wave'> = 
   legTo: 2,
   pcs: mm(58),
   depth: mm(10),
+  zoneHeight: mm(3),
+  zoneTilt: 0,
+  zoneGate: mm(3),
   gain: 0,
   gateAFrom: mm(5),
   gateATo: mm(60),
@@ -230,6 +238,10 @@ export const GATE_FIELDS: Field[] = [
   'group.gateILevel',
 ];
 
+/** The gates this group shows. In a zonal scan every beam has a gate round its own zone, so only its level is asked. */
+export const gateFields = (g: Group): Field[] =>
+  g.kind === 'zonal' ? ['group.gain', 'group.gateALevel'] : GATE_FIELDS;
+
 /** Pulser and receiver of a group. TFM records everything and shows no A-scan of its own. */
 export const pulserFields = (g: Group): (Field | ChoiceField)[] => [
   'group.pulseWidth',
@@ -256,6 +268,14 @@ export function groupFields(g: Group): (Field | ChoiceField)[] {
     surface: [],
     tofd: [...(phased ? array : []), 'group.pcs', ...(fixed ? [] : (['group.angle'] as const))],
     'pitch-catch': [...(phased ? array : []), 'group.pcs', ...(fixed ? [] : (['group.angle'] as const))],
+    zonal: [
+      'group.active',
+      'group.zoneHeight',
+      'group.zoneTilt',
+      'group.zoneGate',
+      'group.angleFrom',
+      'group.angleTo',
+    ],
     tandem: ['group.depth', ...(fixed ? [] : (['group.angle'] as const))],
     tfm: [
       ...array,
@@ -273,14 +293,15 @@ export function groupFields(g: Group): (Field | ChoiceField)[] {
   const fields: (Field | ChoiceField)[] = [
     'group.kind',
     ...(g.kind === 'tofd' || g.kind === 'tfm' ? [] : (['group.wave'] as const)),
-    ...(isPair(g.kind) || g.kind === 'tandem' || g.kind === 'tfm' ? [] : (['group.look'] as const)),
+    ...(isPair(g.kind) || ['tandem', 'tfm', 'zonal'].includes(g.kind) ? [] : (['group.look'] as const)),
     ...(canScanBeam(g.kind) ? (['group.scan'] as const) : []),
     ...(g.kind === 'tofd' ? (['group.lateral'] as const) : []),
     'group.face',
     ...(isPair(g.kind) ? [] : (['group.side'] as const)),
     ...(g.kind === 'tandem' ? [] : (['group.offset'] as const)),
     ...own[g.kind],
-    ...(isArray(g.kind)
+    ...(g.kind === 'zonal' ? (['group.apodisation'] as const) : []),
+    ...(isArray(g.kind) && g.kind !== 'zonal'
       ? ([
           'group.focusOn',
           ...(g.focusOn === 'none' ? [] : (['group.focus'] as const)),
@@ -291,7 +312,9 @@ export function groupFields(g: Group): (Field | ChoiceField)[] {
       : []),
     ...(hasTwo(g.kind) || g.kind === 'tfm' || g.kind === 'surface'
       ? []
-      : (['group.legFrom', 'group.legTo'] as const)),
+      : g.kind === 'zonal'
+        ? (['group.legTo'] as const)
+        : (['group.legFrom', 'group.legTo'] as const)),
   ];
   return still ? fields.filter((f) => f !== 'group.travel') : fields;
 }

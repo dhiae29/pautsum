@@ -17,7 +17,7 @@ import {
   type Section,
   OPEN_ACCESS,
 } from '@ultrasim/core';
-import { planGroup, type Beam, type GroupPlan } from './beams.ts';
+import { planGroup, planOnBlock, type Beam, type GroupPlan } from './beams.ts';
 import {
   alongPart,
   earsOf,
@@ -226,7 +226,10 @@ export function holesOn(
   const still: Group = { ...inSeen(group), face: 'top', skew: 0, travel: 0, side: 'before', offset: 0 };
   // Tandem: the reference is what one of its probes hears alone.
   if (still.kind === 'tandem') still.kind = 'conventional';
-  const blockPlan = planGroup(block, still);
+  const blockPlan =
+    still.kind === 'zonal'
+      ? planOnBlock(block, still, planGroup(project, group).beams)
+      : planGroup(block, still);
   const made = stationsOf(block, still, blockPlan);
   if (typeof made === 'string') return made;
   const pair = isPair(still.kind);

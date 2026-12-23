@@ -61,3 +61,25 @@ test('surface wave: a beam along the surface, and the app says that it has no si
     timeout: 60_000,
   });
 });
+
+test('zonal scan: strip chart, the zone in words, and lost contact', async ({ page }) => {
+  await open(page, /zonal scan/);
+  await signals(page).getByRole('button', { name: 'Strip chart' }).click({ timeout: 60_000 });
+  await expect(signals(page).getByTestId('strip')).toContainText('Zone from 0 mm to 2.8 mm deep.');
+  await expect(
+    page.getByText('One zone is met at the wrong angle, up to 20° from square').first(),
+  ).toBeVisible();
+  await step(page, /^Groups/);
+  await expect(page.getByTestId('zone')).toContainText('from square after');
+  // Only what a zonal scan needs: no first element, one gate level.
+  await expect(page.getByLabel('First element')).toBeHidden();
+  await step(page, /^Signals/);
+  await expect(page.getByLabel('Gate A from')).toBeHidden();
+  const lost = page.getByRole('textbox', { name: /^Contact lost, there and back/ });
+  await lost.fill('20');
+  await lost.press('Enter');
+  await expect(signals(page).getByTestId('strip')).toContainText('Contact lost here: 20 dB less', {
+    timeout: 60_000,
+  });
+  await axe(page);
+});

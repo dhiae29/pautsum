@@ -30,6 +30,7 @@ import {
 } from './surface.ts';
 import { surfaceSpeed } from './scatter.ts';
 import { metalOf, trace, type Leg } from './trace.ts';
+import { waysTo, offSquare, zonesOf, type Zone } from './zones.ts';
 import { DEG, ONE_WAY_SPREAD, refract, spread, type Wave } from './waves.ts';
 
 export interface Beam {
@@ -54,6 +55,8 @@ export interface Beam {
   legs: Leg[];
   /** The surface it stands on, when that is not the one of the group. */
   face?: Group['face'];
+  /** Zonal scan: the piece of the fusion face this beam looks after, the way to it and the angle it is met at. */
+  zone?: Zone & { path: number; off: number };
   /** The probe cannot stand between the beam before this one and here: what lies between them is not scanned. */
   afterGap?: true;
 }
@@ -79,6 +82,10 @@ export type Trouble =
   /** Angles that this wedge cannot make. */
   | { code: 'noWave'; count: number }
   | { code: 'zoneOutside' }
+  /** Zones without a beam: no way from the array to them, or no fusion face at all (0). */
+  | { code: 'zoneFar'; count: number }
+  /** Zones that are met more than a degree beside the angle that was asked for. */
+  | { code: 'zoneOff'; count: number; worst: number }
   /** This part cannot be looked at along its weld, or scanned the way of the beam. */
   | { code: 'notAlong' };
 
@@ -372,7 +379,7 @@ export function fixedAngle(g: Group, c: number): number | null {
 const MOVE = 2e-3;
 
 /** Pairs and tandems stand square to the weld. */
-export const skewOf = (g: Group) => (hasTwo(g.kind) || g.kind === 'tfm' ? 0 : g.skew);
+export const skewOf = (g: Group) => (hasTwo(g.kind) || g.kind === 'tfm' || g.kind === 'zonal' ? 0 : g.skew);
 
 function settingOf(project: Project, group: Group): Setting | null {
   const both = speeds(project.material, group.wave);
@@ -395,6 +402,10 @@ export function raysBetween(project: Project, group: Group, a: Beam, b: Beam, n:
     return legsFrom(set, at, way, skewOf(group), a.angle + ((b.angle - a.angle) * i) / n);
   });
 }
+
+/** The beams of a zonal group on a block that has no fusion face: the same elements, angles and focus. */
+export const planOnBlock = (block: Project, group: Group, beams: readonly Beam[]): GroupPlan =>
+  planFree(block, group, beams);
 
 /** The beams of a group from every place where its probe can stand. */
 export function planGroup(project: Project, group: Group): GroupPlan {
@@ -450,7 +461,7 @@ export function planGroup(project: Project, group: Group): GroupPlan {
   return plan;
 }
 
-function planFree(project: Project, group: Group): GroupPlan {
+function planFree(project: Project, group: Group, laws?: readonly Beam[]): GroupPlan {
   const { wave, probe, wedge } = group;
   const { material } = project;
   const bulk = (wave === 'L' ? material.cL : material.cT) ?? 0;
@@ -530,7 +541,14 @@ function planFree(project: Project, group: Group): GroupPlan {
       return plan;
     }
     const places = Math.floor((count - first + 1 - active) / group.step) + 1;
-    if (group.kind === 'sector') for (const a of angles(group)) push(beamOf(set, aperture(frame, first), a));
+    if (laws) {
+      for (const { elements, angle, focus } of laws) {
+        const beam = elements && beamOf(set, aperture(frame, elements[0]), angle);
+        push(beam ? { ...beam, focus } : null);
+      }
+    } else if (group.kind === 'zonal') zonal(frame);
+    else if (group.kind === 'sector')
+      for (const a of angles(group)) push(beamOf(set, aperture(frame, first), a));
     else if (group.kind === 'linear')
       for (let i = 0; i < places; i++)
         push(beamOf(set, aperture(frame, first + i * group.step), group.angle));
@@ -617,6 +635,75 @@ function planFree(project: Project, group: Group): GroupPlan {
   )
     plan.trouble.push({ code: 'exitOutside' });
   return plan;
+
+  /** One beam for each zone of the fusion face, from the elements whose beam enters where it must. */
+  function zonal(frame: Frame) {
+    const up = group.face === 'top' ? 1 : -1;
+    const flat = group.face === 'top' || group.face === 'bottom';
+    const zones = flat && canLookAlong(project) ? zonesOf(set.section, way, group.zoneHeight) : [];
+    const { cL, cT } = set;
+    let [far, off, worst] = [zones.length ? 0 : -1, 0, 0];
+    for (const zone of zones) {
+      const ways = waysTo(set.section, zone, way, up, {
+        tilt: group.zoneTilt,
+        least: group.angleFrom,
+        most: group.angleTo,
+        legs: group.legTo,
+        wave,
+        cL,
+        cT,
+      });
+      let found: Beam | null = null;
+      for (const aim of ways) {
+        const beam = steer(frame, aim, nearestTo(set.surface, (aim.legs[0] as Leg).a));
+        if (!beam) continue;
+        found = { ...beam, legs: beam.legs.slice(0, aim.legs.length) };
+        break;
+      }
+      if (!found) {
+        far++;
+        continue;
+      }
+      const { legs } = found;
+      const last = legs.at(-1) as Leg;
+      const l = Math.hypot(last.b[0] - last.a[0], last.b[1] - last.a[1]);
+      const dir: Point = [(last.b[0] - last.a[0]) / l, (last.b[1] - last.a[1]) / l];
+      const met = offSquare(dir, zone.out);
+      const rest = Math.hypot(zone.at[0] - last.a[0], zone.at[1] - last.a[1]);
+      const path = legs.slice(0, -1).reduce((sum, leg) => sum + leg.length, rest);
+      if (Math.abs(met - group.zoneTilt) > 1) [off, worst] = [off + 1, Math.max(worst, met)];
+      plan.beams.push({ ...found, focus: path, zone: { ...zone, path, off: met } });
+    }
+    if (far) plan.trouble.push({ code: 'zoneFar', count: Math.max(0, far) });
+    if (off) plan.trouble.push({ code: 'zoneOff', count: off, worst });
+  }
+
+  /** The elements whose beam enters nearest to `enter`, with the angle put right until it passes the zone. */
+  function steer(frame: Frame, aim: { angle: number; legs: Leg[] }, enter: number): Beam | null {
+    let best: { beam: Beam; from: number } | null = null;
+    const miss = (b: Beam) => Math.abs(b.s - enter);
+    for (let from = 1; from + active - 1 <= count; from++) {
+      const beam = beamOf(set, aperture(frame, from), aim.angle);
+      if (beam && (!best || miss(beam) < miss(best.beam))) best = { beam, from };
+    }
+    // Further than one element away: the array ends before the place it is needed.
+    if (!best || miss(best.beam) > row.pitch) return null;
+    const deep = aim.legs.reduce((sum, l) => sum + Math.abs(l.b[1] - l.a[1]), 0);
+    const { from } = best;
+    const target = way * enter + deep * Math.tan(aim.angle * DEG);
+    const error = (angle: number) => {
+      const b = beamOf(set, aperture(frame, from), angle);
+      return b ? way * b.s + deep * Math.tan(angle * DEG) - target : NaN;
+    };
+    let [low, high] = [Math.max(0.1, aim.angle - 6), Math.min(88, aim.angle + 6)];
+    if (!(error(low) * error(high) < 0)) return null;
+    for (let i = 0; i < 40; i++) {
+      const middle = (low + high) / 2;
+      if (error(middle) > 0) high = middle;
+      else low = middle;
+    }
+    return beamOf(set, aperture(frame, from), (low + high) / 2);
+  }
 
   /** Place where the beam of this probe enters the part. */
   function entryOf(frame: Frame): number {

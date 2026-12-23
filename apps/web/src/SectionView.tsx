@@ -30,6 +30,7 @@ import {
   type PointerEvent,
 } from 'react';
 import { useTranslation } from 'react-i18next';
+import { noneCounted } from './notes.ts';
 import { NumberField } from './NumberField.tsx';
 import { drawnOf, useCoverage } from './plan.ts';
 import { drawEchoes, echoesAt, placeNow, shownOf, useField, useSignals, wantSignals } from './signals.ts';
@@ -153,7 +154,8 @@ export function SectionView({ readOnly = false, fixed = false }: { readOnly?: bo
     g.clearRect(0, 0, size.w, size.h);
     const color = colorsOf(document.documentElement);
     drawSection(g, seen, view, color, selected);
-    if (coverage && show.coverage && !turned) drawCoverage(g, coverage, view, color);
+    if (coverage && show.coverage && !turned && !noneCounted(project.groups))
+      drawCoverage(g, coverage, view, color);
     // An old picture would lie beside the new beams, so only what belongs to this project is drawn.
     const shown = show.echoes && signals.of === project ? shownOf(signals, active) : null;
     if (shown) {

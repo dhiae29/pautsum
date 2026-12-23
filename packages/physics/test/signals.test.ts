@@ -185,9 +185,11 @@ it('gates A and B follow the echo in gate I', () => {
   const c = 6000;
   // One echo at 30 mm: sample 1000.
   const line = Array.from({ length: 3000 }, (_, k) => 90 * Math.exp(-(((k - 1000) / 10) ** 2)));
-  expect(gatesOf(g, line, dt, c)).toEqual([expect.objectContaining({ name: 'A', from: 0.01, to: 0.02 })]);
+  expect(gatesOf(g, undefined, line, dt, c)).toEqual([
+    expect.objectContaining({ name: 'A', from: 0.01, to: 0.02 }),
+  ]);
   const follow = { ...g, gateIFrom: 0.02, gateITo: 0.04, gateILevel: 45 };
-  const a = gatesOf(follow, line, dt, c).find((x) => x.name === 'A');
+  const a = gatesOf(follow, undefined, line, dt, c).find((x) => x.name === 'A');
   // It reaches half at 8.3 samples before the top.
   expect(a?.from).toBeCloseTo(0.01 + (992 * dt * c) / 2, 9);
   expect(readGate({ name: 'A', from: 0.029, to: 0.031, level: 50 }, line, dt, c)).toMatchObject({

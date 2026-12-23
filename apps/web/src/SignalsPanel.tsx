@@ -30,7 +30,7 @@ function Readings(look: Look) {
     const equal = disc && against !== null ? equalDisc(against, project.signal.disc) : null;
     return { name, over, values: { top, against, equal, path, ...whereIs(look, path) } };
   };
-  const gates = gatesOf(group, height, dt, c).flatMap((gate) => {
+  const gates = gatesOf(group, shown.plan.beams[beam], height, dt, c).flatMap((gate) => {
     const r = readGate(gate, height, dt, c);
     return r ? [column(t('signals.gate', { name: gate.name }), r.height, r.path, r.over)] : [];
   });
@@ -105,20 +105,23 @@ function Readings(look: Look) {
           })}
         </tbody>
       </table>
-      {!pair && !needsFlat(group) && group.kind !== 'through' && group.gateATo > group.gateAFrom && (
-        <p className="mt-2 flex items-center gap-2 border-t border-line pt-1">
-          <DropChoice />
-          <span className="text-mute">
-            {t(drop ? 'signals.length' : 'signals.lengthNone', { drop: wanted })}
-          </span>
-          {drop && (
-            <span dir="ltr" className="num" data-testid="half-drop">
-              {text(drop.length, 'length')}
+      {!pair &&
+        !needsFlat(group) &&
+        group.kind !== 'through' &&
+        (group.kind === 'zonal' || group.gateATo > group.gateAFrom) && (
+          <p className="mt-2 flex items-center gap-2 border-t border-line pt-1">
+            <DropChoice />
+            <span className="text-mute">
+              {t(drop ? 'signals.length' : 'signals.lengthNone', { drop: wanted })}
             </span>
-          )}
-          <Explain id="halfDrop" />
-        </p>
-      )}
+            {drop && (
+              <span dir="ltr" className="num" data-testid="half-drop">
+                {text(drop.length, 'length')}
+              </span>
+            )}
+            <Explain id="halfDrop" />
+          </p>
+        )}
       <p className="mt-2 text-mute">{t('signals.marksHint')}</p>
       {marks && (
         <button className={`${button} mt-1`} onClick={() => useUi.setState({ marks: null })}>
@@ -139,7 +142,17 @@ function scansFor({ group, screen, project, scans }: Shown): Scan[] {
   if (group.kind === 'tandem') return ['along', 'top'];
   const merged: Scan[] = project.groups.filter(isMerged).length > 1 ? ['merged'] : [];
   return screen.signals.beams > 1
-    ? [...(scans.wall ? (['wall'] as const) : []), 'sector', 'along', 'top', 'side', 'end', ...merged, 'list']
+    ? [
+        ...(scans.shift ? (['strip'] as const) : []),
+        ...(scans.wall ? (['wall'] as const) : []),
+        'sector',
+        'along',
+        'top',
+        'side',
+        'end',
+        ...merged,
+        'list',
+      ]
     : ['along', 'side', ...merged, 'list'];
 }
 
@@ -177,6 +190,22 @@ function Panel({ shown, stale }: { shown: Shown; stale: boolean }) {
   const tofd = group.kind === 'tofd';
   const wall = scan === 'wall' ? wallScale(shown) : null;
   const here = wall?.wall[place * beams + beam] ?? NaN;
+  /** The chosen strip at the chosen place, in words. */
+  const stripText = () => {
+    const { zone } = plan.beams[beam] as Beam;
+    if (!zone) return null;
+    const at = place * beams + beam;
+    const shift = shown.scans.shift?.[at] ?? NaN;
+    const kept = screen.contact[place] ?? 1;
+    return [
+      t('signals.stripZone', { from: text(zone.from, 'length'), to: text(zone.to, 'length') }),
+      t('signals.stripEcho', { height: Math.round(shown.scans.top[at] as number) }),
+      Number.isNaN(shift) ? '' : t('signals.stripShift', { shift: text(shift, 'length') }),
+      kept < 1
+        ? t('signals.stripLost', { lost: factText(project.signal.lost, 'level', unit, i18n.language) })
+        : '',
+    ].join(' ');
+  };
   const share = (v: number) => percent(v, unit, i18n.language);
   // A cross-section made by steering, by stepping along the array, or by moving the probe has its own name.
   const across = { linear: 'linear', conventional: 'across' } as const;
@@ -299,6 +328,11 @@ function Panel({ shown, stale }: { shown: Shown; stale: boolean }) {
             t(group.look === 'along' ? 'signals.turned' : 'signals.flush')}{' '}
           {tofd && group.lateral === 'removed' && t('signals.lateralOff')} {t('signals.model')}
         </p>
+        {scan === 'strip' && (
+          <p data-testid="strip" className="text-ink">
+            {stripText()}
+          </p>
+        )}
         {wall?.least && (
           <p data-testid="wall" className="text-ink">
             {t('signals.wallLeast', {

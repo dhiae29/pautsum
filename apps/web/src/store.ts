@@ -4,7 +4,7 @@ import {
   findProblem,
   frameOn,
   FLAW_FIELDS,
-  GATE_FIELDS,
+  gateFields,
   groupFields,
   pulserFields,
   PARTS,
@@ -201,7 +201,7 @@ export function fieldsOf(project: Project, section: Section, index?: number): st
     return [
       ...signalFields(project),
       ...SPEED_FIELDS,
-      ...(group ? [...GATE_FIELDS, ...pulserFields(group)] : []),
+      ...(group ? [...gateFields(group), ...pulserFields(group)] : []),
     ];
   if (section === 'group') return group ? groupFields(group) : [];
   if (section !== 'probe') return [];
@@ -227,6 +227,9 @@ const SIGNAL_FIELDS = [
   'length',
   'step',
   'wallLimit',
+  'lost',
+  'lostFrom',
+  'lostTo',
 ].map((k) => `signal.${k}`);
 /** The flat reflector is asked for only when it is the reference. */
 export const signalFields = ({ signal, groups }: Project) =>
@@ -234,7 +237,10 @@ export const signalFields = ({ signal, groups }: Project) =>
     (f) =>
       (f !== 'signal.disc' || signal.correction === 'dgs') &&
       // A wall map needs a group that can look straight down.
-      (f !== 'signal.wallLimit' || groups.some((g) => g.wave === 'L' && !isPair(g.kind))),
+      (f !== 'signal.wallLimit' || groups.some((g) => g.wave === 'L' && !isPair(g.kind))) &&
+      // Lost contact is asked for with a zonal scan. It holds for all groups, so it stays in sight while it is set.
+      (f !== 'signal.lost' || signal.lost > 0 || groups.some((g) => g.kind === 'zonal')) &&
+      (!['signal.lostFrom', 'signal.lostTo'].includes(f) || signal.lost > 0),
   );
 const MATERIAL_FIELDS = [
   'group',

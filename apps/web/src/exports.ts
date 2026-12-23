@@ -11,6 +11,7 @@ import {
   fitView,
   LABEL,
 } from '@ultrasim/render';
+import { noneCounted } from './notes.ts';
 import { saveBlob, saveText } from './files.ts';
 import i18n, { direction } from './i18n/index.ts';
 import { drawnOf, useCoverage } from './plan.ts';
@@ -50,7 +51,8 @@ export function picture(project: Project, width: number, height: number): HTMLCa
   const view = fitView(seen, width, height, LABEL.field, plans);
   drawSection(g, seen, view, color, '');
   const { coverage, of } = useCoverage.getState();
-  if (coverage && of === project && show.coverage && !along) drawCoverage(g, coverage, view, color);
+  if (coverage && of === project && show.coverage && !along && !noneCounted(project.groups))
+    drawCoverage(g, coverage, view, color);
   drawBeams(g, plans, view, color, active, beam);
   drawObstructions(g, seen, view, color);
   drawFlaws(g, seen, view, color, -1);

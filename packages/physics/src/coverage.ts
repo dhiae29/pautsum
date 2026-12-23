@@ -124,7 +124,7 @@ export interface Coverage {
   /** Groups that were not counted, and why. */
   skipped: {
     group: number;
-    why: 'oneBeam' | 'oneZone' | 'noPulse' | 'tfm' | 'along' | 'through' | 'surface';
+    why: 'oneBeam' | 'oneZone' | 'noPulse' | 'tfm' | 'along' | 'through' | 'surface' | 'zonal';
   }[];
 }
 
@@ -167,6 +167,7 @@ export function coverageOf(
     if (group.kind === 'tfm') return void skipped.push({ group: index, why: 'tfm' });
     if (!beams.length) return;
     if (needsFlat(group)) return void skipped.push({ group: index, why: 'along' });
+    if (group.kind === 'zonal') return void skipped.push({ group: index, why: 'zonal' });
     if (group.kind === 'through') return void skipped.push({ group: index, why: 'through' });
     if (group.kind === 'surface') return void skipped.push({ group: index, why: 'surface' });
     if (isPair(group.kind)) {

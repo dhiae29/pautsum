@@ -137,6 +137,16 @@ const Beams = memo(function Beams({ project, group }: { project: Project; group:
         {beam.elements && (
           <p className="text-mute">{t('group.elements', { from: beam.elements[0], to: beam.elements[1] })}</p>
         )}
+        {beam.zone && (
+          <p data-testid="zone">
+            {t('group.zone', {
+              from: text(beam.zone.from, 'length'),
+              to: text(beam.zone.to, 'length'),
+              off: text(beam.zone.off, 'angle'),
+              path: text(beam.zone.path, 'length'),
+            })}
+          </p>
+        )}
         {beam.legs.length > 0 && (
           <table className="mt-1 w-full text-end">
             <caption className="sr-only">{t('group.legs')}</caption>

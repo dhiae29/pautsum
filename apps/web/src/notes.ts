@@ -25,7 +25,8 @@ export type AnyNote = Check | Note | FlawNote | SetupNote | { code: 'gap'; share
 
 /** Does no group count for the coverage? Such as a scan along the weld alone. */
 export const noneCounted = (groups: readonly Group[]) =>
-  groups.length > 0 && groups.every((g) => ['tfm', 'through', 'surface'].includes(g.kind) || needsFlat(g));
+  groups.length > 0 &&
+  groups.every((g) => ['tfm', 'zonal', 'through', 'surface'].includes(g.kind) || needsFlat(g));
 
 /** Only TFM groups: nothing counts as coverage, the sensitivity map shows what they see. */
 export const tfmOnly = (groups: readonly { kind: string }[]) =>
@@ -127,6 +128,12 @@ export function noteText(t: TFunction, n: AnyNote, project: Project, unit: Units
           t('check.rangeShort'),
           t('check.rangeShortDo', { need: factText(n.need, 'length', unit, language) }),
         ];
+      case 'zoneFar':
+        return n.count
+          ? [t('check.zoneFar', { count: n.count }), t('check.zoneFarDo')]
+          : [t('check.zoneNone'), t('check.zoneNoneDo')];
+      case 'zoneOff':
+        return [t('check.zoneOff', { count: n.count, worst: angle(n.worst) }), t('check.zoneOffDo')];
       case 'layerShort':
         return [
           t('check.layerShort'),

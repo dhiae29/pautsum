@@ -1,4 +1,4 @@
-import { newFlaw } from './flaws.ts';
+import { newFlaw, type Flaw } from './flaws.ts';
 import { newGroup, withKind, withWedge, type Group } from './groups.ts';
 import { LIBRARY, type Probe, type Wedge } from './library/index.ts';
 import { PARTS, WELDS, type PartKind, type WeldKind } from './parts.ts';
@@ -133,6 +133,19 @@ export const TEMPLATES = {
       width: mm(8),
     };
     return { ...next, groups: [group], flaws: [across] };
+  },
+  zonal: (p) => {
+    const next = weld(part(p, 'plate', { thickness: mm(16) }), 'single-v');
+    const group: Group = {
+      ...withKind(newGroup('1', array(), arrayWedge()), 'zonal'),
+      active: 16,
+      angleFrom: 40,
+      angleTo: 70,
+      legTo: 3,
+      offset: mm(12),
+    };
+    const side = { ...newFlaw(next, 'fusion', 'A'), side: 'before', z: mm(7), height: mm(2) } as Flaw;
+    return { ...next, groups: both(group), flaws: [side] };
   },
   bolt: (p) => ({
     ...part(p, 'bolt'),

@@ -125,6 +125,9 @@ export const LIMITS = {
   'group.legTo': [1, 8],
   'group.pcs': [mm(2), mm(5000)],
   'group.depth': [0, mm(1000)],
+  'group.zoneHeight': [mm(0.5), mm(50)],
+  'group.zoneTilt': [0, 60],
+  'group.zoneGate': [mm(0.5), mm(50)],
   'plan.bevelLimit': [0, 90],
   /** The most that a peak between two pixels may lose, dB. */
   'plan.gridLimit': [0.1, 20],
@@ -173,6 +176,9 @@ export const LIMITS = {
   /** Shots in a second, of all groups together, and shots for one signal. */
   /** Smallest wall the user allows. 0: none typed. */
   'signal.wallLimit': [0, mm(1000)],
+  'signal.lost': [0, 60],
+  'signal.lostFrom': [mm(-10000), mm(10000)],
+  'signal.lostTo': [mm(-10000), mm(10000)],
   'signal.prf': [1, 50_000],
   'signal.averages': [1, 256],
   'signal.sampling': [1e6, 1e9],
@@ -250,6 +256,7 @@ const OTHER: Partial<Record<Field, Quantity>> = {
   'group.angle': 'angle',
   'group.angleFrom': 'angle',
   'group.angleTo': 'angle',
+  'group.zoneTilt': 'angle',
   'group.angleStep': 'angle',
   'group.focusTilt': 'angle',
   'group.legFrom': 'count',
@@ -270,6 +277,7 @@ const OTHER: Partial<Record<Field, Quantity>> = {
   'signal.averages': 'count',
   'signal.sampling': 'frequency',
   'signal.surfaceLoss': 'gain',
+  'signal.lost': 'gain',
   'signal.transfer': 'gain',
   'calibration.speed': 'speed',
   'calibration.delay': 'time',
@@ -372,6 +380,7 @@ export const CHOICES = {
     'conventional',
     'pitch-catch',
     'tandem',
+    'zonal',
     'through',
     'surface',
     'tofd',

@@ -67,7 +67,8 @@ export function indicationsOf(
   const fusion = loops.filter((e) => e.role === 'fusion');
   const pair = isPair(group.kind);
   // Through-transmission: a flaw is a loss there, not an echo.
-  if (group.kind === 'tandem' || group.kind === 'through' || !(group.gateATo > group.gateAFrom)) return [];
+  if (group.kind === 'tandem' || group.kind === 'through') return [];
+  if (group.kind !== 'zonal' && !(group.gateATo > group.gateAFrom)) return [];
 
   const seen = new Uint8Array(top.length);
   const found: Found[] = [];
@@ -94,7 +95,7 @@ export function indicationsOf(
     const [place, beam] = [Math.floor(i / beams), i % beams];
     const peakIn = (b: number) => {
       const h = heights(signalAt(screen, b, place));
-      const gate = gatesOf(group, h, dt, c).find((g) => g.name === 'A');
+      const gate = gatesOf(group, plan.beams[b], h, dt, c).find((g) => g.name === 'A');
       return gate ? readGate(gate, h, dt, c) : null;
     };
     const peak = peakIn(beam);

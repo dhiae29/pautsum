@@ -141,6 +141,14 @@ export function drawBeams(
     }
     g.globalAlpha = strong ? 1 : 0.75;
     for (const shape of plan.shapes) drawShape(g, v, shape, plan, beam, color, strong);
+    for (const { zone } of plan.beams)
+      if (zone) {
+        // One mark for each zone, on the fusion face.
+        g.fillStyle = color('accent');
+        g.beginPath();
+        g.arc(...toScreen(v, zone.at), zone === beam?.zone ? 5 : 2.5, 0, 7);
+        g.fill();
+      }
     if (plan.zone) {
       const [x, y] = toScreen(v, plan.zone);
       g.strokeStyle = color('accent');

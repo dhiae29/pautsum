@@ -70,10 +70,10 @@ export function whereIs({ shown, beam, pair }: Look, path: number): { x: number 
 }
 
 /** The echo that the pictures point at: mark 1, or else the highest one in gate A when it is over the gate. */
-export function echoOf({ shown, height }: Look, marks: readonly number[] | null): number | null {
+export function echoOf({ shown, beam, height }: Look, marks: readonly number[] | null): number | null {
   if (marks?.[0] !== undefined) return marks[0];
   const { dt, c } = shown.screen.signals;
-  const gate = gatesOf(shown.group, height, dt, c).find((g) => g.name === 'A');
+  const gate = gatesOf(shown.group, shown.plan.beams[beam], height, dt, c).find((g) => g.name === 'A');
   const r = gate && readGate(gate, height, dt, c);
   return r?.over ? r.path : null;
 }
@@ -192,7 +192,7 @@ export function AScan(look: Look) {
       }
       g.textBaseline = 'bottom';
       g.textAlign = 'left';
-      for (const gate of gatesOf(group, height, dt, c)) {
+      for (const gate of gatesOf(group, shown.plan.beams[beam], height, dt, c)) {
         const y = Y(gate.level);
         g.strokeStyle = g.fillStyle = color('accent');
         g.lineWidth = 3;
@@ -300,7 +300,7 @@ function tableOf(
 ): HTMLCanvasElement | null {
   const { scans, places, screen } = shown;
   const { beams, dt, c, f0 } = screen.signals;
-  if (inSection(scan) || scan === 'list') return null;
+  if (inSection(scan) || scan === 'list' || scan === 'strip') return null;
   const lay = (rows: number, value: (place: number, row: number) => number) =>
     picture(layTable(places, rows, places, rows, value), wave ? 'wave' : 'echo');
   if (scan === 'top') return lay(beams, (p, b) => scans.top[p * beams + b] as number);
@@ -377,6 +377,77 @@ export function ScanPlot(props: Look & { scan: Scan }) {
           ? [0, 0.5, 1].map((share) => [share, inUnit(scale.thin + (1 - share) * scale.room)])
           : undefined,
       );
+      if (scan === 'strip') {
+        const tall = f.h / (beams + 1);
+        const wide = f.w / places;
+        const { gateALevel, zoneGate } = shown.group;
+        drawAxes(
+          g,
+          f,
+          color,
+          {
+            from: -size((places * project.signal.step) / 2),
+            to: size((places * project.signal.step) / 2),
+            title: `${t('axis.scan')}, ${unit}`,
+          },
+          {
+            from: 0,
+            to: beams + 1,
+            title: `${t('signals.stripAxis')}, ${unit}`,
+            at: Array.from({ length: beams + 1 }, (_, b): [number, string] => {
+              const zone = plan.beams[b]?.zone;
+              return [b + 0.5, zone ? inUnit(zone.at[1]) : ''];
+            }),
+          },
+          false,
+        );
+        for (let b = 0; b <= beams; b++) {
+          const low = f.y + (b + 1) * tall;
+          const full = tall - 3;
+          for (let p = 0; p < places; p++) {
+            const high = b === beams ? 100 * (screen.contact[p] ?? 1) : (scans.top[p * beams + b] as number);
+            // Over the gate, or full contact: strong. The rest stays behind.
+            g.fillStyle = echoColor(b === beams ? (high < 100 ? 80 : 25) : high);
+            const h = Math.max(1, (Math.min(100, high) / 100) * full);
+            g.fillRect(f.x + p * wide, low - h, wide + 0.5, h);
+            const shift = b < beams ? (scans.shift?.[p * beams + b] ?? NaN) : NaN;
+            if (Number.isNaN(shift)) continue;
+            // Place of the echo against the face: the middle of the strip is the face itself.
+            g.fillStyle = color('ink');
+            g.fillRect(f.x + p * wide, low - tall / 2 + (shift / zoneGate) * (tall / 2) - 1, wide + 0.5, 2);
+          }
+          g.strokeStyle = color('line');
+          g.lineWidth = 1;
+          g.beginPath();
+          g.moveTo(f.x, low);
+          g.lineTo(f.x + f.w, low);
+          g.stroke();
+          if (b === beams) {
+            // Longer than a number, so it stands in the strip itself.
+            g.fillStyle = '#ffffff';
+            g.textAlign = 'left';
+            g.textBaseline = 'middle';
+            g.fillText(t('signals.contact'), f.x + 6, low - tall / 2);
+            continue;
+          }
+          g.setLineDash([4, 4]);
+          g.strokeStyle = color('mute');
+          g.beginPath();
+          g.moveTo(f.x, low - (gateALevel / 100) * full);
+          g.lineTo(f.x + f.w, low - (gateALevel / 100) * full);
+          g.stroke();
+          g.setLineDash([]);
+        }
+        g.strokeStyle = MARK;
+        g.lineWidth = 1.5;
+        const x = f.x + ((place + 0.5) / places) * f.w;
+        g.beginPath();
+        g.moveTo(x, f.y);
+        g.lineTo(x, f.y + f.h);
+        g.rect(f.x, f.y + beam * tall, f.w, tall);
+        g.stroke();
+        return;
+      }
       if (inSection(scan)) {
         const view = sectionView(shown, f, near);
         const metal = metalPath(project, view);
@@ -519,6 +590,7 @@ export function ScanPlot(props: Look & { scan: Scan }) {
       t,
       near,
       merged,
+      screen,
       echo,
       along,
       marks,
@@ -537,6 +609,7 @@ export function ScanPlot(props: Look & { scan: Scan }) {
         if (inSection(scan))
           useUi.setState({ beam: nearestBeam(shown, toPart(sectionView(shown, f, near), x, y)) });
         else useUi.setState({ place: step((x - f.x) / f.w, places) });
+        if (scan === 'strip') useUi.setState({ beam: Math.min(beams - 1, step((y - f.y) / f.h, beams + 1)) });
         if (scan === 'top' || scan === 'wall') useUi.setState({ beam: step((y - f.y) / f.h, beams) });
       }}
     />
