@@ -1,4 +1,4 @@
-import type { Group, Project } from '@ultrasim/core';
+import { isPair, type Group, type Point, type Project } from '@ultrasim/core';
 import {
   heights,
   placeOn,
@@ -11,13 +11,16 @@ import {
   type Mute,
   type Screen,
 } from '@ultrasim/physics';
-import { layBeams, paint, type View } from '@ultrasim/render';
+import { layBeams, paint, type Heights, type View } from '@ultrasim/render';
 import { create } from 'zustand';
 import { plansOf, useCoverage } from './plan.ts';
 import { runner } from './runner.ts';
 import type { Answer, Answered, Ask } from './signals.worker.ts';
 import { activeIndex, sameResults, useProject } from './store.ts';
-import { useUi } from './ui.ts';
+import { usePrefs, useUi } from './ui.ts';
+
+/** Can a picture in the cross-section be made of this group? */
+export const isMerged = ({ kind }: Group) => !isPair(kind) && kind !== 'tandem' && kind !== 'tfm';
 
 interface Signals {
   /** The last answer. It can belong to an older project: compare `of`. */
@@ -28,6 +31,9 @@ interface Signals {
   progress: number | null;
   /** How many views show signals. Without any, nothing is worked out. */
   wanted: number;
+  /** Answers for every group that was asked for, all of the project `allOf`. */
+  all: Partial<Record<number, Signals['result']>>;
+  allOf: Project | null;
 }
 export const useSignals = create<Signals>()(() => ({
   result: null,
@@ -35,6 +41,8 @@ export const useSignals = create<Signals>()(() => ({
   index: 0,
   progress: null,
   wanted: 0,
+  all: {},
+  allOf: null,
 }));
 
 interface Field {
@@ -58,12 +66,14 @@ export function keepResults() {
     if (of === old || !sameResults(of, old)) return;
     if (useCoverage.getState().of === old) useCoverage.setState({ of });
     if (useSignals.getState().of === old) useSignals.setState({ of });
+    if (useSignals.getState().allOf === old) useSignals.setState({ allOf: of });
     if (useField.getState().of === old) useField.setState({ of });
   });
 }
 
 const worker = () => new Worker(new URL('./signals.worker.ts', import.meta.url), { type: 'module' });
-type Key = { project: Project; index: number; beam: number };
+/** main: the group on the screen, not one that is only merged with it. */
+type Key = { project: Project; index: number; beam: number; main: boolean };
 
 export function startSignals() {
   const signals = runner<Ask, Answer, Key>(
@@ -76,19 +86,32 @@ export function startSignals() {
       const { project } = s;
       // TFM has its own picture (tfm.ts).
       if (project.groups[index]?.kind === 'tfm') return null;
-      return { ask: { what: 'signals', project, index }, key: { project, index, beam: 0 } };
+      const now = useSignals.getState();
+      const rest =
+        useUi.getState().scan === 'merged' && now.of === project && now.index === index
+          ? project.groups.findIndex((g, i) => isMerged(g) && !(now.allOf === project && now.all[i]))
+          : -1;
+      const i = rest < 0 ? index : rest;
+      return {
+        ask: { what: 'signals', project, index: i },
+        key: { project, index: i, beam: 0, main: rest < 0 },
+      };
     },
-    ({ project, index }) => {
+    ({ project, index, main }) => {
       const s = useSignals.getState();
-      return s.of === project && s.index === index;
+      return main && s.of === project && s.index === index;
     },
-    (a, { project, index }) => {
+    (a, { project, index, main }) => {
       if (a !== 'failed' && a.what === 'progress') {
-        useSignals.setState({ progress: a.share });
+        if (main) useSignals.setState({ progress: a.share });
         return false;
       }
       const result = a === 'failed' ? a : a.what === 'signals' ? a.result : null;
-      useSignals.setState({ result, of: project, index, progress: null });
+      useSignals.setState((s) => ({
+        all: { ...(s.allOf === project && s.all), [index]: result ?? 'failed' },
+        allOf: project,
+        ...(main && { result, of: project, index, progress: null }),
+      }));
       return true;
     },
   );
@@ -101,7 +124,7 @@ export function startSignals() {
       if (!show.field || s.dragging || index < 0) return null;
       const { project } = s;
       if (project.groups[index]?.kind === 'tfm') return null;
-      return { ask: { what: 'field', project, index, beam }, key: { project, index, beam } };
+      return { ask: { what: 'field', project, index, beam }, key: { project, index, beam, main: true } };
     },
     ({ project, index, beam }) => {
       const f = useField.getState();
@@ -119,6 +142,9 @@ export function startSignals() {
   };
   useProject.subscribe(both);
   useUi.subscribe(field);
+  useUi.subscribe((s, old) => {
+    if (s.scan !== old.scan) signals();
+  });
   useSignals.subscribe((s, old) => {
     if (s.wanted !== old.wanted) signals();
   });
@@ -136,9 +162,18 @@ export interface Shown {
 }
 const ready = new WeakMap<Answered, Shown>();
 /** The answer for the group on the screen, also an old one while the new one is worked out. null: there is none. */
-export function shownOf({ result, of, index }: Signals, active: number): Shown | null {
+export const shownOf = ({ result, of, index }: Signals, active: number): Shown | null =>
+  index === active ? showOf(result, of, index) : null;
+
+/** The answers of all groups that can lie in one cross-section, as far as they are there. */
+export const mergedOf = ({ all, allOf }: Signals, project: Project): Shown[] =>
+  allOf !== project
+    ? []
+    : project.groups.flatMap((g, i) => (isMerged(g) ? (showOf(all[i] ?? null, project, i) ?? []) : []));
+
+function showOf(result: Signals['result'], of: Project | null, index: number): Shown | null {
   const group = of?.groups[index];
-  if (!result || typeof result === 'string' || !of || !group || index !== active) return null;
+  if (!result || typeof result === 'string' || !of || !group) return null;
   let shown = ready.get(result);
   if (!shown) {
     shown = {
@@ -165,29 +200,56 @@ export interface Laid {
   picture: HTMLCanvasElement;
   view: View;
 }
-let last: { of: Shown; place: number; laid: Laid } | null = null;
+let last: { of: readonly Shown[]; place: number | null; palette: string; laid: Laid } | null = null;
 const WIDE = 900;
-export function echoesAt(shown: Shown, place: number): Laid {
-  if (last?.of === shown && last.place === place) return last.laid;
-  const { plan, screen } = shown;
-  const { beams, dt, c } = screen.signals;
-  const ends = plan.beams.flatMap((b) => b.legs.flatMap((l) => [l.a, l.b]));
+/** place: one place of the scan. null: the highest echo of all places, seen from the end of the weld. */
+export function echoesAt(of: readonly Shown[], place: number | null): Laid {
+  const { palette } = usePrefs.getState();
+  if (
+    last?.place === place &&
+    last.palette === palette &&
+    last.of.length === of.length &&
+    last.of.every((s, i) => s === of[i])
+  )
+    return last.laid;
+  const ends = of.flatMap(({ plan }) => plan.beams.flatMap((b) => b.legs.flatMap((l) => [l.a, l.b])));
   const [xs, zs] = [ends.map((p) => p[0]), ends.map((p) => p[1])];
   const [x1, x2, z1, z2] = [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)];
   // One pixel of room on each side, and never so fine that a single steep beam gives a huge picture.
   const scale = WIDE / Math.max(x2 - x1, z2 - z1, 0.01);
   const view = { scale, x: 2 - x1 * scale, y: 2 - z1 * scale };
-  const laid = layBeams(
-    Math.ceil((x2 - x1) * scale) + 4,
-    Math.ceil((z2 - z1) * scale) + 4,
-    Array.from({ length: beams }, (_, b) => heights(signalAt(screen, b, place))),
-    (b, k) => {
-      const at = placeOn(plan.beams[b] as Beam, (k * dt * c) / 2);
-      return at && [view.x + at.x * scale, view.y + at.z * scale, at.leg];
-    },
-  );
-  last = { of: shown, place, laid: { picture: paint(laid, 'over'), view } };
+  const [wide, high] = [Math.ceil((x2 - x1) * scale) + 4, Math.ceil((z2 - z1) * scale) + 4];
+  const each = of.map(({ plan, screen, scans }) => {
+    const { beams, samples, dt, c } = screen.signals;
+    return layBeams(
+      wide,
+      high,
+      Array.from({ length: beams }, (_, b) =>
+        place === null
+          ? scans.end.subarray(b * samples, (b + 1) * samples)
+          : heights(signalAt(screen, b, place)),
+      ),
+      (b, k) => {
+        const at = placeOn(plan.beams[b] as Beam, (k * dt * c) / 2);
+        return at && [view.x + at.x * scale, view.y + at.z * scale, at.leg];
+      },
+    );
+  });
+  // Where groups see the same place, the higher echo counts.
+  const [first, ...rest] = each as [Heights, ...Heights[]];
+  for (const { value } of rest)
+    value.forEach((v, i) => {
+      if (!((first.value[i] as number) >= v) && !Number.isNaN(v)) first.value[i] = v;
+    });
+  last = { of, place, palette, laid: { picture: paint(first, 'over'), view } };
   return last.laid;
+}
+
+/** Points along a beam from where it enters the part to the place of an echo. */
+export function wayTo(beam: Beam, path: number): Point[] {
+  const at = placeOn(beam, path);
+  if (!at) return [];
+  return [beam.entry, ...beam.legs.slice(0, at.leg).map((l) => l.b), [at.x, at.z]];
 }
 
 /** Puts that picture on a drawing with another scale. */

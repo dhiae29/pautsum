@@ -15,7 +15,7 @@ const STOPS: [share: number, r: number, g: number, b: number][] = [
   [0.8, 226, 92, 40],
   [1, 190, 20, 32],
 ];
-const COLORS = Uint8ClampedArray.from({ length: 256 * 3 }, (_, i) => {
+const rainbow = (i: number) => {
   const t = Math.floor(i / 3) / 255;
   const at = Math.max(
     1,
@@ -25,7 +25,30 @@ const COLORS = Uint8ClampedArray.from({ length: 256 * 3 }, (_, i) => {
   const u = (t - a[0]) / (b[0] - a[0]);
   const k = (i % 3) + 1;
   return (a[k] as number) * (1 - u) + (b[k] as number) * u;
-});
+};
+/**
+ * Brightness grows evenly from black to white while the colour turns, so it also reads in grey print and for eyes that
+ * do not tell red from green: "cubehelix", Green 2011, Bulletin of the Astronomical Society of India 39, 289.
+ */
+const even = (i: number) => {
+  const t = Math.floor(i / 3) / 255;
+  const turn = 2 * Math.PI * (0.5 / 3 + 1 - 1.5 * t);
+  const wide = (t * (1 - t)) / 2;
+  const [c, s] = [Math.cos(turn), Math.sin(turn)];
+  const by = [-0.14861 * c + 1.78277 * s, -0.29227 * c - 0.90649 * s, 1.97294 * c][i % 3] as number;
+  return 255 * (t + wide * by);
+};
+export const PALETTES = ['rainbow', 'even', 'grey'] as const;
+export type Palette = (typeof PALETTES)[number];
+const tableOf = (at: (i: number) => number) => Uint8ClampedArray.from({ length: 256 * 3 }, (_, i) => at(i));
+const TABLES: Record<Palette, Uint8ClampedArray> = {
+  rainbow: tableOf(rainbow),
+  even: tableOf(even),
+  grey: tableOf((i) => Math.floor(i / 3)),
+};
+let COLORS = TABLES.rainbow;
+/** All pictures made from now on. */
+export const setPalette = (name: Palette) => void (COLORS = TABLES[name]);
 /** For the colour bar. */
 export const echoColor = (percent: number) => {
   const i = 3 * Math.round(2.55 * Math.max(0, Math.min(100, percent)));

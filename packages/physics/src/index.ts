@@ -7,6 +7,7 @@ export * from './lessons.ts';
 export * from './law.ts';
 export * from './surface.ts';
 export * from './trace.ts';
+export * from './analyse.ts';
 export * from './beams.ts';
 export * from './coverage.ts';
 export * from './lateral.ts';

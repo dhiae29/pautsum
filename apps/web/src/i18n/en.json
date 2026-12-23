@@ -67,7 +67,8 @@
     "compare": "Compare techniques",
     "blocks": "Calibration blocks",
     "lessons": "Guided lessons",
-    "help": "Help and limits"
+    "help": "Help and limits",
+    "palette": "Switch echo colours"
   },
   "panel": {
     "project": "Project",
@@ -343,7 +344,8 @@
     "signal.averages": "Averages",
     "signal.sampling": "Sampling rate",
     "signal.surfaceLoss": "Part weaker than the block",
-    "signal.transfer": "Transfer correction"
+    "signal.transfer": "Transfer correction",
+    "signal.disc": "Flat reflector, diameter"
   },
   "short": {
     "part.thickness": "Wall",
@@ -539,14 +541,20 @@
       "along": "Along the weld",
       "tofd": "TOFD image",
       "top": "C-scan",
-      "side": "D-scan"
+      "side": "D-scan",
+      "end": "End view",
+      "merged": "All groups",
+      "list": "Indications"
     },
     "caption": {
       "sector": "Cross-section at this place. Click to choose a beam.",
       "along": "This beam at every place along the weld. Click to choose a place.",
       "tofd": "Both probes move along the weld. Grey is zero.",
       "top": "Highest echo in gate A: every beam at every place.",
-      "side": "Highest echo at each depth, over all beams."
+      "side": "Highest echo at each depth, over all beams.",
+      "end": "Highest echo of the whole scan, seen from the end of the weld. Click to choose a beam.",
+      "merged": "Highest echo of the whole scan, all groups together.",
+      "list": "Echoes over gate A in the whole scan."
     },
     "scans": "Pictures",
     "path": "Sound path",
@@ -562,8 +570,8 @@
     "over": "over the gate",
     "marksHint": "Click in the A-scan to set mark 1. Drag, or click with Shift, to set mark 2.",
     "clear": "Clear the marks",
-    "length": "Length by 6 dB drop",
-    "lengthNone": "Length by 6 dB drop: no echo of this beam in gate A goes over the gate and falls to half on both sides.",
+    "length": "Length by {{drop}} dB drop",
+    "lengthNone": "Length by {{drop}} dB drop: no echo of this beam in gate A goes over the gate and falls far enough on both sides.",
     "reference": "Reference",
     "gates": "Gates and gain of group {{name}}",
     "gatesText": "Along the sound path, counted from the surface. From and to the same: the gate is off.",
@@ -579,7 +587,18 @@
     "speedText": "All groups fire one after the other. Averaging takes more shots. It makes the noise of the instrument smaller, not the noise of the grain, which is what the pictures show.",
     "shots": "Shots for one place",
     "mostPrf": "Highest PRF without ghost echoes",
-    "mostPace": "Highest scan speed"
+    "mostPace": "Highest scan speed",
+    "time": "Time there and back",
+    "axis": "Axis",
+    "axes": {
+      "path": "Sound path",
+      "depth": "Depth",
+      "time": "Time"
+    },
+    "zoomMarks": "Zoom to the marks",
+    "zoomAll": "Show all",
+    "againstDisc": "Against the flat reflector",
+    "equal": "Equivalent flat reflector"
   },
   "axis": {
     "index": "Index",
@@ -792,7 +811,8 @@
       "none": "None",
       "dac": "DAC curve",
       "tcg": "TCG",
-      "acg": "ACG"
+      "acg": "ACG",
+      "dgs": "DGS curve"
     },
     "job.process": {
       "unknown": "not filled in",
@@ -1174,6 +1194,13 @@
       "formula": "d = √(s² − (PCS/2)²),  height = d₂ − d₁",
       "source": "PHYSICS.md section 8",
       "test": "signals.test.ts, tips within 0.3 mm"
+    },
+    "dgs": {
+      "name": "Equivalent flat reflector",
+      "what": "The diameter of a flat round reflector, square to the beam, that would give this echo at this distance. The real flaw is often larger: it is not so flat and not square to the beam. Not for pairs of probes.",
+      "formula": "diameter = D × 10^(dB / 40)",
+      "source": "Echoes of small flat reflectors grow with their area. The curve is worked out with the beam of this group: docs/VALIDATION.md",
+      "test": "analyse.test.ts, 2 and 4 mm within 0.1 mm"
     }
   },
   "template": {
@@ -1244,7 +1271,8 @@
     "checklistText": "Values of the project. Clauses and limits are typed by the user and not checked.",
     "laws": "Focal laws",
     "lawsText": "Firing delay of each element in ns, from the first active element to the last.",
-    "law": "Beam {{n}}, {{angle}}, elements {{from}} to {{to}}"
+    "law": "Beam {{n}}, {{angle}}, elements {{from}} to {{to}}",
+    "indications": "Kept indications"
   },
   "space": {
     "label": "3D view of the part with its probes and beams. Drag or use the arrow keys to turn, wheel or plus and minus to zoom.",
@@ -1670,5 +1698,46 @@
   "weldMore": {
     "title": "Backing, buttering, repair, angle",
     "text": "0 means: not there. A consumable insert becomes weld metal: give its width as the root gap and its height as the root face."
+  },
+  "palette": {
+    "rainbow": "Rainbow",
+    "even": "Even brightness",
+    "grey": "Grey",
+    "now": "Echo colours: {{name}}"
+  },
+  "indications": {
+    "name": "Echo",
+    "drop": "Drop for the sizes",
+    "dB": "{{n}} dB",
+    "found_one": "{{count}} echo over gate A",
+    "found_other": "{{count}} echoes over gate A",
+    "keepAs": "Keep as",
+    "height": "Height",
+    "angle": "Angle",
+    "across": "From centre",
+    "depth": "Depth",
+    "middle": "Along the weld",
+    "long": "Length",
+    "tall": "Height in the wall",
+    "ligament": "To the surface",
+    "hint": "Look at",
+    "whole": "whole scan",
+    "show": "Show {{n}}",
+    "keep": "Keep",
+    "kept": "Kept indications",
+    "keptOne": "Kept for the report",
+    "remove": "Remove",
+    "removeOne": "Remove {{name}}",
+    "by": "group {{group}}, {{drop}} dB",
+    "text": "\"Look at\" is a suggestion from the place of the echo only, not a result. Sizes smaller than the beam show the beam, not the flaw. Kept values do not change with the project.",
+    "hints": {
+      "shape": "shape of the weld or part",
+      "surface": "near a surface: toe crack, undercut, corner",
+      "root": "at the root: root crack, lack of penetration, root bead",
+      "fusion": "on the fusion face: lack of fusion",
+      "inside": "inside the weld, long: slag, line of pores, crack",
+      "point": "inside the weld, short: pore, slag",
+      "plate": "beside the weld: lamination, crack in the HAZ"
+    }
   }
 }

@@ -335,3 +335,20 @@ Source of the rough face: the coherent part of the Kirchhoff model for heights i
 Known limit: when the beam reaches a crack about 30° off square, its tip echo changes very fast with the angle. Then the beam model, which uses one mean direction, and TFM, which uses one for each element, differ: 3.1 to 3.5 dB at 30°, 0.4 dB or less at 0, 20 and 45°.
 
 Not checked: real flaws. The echoes of the simple models can be far from those of real ones.
+
+## Views and analysis (phase 16)
+
+| What | Result |
+|---|---|
+| Lack of fusion 40 mm long found in the scan: one indication, length, middle | within 1 mm, within 0.5 mm |
+| Two flaws of 20 and 30 mm in one scan: two indications | each within 1 mm, middles within 0.5 mm |
+| Distance to the surface against the measured depths | within 0.05 mm |
+| 6 and 12 dB drop on a roof-shaped line by hand: 25 and 37.5 mm | within 1e-6 m |
+| DGS: flat reflector of 3 mm, far away, at twice the distance: 12.04 dB less | within 0.5 dB |
+| DGS: diameter of 2 and 4 mm reflectors against 3 mm | within 0.1 mm |
+| TOFD curve of a point (3-4-12-13), distance to a line and to an arc by hand | exact |
+| An echo all along the scan has no length and is called "shape" | pass |
+
+Sources: DGS as the size of a flat-bottom hole at the same distance, and the fall with the square of the distance: https://ims.evidentscientific.com/en/learn/ndt-tutorials/flaw-detection/dgs-avg and https://attar.com.au/discontinuity-sizing-reflectivity-curves-and-distance-gain-size-dgs (looked at on 2026-12-23, through a search summary). The echo grows with the area of a small flat reflector: case S06. Colour scale "even brightness": Green 2011, Bulletin of the Astronomical Society of India 39, 289.
+
+Known limit: the height in the wall comes from the beams that see the echo over the drop. For flaws smaller than the beam it is the size of the beam (a 3 mm lack of fusion reads 4.9 mm in the plate template). TOFD tips are better.

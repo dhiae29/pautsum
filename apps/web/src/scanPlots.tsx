@@ -1,5 +1,15 @@
-import { focusOf, sectionOf } from '@ultrasim/core';
-import { gatesOf, heights, placeOn, signalAt, waveAt, type Beam, type Signal } from '@ultrasim/physics';
+import { focusOf, sectionOf, sizeOf, type Point } from '@ultrasim/core';
+import {
+  gatesOf,
+  heights,
+  placeOn,
+  pointCurve,
+  readGate,
+  signalAt,
+  waveAt,
+  type Beam,
+  type Signal,
+} from '@ultrasim/physics';
 import {
   drawFlaws,
   echoColor,
@@ -12,9 +22,9 @@ import {
 } from '@ultrasim/render';
 import { useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { BAR, drawAxes, drawBar, inside, Plot, type Frame } from './Plot.tsx';
-import { drawEchoes, echoesAt, type Shown } from './signals.ts';
-import { useUi } from './ui.ts';
+import { axisText, BAR, drawAxes, drawBar, inside, Plot, ticks, type Axis, type Frame } from './Plot.tsx';
+import { drawEchoes, echoesAt, mergedOf, useSignals, wayTo, type Shown } from './signals.ts';
+import { usePrefs, useUi } from './ui.ts';
 
 /** Lines over a picture. The echo colours are the same in both themes, so these are too. */
 const MARK = '#ffb020';
@@ -33,12 +43,16 @@ export interface Look {
   /** Axes count in the unit of the screen, so that their steps are round there. */
   per: number;
   unit: string;
+  zoom: [from: number, to: number] | null;
 }
 
 /** The part of the sound path that is shown. A pair hears nothing before the lateral wave. */
-const spanOf = (shown: Shown, pair: boolean): [from: number, to: number] => {
+const spanOf = ({ shown, pair, zoom }: Pick<Look, 'shown' | 'pair' | 'zoom'>): [from: number, to: number] => {
   const { samples, dt, c } = shown.screen.signals;
-  return [pair ? Math.max(0, shown.group.pcs / 2 - 5e-3) : 0, (samples * dt * c) / 2];
+  const [from, to] = [pair ? Math.max(0, shown.group.pcs / 2 - 5e-3) : 0, (samples * dt * c) / 2];
+  // A zoom from another group may lie beside what this one hears.
+  if (!zoom || zoom[0] >= to || zoom[1] <= from) return [from, to];
+  return [Math.max(from, zoom[0]), Math.min(to, zoom[1])];
 };
 
 /** Depth and place of an echo after this sound path. Pairs: for something in the middle between the probes. */
@@ -53,11 +67,61 @@ export function whereIs({ shown, beam, pair }: Look, path: number): { x: number 
   return { x: null, z: first.a[1] + down * Math.sqrt(path * path - half * half) };
 }
 
+/** The echo that the pictures point at: mark 1, or else the highest one in gate A when it is over the gate. */
+export function echoOf({ shown, height }: Look, marks: readonly number[] | null): number | null {
+  if (marks?.[0] !== undefined) return marks[0];
+  const { dt, c } = shown.screen.signals;
+  const gate = gatesOf(shown.group, height, dt, c).find((g) => g.name === 'A');
+  const r = gate && readGate(gate, height, dt, c);
+  return r?.over ? r.path : null;
+}
+
+/** The axis along the sound, counting what the user chose. room: how many numbers fit on it. */
+function useAlong(look: Look): (room: number) => Axis {
+  const { t } = useTranslation();
+  const { axis, unit: units } = usePrefs();
+  const { shown, per, unit } = look;
+  const [from, to] = spanOf(look);
+  return (room) => {
+    if (axis === 'time' || (axis === 'depth' && shown.group.kind === 'tandem')) {
+      const each = 2 / shown.screen.signals.c / sizeOf('time', units);
+      return { from: from * each, to: to * each, title: `${t('signals.time')}, ${units.time}` };
+    }
+    if (axis === 'path') return { from: from * per, to: to * per, title: `${t('signals.path')}, ${unit}` };
+    // Depth turns round at every wall, so its numbers stand where the beam passes that depth.
+    const n = 600;
+    const spots = Array.from({ length: n + 1 }, (_, i) => {
+      const path = from + ((to - from) * i) / n;
+      return { path, depth: whereIs(look, path) };
+    });
+    const all = spots.flatMap((s) => (s.depth ? [s.depth.z * per] : []));
+    const at: [number, string][] = [];
+    let last = -Infinity;
+    const far = (to - from) / (1.5 * room);
+    const legs = Math.max(1, new Set(spots.map((s) => (s.depth as { leg?: number } | null)?.leg)).size);
+    const round = all.length ? ticks(Math.min(...all), Math.max(...all), Math.max(2, room / legs)) : [];
+    for (let i = 0; i < n; i++) {
+      const [a, b] = [spots[i], spots[i + 1]] as [(typeof spots)[number], (typeof spots)[number]];
+      if (!a.depth || !b.depth) continue;
+      const [low, high] = [a.depth.z * per, b.depth.z * per];
+      for (const v of round) {
+        if ((v - low) * (v - high) > 0 || low === high) continue;
+        const path = a.path + ((v - low) / (high - low)) * (b.path - a.path);
+        if (path - last < far) continue;
+        at.push([path * per, axisText(v)]);
+        last = path;
+      }
+    }
+    return { from: from * per, to: to * per, title: `${t('signals.depth')}, ${unit}`, at };
+  };
+}
+
 export function AScan(look: Look) {
   const { t } = useTranslation();
   const marks = useUi((s) => s.marks);
-  const { shown, beam, pair, signal, height, per, unit } = look;
-  const [from, end] = spanOf(shown, pair);
+  const { shown, beam, signal, height } = look;
+  const [from, end] = spanOf(look);
+  const along = useAlong(look);
   const limit = (path: number) => Math.max(0, Math.min(end, path));
   const paint = useCallback(
     (g: CanvasRenderingContext2D, w: number, h: number, color: (name: string) => string) => {
@@ -75,14 +139,7 @@ export function AScan(look: Look) {
         g.lineTo(X(path), f.y + f.h);
         g.stroke();
       };
-      drawAxes(
-        g,
-        f,
-        color,
-        { from: from * per, to: end * per, title: `${t('signals.path')}, ${unit}` },
-        { from: 100, to: low, title: '%' },
-        true,
-      );
+      drawAxes(g, f, color, along(f.w / 48), { from: 100, to: low, title: '%' }, true);
       g.save();
       g.beginPath();
       g.rect(f.x, f.y, f.w, f.h);
@@ -152,7 +209,7 @@ export function AScan(look: Look) {
       });
       g.restore();
     },
-    [shown, beam, signal, height, per, unit, marks, from, end, t],
+    [shown, beam, signal, height, along, marks, from, end],
   );
   return (
     <Plot
@@ -180,13 +237,21 @@ export function AScan(look: Look) {
 }
 
 /** Where the cross-section stands in its plot: the weld and what is beside it, or everything the beams reach. */
-function sectionView({ project, plan }: Shown, f: Frame): View {
+function sectionView({ project, plan }: Shown, f: Frame, near: readonly Point[] = []): View {
   const section = sectionOf(project);
   const ends = plan.beams.flatMap((b) => b.legs.flatMap((l) => [l.a, l.b]));
   const [xs, zs] = [ends.map((p) => p[0]), ends.map((p) => p[1])];
-  const { x1, x2, z1, z2 } = project.weld
-    ? focusOf(section)
-    : { x1: Math.min(...xs), x2: Math.max(...xs), z1: Math.min(...zs), z2: Math.max(...zs) };
+  const box = near.length ? near : null;
+  const { x1, x2, z1, z2 } = box
+    ? {
+        x1: Math.min(...box.map((p) => p[0])) - 4e-3,
+        x2: Math.max(...box.map((p) => p[0])) + 4e-3,
+        z1: Math.min(...box.map((p) => p[1])) - 2e-3,
+        z2: Math.max(...box.map((p) => p[1])) + 2e-3,
+      }
+    : project.weld
+      ? focusOf(section)
+      : { x1: Math.min(...xs), x2: Math.max(...xs), z1: Math.min(...zs), z2: Math.max(...zs) };
   const scale = Math.min(f.w / (x2 - x1 || 1e-3), f.h / (z2 - z1 || 1e-3)) * 0.94;
   return {
     scale,
@@ -209,17 +274,19 @@ function nearestBeam({ plan }: Shown, [x, z]: readonly [number, number]): number
   return away.indexOf(Math.min(...away));
 }
 
+/** Pictures that lie in the cross-section. */
+const inSection = (scan: Scan) => scan === 'sector' || scan === 'end' || scan === 'merged';
+
 /** Every scan but the cross-section: a table of heights, one column for each place along the weld. */
 function tableOf(
-  shown: Shown,
-  pair: boolean,
+  { shown, pair, zoom }: Pick<Look, 'shown' | 'pair' | 'zoom'>,
   beam: number,
   scan: Scan,
   wave: boolean,
 ): HTMLCanvasElement | null {
   const { scans, places, screen } = shown;
   const { beams, dt, c, f0 } = screen.signals;
-  if (scan === 'sector') return null;
+  if (inSection(scan) || scan === 'list') return null;
   const lay = (rows: number, value: (place: number, row: number) => number) =>
     picture(layTable(places, rows, places, rows, value), wave ? 'wave' : 'echo');
   if (scan === 'top') return lay(beams, (p, b) => scans.top[p * beams + b] as number);
@@ -227,7 +294,7 @@ function tableOf(
     const { rows } = scans.depths;
     return lay(rows, (p, r) => scans.side[p * rows + r] as number);
   }
-  const [from, end] = spanOf(shown, pair);
+  const [from, end] = spanOf({ shown, pair, zoom });
   // Eight rows in each period show the wave whole. Its height needs fewer.
   const rows = Math.min(3000, Math.ceil(((2 * (end - from)) / c) * f0 * (wave ? 8 : 3)));
   const each = (2 * (end - from)) / c / rows;
@@ -242,21 +309,41 @@ function tableOf(
 
 export function ScanPlot(props: Look & { scan: Scan }) {
   const { t } = useTranslation();
-  const { shown, beam, place, per, unit, pair, scan } = props;
+  const { shown, beam, place, per, unit, pair, scan, zoom, height } = props;
+  const palette = usePrefs((s) => s.palette);
+  const marks = useUi((s) => s.marks);
+  const signals = useSignals();
+  const echo = echoOf(props, marks);
+  const along = useAlong(props);
   const wave = shown.group.kind === 'tofd' && scan === 'along';
   // The B-scan is of one beam. The others show all beams and stay the same when another one is chosen.
   const ofBeam = scan === 'along' ? beam : 0;
-  const table = useMemo(() => tableOf(shown, pair, ofBeam, scan, wave), [shown, pair, ofBeam, scan, wave]);
+  const table = useMemo(() => {
+    // The colours are those of the moment.
+    void palette;
+    return tableOf({ shown, pair, zoom }, ofBeam, scan, wave);
+  }, [shown, pair, zoom, ofBeam, scan, wave, palette]);
+  const merged = useMemo(
+    () => (scan === 'merged' ? mergedOf(signals, shown.project) : []),
+    [scan, signals, shown],
+  );
+  /** The beam along the part of the path that is zoomed in on. */
+  const near = useMemo(() => {
+    if (!zoom || pair) return [];
+    return Array.from({ length: 41 }, (_, i) =>
+      placeOn(shown.plan.beams[beam] as Beam, zoom[0] + ((zoom[1] - zoom[0]) * i) / 40),
+    ).flatMap((p): Point[] => (p ? [[p.x, p.z]] : []));
+  }, [zoom, pair, shown, beam]);
   const { plan, places, scans, project, screen } = shown;
   const { beams } = screen.signals;
-  const [from, end] = spanOf(shown, pair);
+  const [from, end] = spanOf(props);
   const paint = useCallback(
     (g: CanvasRenderingContext2D, w: number, h: number, color: (name: string) => string) => {
       const f = inside(w, h, BAR);
       const size = (v: number) => v * per;
       drawBar(g, f, w, color, wave);
-      if (scan === 'sector') {
-        const view = sectionView(shown, f);
+      if (inSection(scan)) {
+        const view = sectionView(shown, f, near);
         const metal = metalPath(project, view);
         g.save();
         g.beginPath();
@@ -266,7 +353,8 @@ export function ScanPlot(props: Look & { scan: Scan }) {
         g.clip(metal, 'evenodd');
         g.fillStyle = echoColor(0);
         g.fillRect(f.x, f.y, f.w, f.h);
-        drawEchoes(g, echoesAt(shown, place), view);
+        const of = scan === 'merged' && merged.length ? merged : [shown];
+        drawEchoes(g, echoesAt(of, scan === 'sector' ? place : null), view);
         g.restore();
         g.strokeStyle = '#a3afbc';
         g.lineWidth = 1;
@@ -279,6 +367,24 @@ export function ScanPlot(props: Look & { scan: Scan }) {
           g.lineTo(...toScreen(view, b));
         }
         g.stroke();
+        const way = echo === null || pair ? [] : wayTo(plan.beams[beam] as Beam, echo);
+        const last = way.at(-1);
+        if (last) {
+          // The way of the sound to the echo, and the place it comes from.
+          g.lineWidth = 3.5;
+          g.beginPath();
+          way.forEach((p, i) => (i ? g.lineTo(...toScreen(view, p)) : g.moveTo(...toScreen(view, p))));
+          g.stroke();
+          const [x, y] = toScreen(view, last);
+          g.lineWidth = 2;
+          g.beginPath();
+          g.arc(x, y, 7, 0, 7);
+          g.moveTo(x - 11, y);
+          g.lineTo(x + 11, y);
+          g.moveTo(x, y - 11);
+          g.lineTo(x, y + 11);
+          g.stroke();
+        }
         drawFlaws(g, project, view, color, -1, true);
         g.restore();
         const [x1, z1] = toPart(view, f.x, f.y);
@@ -293,11 +399,17 @@ export function ScanPlot(props: Look & { scan: Scan }) {
         );
         return;
       }
+      const { depths } = scans;
+      // The part of the depth that the zoomed beam passes.
+      const deep = near.length ? near.map((p) => p[1]) : [depths.from, depths.to];
+      const [high, low] = [Math.max(depths.from, Math.min(...deep)), Math.min(depths.to, Math.max(...deep))];
       if (table) {
         g.imageSmoothingEnabled = wave;
-        g.drawImage(table, f.x, f.y, f.w, f.h);
+        const row = (z: number) => ((z - depths.from) / (depths.to - depths.from)) * table.height;
+        if (scan === 'side')
+          g.drawImage(table, 0, row(high), table.width, row(low) - row(high), f.x, f.y, f.w, f.h);
+        else g.drawImage(table, f.x, f.y, f.w, f.h);
       }
-      const { depths } = scans;
       const half = size((places * project.signal.step) / 2);
       const angle = (b: number) => {
         const at = plan.beams[Math.floor(b)];
@@ -311,8 +423,8 @@ export function ScanPlot(props: Look & { scan: Scan }) {
         scan === 'top'
           ? { from: 0, to: beams, title: t('signals.angle'), show: angle }
           : scan === 'side'
-            ? { from: size(depths.from), to: size(depths.to), title: `${t('axis.depth')}, ${unit}` }
-            : { from: size(from), to: size(end), title: `${t('signals.path')}, ${unit}` },
+            ? { from: size(high), to: size(low), title: `${t('axis.depth')}, ${unit}` }
+            : along(f.h / 34),
         false,
       );
       g.strokeStyle = MARK;
@@ -326,9 +438,47 @@ export function ScanPlot(props: Look & { scan: Scan }) {
         g.moveTo(f.x, y);
         g.lineTo(f.x + f.w, y);
       }
-      g.stroke();
+      const tip = wave && marks ? whereIs({ ...props, height }, marks[0]) : null;
+      if (tip) {
+        // A single point under the weld draws this line. An echo that is flatter along its middle is longer.
+        const deepest = tip.z - ((plan.beams[0] as Beam).entry[1] ?? 0);
+        for (let i = 0; i <= 120; i++) {
+          const share = i / 120;
+          const y = (share * places - place - 0.5) * project.signal.step;
+          const path = pointCurve(shown.group.pcs / 2, deepest, y);
+          const at = [f.x + share * f.w, f.y + ((path - from) / (end - from)) * f.h] as const;
+          if (at[1] > f.y + f.h || !i) g.moveTo(at[0], Math.min(at[1], f.y + f.h));
+          else g.lineTo(...at);
+        }
+        g.stroke();
+      }
     },
-    [shown, plan, places, scans, project, beams, beam, place, per, unit, scan, wave, table, from, end, t],
+    [
+      props,
+      shown,
+      plan,
+      places,
+      scans,
+      project,
+      beams,
+      beam,
+      place,
+      per,
+      unit,
+      scan,
+      wave,
+      table,
+      from,
+      end,
+      t,
+      near,
+      merged,
+      echo,
+      along,
+      marks,
+      height,
+      pair,
+    ],
   );
   return (
     <Plot
@@ -338,8 +488,8 @@ export function ScanPlot(props: Look & { scan: Scan }) {
         const f = inside(w, h, BAR);
         const step = (share: number, count: number) =>
           Math.max(0, Math.min(count - 1, Math.floor(share * count)));
-        if (scan === 'sector')
-          useUi.setState({ beam: nearestBeam(shown, toPart(sectionView(shown, f), x, y)) });
+        if (inSection(scan))
+          useUi.setState({ beam: nearestBeam(shown, toPart(sectionView(shown, f, near), x, y)) });
         else useUi.setState({ place: step((x - f.x) / f.w, places) });
         if (scan === 'top') useUi.setState({ beam: step((y - f.y) / f.h, beams) });
       }}

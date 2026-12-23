@@ -105,7 +105,7 @@ export const flawIndex = ({ project, flaw }: Pick<Store, 'project' | 'flaw'>) =>
 export const flawAt = (project: Project, index = useProject.getState().flaw): Flaw | null =>
   project.flaws[Math.min(index, project.flaws.length - 1)] ?? null;
 /** What no beam, signal or coverage depends on. */
-const TEXT_ONLY = ['name', 'job', 'checklist'];
+const TEXT_ONLY = ['name', 'job', 'checklist', 'indications'];
 export const sameResults = (a: Project, b: Project) =>
   (Object.keys(a) as (keyof Project)[]).every((k) => TEXT_ONLY.includes(k) || a[k] === b[k]);
 
@@ -197,7 +197,11 @@ export function fieldsOf(project: Project, section: Section, index?: number): st
     return flaw ? FLAW_FIELDS[flaw.kind] : [];
   }
   if (section === 'signals')
-    return [...SIGNAL_FIELDS, ...SPEED_FIELDS, ...(group ? [...GATE_FIELDS, ...pulserFields(group)] : [])];
+    return [
+      ...signalFields(project),
+      ...SPEED_FIELDS,
+      ...(group ? [...GATE_FIELDS, ...pulserFields(group)] : []),
+    ];
   if (section === 'group') return group ? groupFields(group) : [];
   if (section !== 'probe') return [];
   return [
@@ -211,16 +215,20 @@ export function fieldsOf(project: Project, section: Section, index?: number): st
 }
 
 export const SPEED_FIELDS = ['prf', 'averages', 'sampling'].map((k) => `signal.${k}`);
-export const SIGNAL_FIELDS = [
+const SIGNAL_FIELDS = [
   'hole',
   'path',
   'correction',
+  'disc',
   'surfaceLoss',
   'transfer',
   'noise',
   'length',
   'step',
 ].map((k) => `signal.${k}`);
+/** The flat reflector is asked for only when it is the reference. */
+export const signalFields = ({ signal }: Project) =>
+  SIGNAL_FIELDS.filter((f) => f !== 'signal.disc' || signal.correction === 'dgs');
 const MATERIAL_FIELDS = [
   'group',
   'cL',

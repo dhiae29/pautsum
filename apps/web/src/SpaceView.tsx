@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import {
   AmbientLight,
   Box3,
+  BoxGeometry,
   BufferGeometry,
   CanvasTexture,
   Color,
@@ -198,10 +199,48 @@ function sceneOf(project: Project, color: (name: string) => Color): Scene {
     lines.renderOrder = 1;
     scene.add(lines);
   });
+  // Kept indications, as boxes of their measured size. The section and the probes stand in the middle of the scan.
+  for (const { name, x, z, depths, along, length } of project.indications) {
+    const [high, low] = depths ?? [z, z];
+    const at = (t: number) => new Vector3(...sweep([x ?? 0, (high + low) / 2], t));
+    const pace = at(1e-3).distanceTo(at(0)) / 1e-3 || 1;
+    const size = [3e-3, Math.max(1e-3, low - high), Math.max(1e-3, length ?? project.signal.length)] as const;
+    const paint = new MeshLambertMaterial({
+      color: color('flaw'),
+      depthTest: false,
+      transparent: true,
+      opacity: 0.8,
+    });
+    const mark = new Mesh(new BoxGeometry(...size), paint);
+    mark.position.copy(at(along / pace));
+    mark.lookAt(at(along / pace + 1e-3));
+    const label = labelOf(name.slice(0, 12), color('flaw'));
+    label.position.copy(mark.position);
+    label.center.set(0.5, -0.4);
+    mark.renderOrder = label.renderOrder = 3;
+    scene.add(mark, label);
+  }
   // Measured without the axes: a label keeps its size on the screen, so its size in space means nothing.
   scene.userData.ball = new Box3().setFromObject(scene).getBoundingSphere(new Sphere());
   if (!box.isEmpty()) scene.add(...axesOf(box, words, color('ink')));
   return scene;
+}
+
+/** A word that keeps its size on the screen. */
+function labelOf(word: string, color: Color): Sprite {
+  const picture = document.createElement('canvas');
+  [picture.width, picture.height] = [192, 48];
+  const g = picture.getContext('2d') as CanvasRenderingContext2D;
+  g.font = '600 32px "Inter Variable", system-ui, sans-serif';
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.fillStyle = `#${color.getHexString()}`;
+  g.fillText(word, 96, 24);
+  const text = new Sprite(
+    new SpriteMaterial({ map: new CanvasTexture(picture), sizeAttenuation: false, depthTest: false }),
+  );
+  text.scale.set(0.24, 0.06, 1);
+  return text;
 }
 
 /** Index, depth and scan from the corner of the part. Along a pipe or a ring, scan starts in that direction. */
@@ -214,19 +253,8 @@ function axesOf(box: Box3, words: readonly [string, string, string], color: Colo
     const axis = new Axis();
     const line = new BufferGeometry().setFromPoints([from, to]);
     axis.add(new LineSegments(line, new LineBasicMaterial({ color, depthTest: false })));
-    const picture = document.createElement('canvas');
-    [picture.width, picture.height] = [192, 48];
-    const g = picture.getContext('2d') as CanvasRenderingContext2D;
-    g.font = '600 32px "Inter Variable", system-ui, sans-serif';
-    g.textAlign = 'center';
-    g.textBaseline = 'middle';
-    g.fillStyle = `#${color.getHexString()}`;
-    g.fillText(words[i] as string, 96, 24);
-    const text = new Sprite(
-      new SpriteMaterial({ map: new CanvasTexture(picture), sizeAttenuation: false, depthTest: false }),
-    );
+    const text = labelOf(words[i] as string, color);
     text.position.copy(to);
-    text.scale.set(0.24, 0.06, 1);
     axis.add(text);
     axis.renderOrder = 2;
     return axis;

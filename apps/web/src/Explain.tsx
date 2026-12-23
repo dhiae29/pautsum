@@ -9,7 +9,7 @@ export function Explain({
   id,
   from = [],
 }: {
-  id: FactId | 'coverage' | 'bevel' | 'hole' | 'halfDrop' | 'tipHeight';
+  id: FactId | 'coverage' | 'bevel' | 'hole' | 'halfDrop' | 'tipHeight' | 'dgs';
   from?: Fact['from'];
 }) {
   const { t, i18n } = useTranslation();

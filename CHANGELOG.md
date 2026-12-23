@@ -1,5 +1,17 @@
 # Changelog
 
+## Views and analysis (phase 16, 2026-12-23)
+
+- The way of the sound to an echo is drawn in the cross-section, with a mark on its place: for mark 1, or else for the highest echo in gate A.
+- The sound path axis can count sound path, depth or time. "Zoom to the marks" zooms all pictures of the group together.
+- New pictures: end view (highest echo of the whole scan in the cross-section) and all groups together.
+- Three colour scales for echoes: rainbow, even brightness and grey ("Switch echo colours" in Ctrl K). They hold for TFM too.
+- Indications: a table of every echo over gate A in the scan, with place, length, height in the wall, distance to the surface and a suggestion where to look. An echo can be kept: it then stands in the report, in Word and in the 3D view.
+- Sizes by 6 or 12 dB drop.
+- DGS as a fifth distance correction, with the equivalent flat reflector in the readings.
+- TOFD image: the curve of a single point through mark 1.
+- Project files are now version 10. Older files open as before.
+
 ## Parts and flaws (phase 15, 2026-12-23)
 
 - New parts: pipe to elbow (outside or inside of the bend), reducer, tee and vessel head; edge joint; slip-on and socket weld flange. Elbow, reducer, head and flanges are also round in the 3D view.

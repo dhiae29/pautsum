@@ -58,6 +58,8 @@ export interface GroupSignals {
   hole: Float32Array;
   /** Height of the reference hole at the reference path in the middle beam: 80 % of the screen. */
   reference: number;
+  /** The reference is the flat round reflector of DGS, not the side-drilled hole. */
+  disc: boolean;
   filled: Filled[];
   /** The lateral wave needs a flat surface between the probes. */
   lateral: 'none' | 'flat' | 'interrupted';
@@ -193,7 +195,12 @@ const blockOf = (project: Project): Project =>
 export interface HoleAt {
   path: number;
   radius: number;
+  /** Not a hole but the flat end of one, square to the beam: the reflector of DGS. */
+  flat?: boolean;
 }
+/** Is the reference of this group a flat round reflector? Pairs of probes do not look at one straight on. */
+export const isDgs = ({ signal }: Project, { kind }: Group) =>
+  signal.correction === 'dgs' && !isPair(kind) && kind !== 'tandem';
 
 /**
  * Highest echo of each hole, lying in the middle of each beam: heights[beam][hole]. For pairs the hole lies half way
@@ -229,13 +236,22 @@ export function holesOn(
       const [a, b] = [(beam.legs[0] as Beam['legs'][number]).a, (beam.legs[0] as Beam['legs'][number]).b];
       const l = Math.hypot(b[0] - a[0], b[1] - a[1]);
       heights.push(
-        holes.map(({ path, radius }) => {
+        holes.map(({ path, radius, flat }) => {
+          const [dx, dz] = [(b[0] - a[0]) / l, (b[1] - a[1]) / l];
+          const way = flat ? path : path + radius;
           const at: Point = pair
             ? [0, Math.sqrt(path * path - least * least)]
-            : [a[0] + ((b[0] - a[0]) * (path + radius)) / l, a[1] + ((b[1] - a[1]) * (path + radius)) / l];
+            : [a[0] + dx * way, a[1] + dz * way];
+          const target: Reflector = flat
+            ? {
+                kind: 'disc',
+                a: [at[0] + dz * radius, at[1] - dx * radius],
+                b: [at[0] - dz * radius, at[1] + dx * radius],
+              }
+            : { kind: 'hole', at, radius };
           const time = (2 * path) / c;
           const local = emptyTrace(made.pulse, (zero[i] as number) + time - 4e-6, 8e-6);
-          flawEchoes(ears, [shot], [local], [{ kind: 'hole', at, radius }], Infinity, memo);
+          flawEchoes(ears, [shot], [local], [target], Infinity, memo);
           return Math.max(...local.re.map((v, k) => Math.hypot(v, local.im[k] as number)));
         }),
       );
@@ -256,12 +272,13 @@ function holeCurves(project: Project, group: Group, plan: GroupPlan, dt: number,
   const paths = Array.from({ length: 9 }, (_, i) =>
     Math.hypot(least, Math.max(3e-3, deepest * ((i + 0.6) / 8.6) ** 1.6)),
   );
-  const radius = project.signal.hole / 2;
+  const flat = isDgs(project, group);
+  const radius = (flat ? project.signal.disc : project.signal.hole) / 2;
   const heights = holesOn(
     project,
     group,
     c,
-    paths.map((path) => ({ path, radius })),
+    paths.map((path) => ({ path, radius, flat })),
   );
   if (typeof heights === 'string') return { curve, at: () => 0 };
   /** Height for one beam at one path. Between two places it is a straight line in dB. */
@@ -300,7 +317,8 @@ export function readyKey(project: Project, index: number): string {
   const group = Object.entries(project.groups[index] as Group).filter(
     ([k]) => !/^(gain|gate|name|rectify)/.test(k),
   );
-  return JSON.stringify([part, weld, material, signal.hole, group]);
+  const disc = signal.correction === 'dgs' && signal.disc;
+  return JSON.stringify([part, weld, material, signal.hole, disc, group]);
 }
 
 /** Walls, lateral wave and reference hole of one group. A word instead: there are no signals, and this is why. */
@@ -356,6 +374,7 @@ export function prepareGroup(
       c,
       walls,
       hole: curve.slice(0, beams * samples),
+      disc: isDgs(project, group),
       filled,
       lateral,
     },

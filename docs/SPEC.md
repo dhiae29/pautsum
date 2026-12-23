@@ -163,8 +163,8 @@ The owner's document "UltraSim NDT: Full Product Specification" was compared wit
 | Joints | Cladding and overlay: two materials in one ray path | 15, needs the owner |
 | Parts | Elbow, reducer, tee, heads, nozzle set-through, slip-on and socket flange | 15, built |
 | Flaws | Transverse, toe, root and crater cracks, branched cracks; linear porosity, wormhole; undercut, concavity, overlap; service damage; roughness; flaw library | 15, built |
-| Views | Beam path of an echo; A-scan axis in time or depth; end and merged views; colour palettes; linked zoom | 16 |
-| Analysis | Indication table with 3D; 12 dB drop; DGS; TOFD hyperbola; ligament; characterisation as a suggestion only | 16 |
+| Views | Beam path of an echo; A-scan axis in time or depth; end and merged views; colour palettes; linked zoom | 16, built |
+| Analysis | Indication table with 3D; 12 dB drop; DGS; TOFD hyperbola; ligament; characterisation as a suggestion only | 16, built |
 | Corrosion | 0° mapping, remaining wall, lamination and HIC | 17 |
 | TOFD | Parallel and offset scan, TOFD from phased array, removal of the lateral wave | 18 |
 | UT | Through-transmission, delay line, immersion, surface and creeping waves; transverse scan | 18 |

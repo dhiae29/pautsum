@@ -1,31 +1,34 @@
 import { isPair, sizeOf } from '@ultrasim/core';
-import { gatesOf, halfDrop, heights, readGate, signalAt, type Beam } from '@ultrasim/physics';
+import { equalDisc, gatesOf, halfDrop, heights, readGate, signalAt, type Beam } from '@ultrasim/physics';
 import { useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import i18next from 'i18next';
 import { Explain } from './Explain.tsx';
+import { DropChoice, Indications } from './Indications.tsx';
 import { TfmPanel } from './TfmPanel.tsx';
 import { button } from './form.tsx';
 import { AScan, ScanPlot, whereIs, type Look, type Scan } from './scanPlots.tsx';
-import { alongOf, placeNow, shownOf, useSignals, wantSignals, type Shown } from './signals.ts';
+import { alongOf, isMerged, placeNow, shownOf, useSignals, wantSignals, type Shown } from './signals.ts';
 import { activeIndex, useProject } from './store.ts';
-import { usePrefs, useUi } from './ui.ts';
+import { AXES, usePrefs, useUi, type PathAxis } from './ui.ts';
 import { factText } from './words.ts';
 
 /** The gates and the marks of the A-scan in numbers. */
 function Readings(look: Look) {
   const { t, i18n } = useTranslation();
   const marks = useUi((s) => s.marks);
+  const wanted = useUi((s) => s.drop);
   const unit = usePrefs((s) => s.unit);
   const { shown, beam, pair, height } = look;
   const { screen, group, project, scans, places } = shown;
-  const { dt, c, samples, beams, hole } = screen.signals;
+  const { dt, c, samples, beams, hole, disc } = screen.signals;
   const sampleAt = (path: number) => Math.min(samples - 1, Math.max(0, Math.round((2 * path) / c / dt)));
   const column = (name: string, top: number, path: number, over = false) => {
     const i = beam * samples + sampleAt(path);
     const h = (hole[i] as number) * (screen.gain[i] as number);
     const against = h > 0 && top > 0 ? 20 * Math.log10(top / h) : null;
-    return { name, over, values: { top, against, path, ...whereIs(look, path) } };
+    const equal = disc && against !== null ? equalDisc(against, project.signal.disc) : null;
+    return { name, over, values: { top, against, equal, path, ...whereIs(look, path) } };
   };
   const gates = gatesOf(group, height, dt, c).flatMap((gate) => {
     const r = readGate(gate, height, dt, c);
@@ -41,11 +44,12 @@ function Readings(look: Look) {
     () => Array.from({ length: places }, (_, p) => scans.top[p * beams + beam] as number),
     [scans, places, beams, beam],
   );
-  const drop = halfDrop(line, project.signal.step, group.gateALevel);
+  const drop = halfDrop(line, project.signal.step, group.gateALevel, wanted);
   const text = (v: number, as: Parameters<typeof factText>[1]) => factText(v, as, unit, i18n.language);
   const rows = [
     ['height', 'top', null],
-    ['against', 'against', 'level'],
+    [disc ? 'againstDisc' : 'against', 'against', 'level'],
+    ...(disc ? [['equal', 'equal', 'length'] as const] : []),
     ['path', 'path', 'length'],
     ['depth', 'z', 'length'],
     ...(pair ? [] : [['across', 'x', 'length'] as const]),
@@ -74,6 +78,7 @@ function Readings(look: Look) {
                   <span className="flex items-center gap-1">
                     {t(`signals.${name}`)}
                     {name === 'against' && <Explain id="hole" />}
+                    {name === 'equal' && <Explain id="dgs" />}
                     {name === 'depth' && pair && <Explain id="tipHeight" />}
                   </span>
                 </th>
@@ -102,7 +107,10 @@ function Readings(look: Look) {
       </table>
       {!pair && group.gateATo > group.gateAFrom && (
         <p className="mt-2 flex items-center gap-2 border-t border-line pt-1">
-          <span className="text-mute">{t(drop ? 'signals.length' : 'signals.lengthNone')}</span>
+          <DropChoice />
+          <span className="text-mute">
+            {t(drop ? 'signals.length' : 'signals.lengthNone', { drop: wanted })}
+          </span>
           {drop && (
             <span dir="ltr" className="num" data-testid="half-drop">
               {text(drop.length, 'length')}
@@ -122,15 +130,19 @@ function Readings(look: Look) {
 }
 
 /** Which pictures make sense for this technique. */
-function scansFor({ group, screen }: Shown): Scan[] {
-  if (isPair(group.kind)) return ['along'];
+function scansFor({ group, screen, project }: Shown): Scan[] {
+  if (isPair(group.kind)) return ['along', 'list'];
   if (group.kind === 'tandem') return ['along', 'top'];
-  return screen.signals.beams > 1 ? ['sector', 'along', 'top', 'side'] : ['along', 'side'];
+  const merged: Scan[] = project.groups.filter(isMerged).length > 1 ? ['merged'] : [];
+  return screen.signals.beams > 1
+    ? ['sector', 'along', 'top', 'side', 'end', ...merged, 'list']
+    : ['along', 'side', ...merged, 'list'];
 }
 
 function Panel({ shown, stale }: { shown: Shown; stale: boolean }) {
   const { t, i18n } = useTranslation();
-  const { beam: wantedBeam, place: wantedPlace, scan: wantedScan } = useUi();
+  const { beam: wantedBeam, place: wantedPlace, scan: wantedScan, zoom, marks } = useUi();
+  const axis = usePrefs((s) => s.axis);
   const unit = usePrefs((s) => s.unit);
   const { group, plan, screen, places } = shown;
   const { beams, filled, lateral } = screen.signals;
@@ -151,7 +163,13 @@ function Panel({ shown, stale }: { shown: Shown; stale: boolean }) {
     height,
     per: 1 / sizeOf('length', unit),
     unit: unit.length,
+    zoom,
   };
+  // Two marks that are far enough apart to look between.
+  const between =
+    marks && Math.abs(marks[1] - marks[0]) > 1e-3
+      ? ([Math.min(...marks), Math.max(...marks)] as [number, number])
+      : null;
   const tofd = group.kind === 'tofd';
   // A cross-section made by steering, by stepping along the array, or by moving the probe has its own name.
   const across = { linear: 'linear', conventional: 'across' } as const;
@@ -191,6 +209,28 @@ function Panel({ shown, stale }: { shown: Shown; stale: boolean }) {
             onChange={(e) => useUi.setState({ place: Number(e.target.value) })}
           />
         </label>
+        <label className="flex items-center gap-1">
+          <span className="text-mute">{t('signals.axis')}</span>
+          <select
+            className="h-7 rounded border border-line bg-field px-1 pointer-coarse:h-11"
+            value={axis}
+            onChange={(e) => usePrefs.setState({ axis: e.target.value as PathAxis })}
+          >
+            {AXES.map((a) => (
+              <option key={a} value={a}>
+                {t(`signals.axes.${a}`)}
+              </option>
+            ))}
+          </select>
+        </label>
+        {(between ?? zoom) && (
+          <button
+            className="min-h-7 rounded border border-line px-2 hover:border-accent pointer-coarse:min-h-11"
+            onClick={() => useUi.setState(zoom ? { zoom: null } : { zoom: between })}
+          >
+            {t(zoom ? 'signals.zoomAll' : 'signals.zoomMarks')}
+          </button>
+        )}
         <div role="group" aria-label={t('signals.scans')} className="ms-auto flex flex-wrap gap-1">
           {possible.map((s) => (
             <button
@@ -208,19 +248,25 @@ function Panel({ shown, stale }: { shown: Shown; stale: boolean }) {
         aria-busy={stale}
         className={`flex min-h-0 flex-1 flex-col overflow-auto @3xl:flex-row ${stale ? 'opacity-60' : ''}`}
       >
-        {/* Plots do not mirror in right-to-left languages. */}
-        <div dir="ltr" className={plot}>
-          <AScan {...look} />
-        </div>
-        <div dir="ltr" className={`${plot} border-t @3xl:border-s @3xl:border-t-0`}>
-          <ScanPlot scan={scan} {...look} />
-        </div>
-        <div
-          tabIndex={0}
-          className="shrink-0 overflow-auto border-t border-line bg-panel -outline-offset-2 @3xl:max-w-[45%] @3xl:border-s @3xl:border-t-0"
-        >
-          <Readings {...look} />
-        </div>
+        {scan === 'list' ? (
+          <Indications shown={shown} stale={stale} />
+        ) : (
+          <>
+            {/* Plots do not mirror in right-to-left languages. */}
+            <div dir="ltr" className={plot}>
+              <AScan {...look} />
+            </div>
+            <div dir="ltr" className={`${plot} border-t @3xl:border-s @3xl:border-t-0`}>
+              <ScanPlot scan={scan} {...look} />
+            </div>
+            <div
+              tabIndex={0}
+              className="shrink-0 overflow-auto border-t border-line bg-panel -outline-offset-2 @3xl:max-w-[45%] @3xl:border-s @3xl:border-t-0"
+            >
+              <Readings {...look} />
+            </div>
+          </>
+        )}
       </div>
       <div className="border-t border-line bg-panel px-2 py-1 text-xs text-mute">
         <p>

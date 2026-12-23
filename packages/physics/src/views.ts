@@ -1,4 +1,4 @@
-import { seeded, type Group, type Project } from '@ultrasim/core';
+import { seeded, type Drop, type Group, type Project } from '@ultrasim/core';
 import type { Beam, GroupPlan } from './beams.ts';
 import type { GroupSignals } from './signals.ts';
 
@@ -72,7 +72,9 @@ export function screenOf(project: Project, group: Group, signals: GroupSignals):
       gain[i] = scale * db * (tcg ? Math.min(most, reference / Math.max(h, reference / most)) : acg);
       // Echoes of a long hole fall by the square root of the path less than those of a grain, and the number of
       // grains in the pulse grows with the width of the beam, with the path.
-      grain[i] = level * h * Math.sqrt((k * dt * c) / 2 / at);
+      // The echo of a flat reflector falls by the whole path less, the one of a grain in the beam as before.
+      const far = (k * dt * c) / 2 / at;
+      grain[i] = level * h * (signals.disc ? far : Math.sqrt(far));
     }
   }
   return { signals, scale, gain, noise: noiseOf(), grain };
@@ -225,6 +227,8 @@ export interface Scans {
   /** D-scan: at each depth, over all beams. */
   side: Float32Array;
   depths: { from: number; to: number; rows: number };
+  /** End view: each beam at each sample, the highest of all places. */
+  end: Float32Array;
 }
 
 /**
@@ -246,6 +250,7 @@ export function scansOf(screen: Screen, group: Group, plan: GroupPlan, places: n
     }
   const top = new Float32Array(places * beams);
   const side = new Float32Array(places * rows);
+  const end = new Float32Array(beams * samples);
   for (let p = 0; p < places; p++) {
     const put = (r: number, h: number) => {
       if (r >= 0 && r < rows && h > (side[p * rows + r] as number)) side[p * rows + r] = h;
@@ -258,6 +263,7 @@ export function scansOf(screen: Screen, group: Group, plan: GroupPlan, places: n
       for (let k = 0; k < samples; k++) {
         const i = b * samples + k;
         const [r, h] = [row[i] as number, now[k] as number];
+        if (h > (end[i] as number)) end[i] = h;
         put(Math.floor(r), h);
         if (!last || leg[i] !== leg[i - samples]) continue;
         const [r0, h0] = [row[i - samples] as number, last[k] as number];
@@ -267,21 +273,25 @@ export function scansOf(screen: Screen, group: Group, plan: GroupPlan, places: n
       last = now;
     }
   }
-  return { top, side, depths: { from, to, rows } };
+  return { top, side, end, depths: { from, to, rows } };
 }
 
 /**
- * Length by the 6 dB drop: the probe moves along the weld, and the ends are where the highest echo has fallen to half.
- * `line`: the height at each place. null: there is no echo over the least height, or it does not fall on both sides.
+ * Length by the 6 dB drop: the probe moves along the weld, and the ends are where the highest echo has fallen to half,
+ * or by the 12 dB drop, to a quarter. `line`: the height at each place. `top`: the place of the echo, else the highest. null: there is no echo over the least height, or it does not fall on both sides.
  */
-export function halfDrop(line: ArrayLike<number>, step: number, least: number) {
-  let top = 0;
-  for (let i = 1; i < line.length; i++) if ((line[i] as number) > (line[top] as number)) top = i;
+export function halfDrop(
+  line: ArrayLike<number>,
+  step: number,
+  least: number,
+  drop: Drop = 6,
+  top = highestOf(line),
+) {
   const most = line[top] as number;
   if (!(most >= least)) return null;
-  const half = most / 2;
-  // The last place on each side that is still over half. Waves on top of the flaw do not end it, but where the echo
-  // falls under a quarter (-12 dB) the flaw is over, and what comes after that is another one.
+  const half = most / (drop === 6 ? 2 : 4);
+  // The last place on each side that is still over it. Waves on top of the flaw do not end it, but where the echo
+  // falls to half of that again the flaw is over, and what comes after that is another one.
   const last = (way: 1 | -1) => {
     let end = top;
     for (let i = top; (line[i] as number) >= half / 2; i += way) if ((line[i] as number) >= half) end = i;
@@ -296,4 +306,10 @@ export function halfDrop(line: ArrayLike<number>, step: number, least: number) {
   const middle = (line.length - 1) / 2;
   const [from, to] = [(cross(a, a - 1) - middle) * step, (cross(b, b + 1) - middle) * step];
   return { from, to, length: to - from, height: most, at: (top - middle) * step };
+}
+
+function highestOf(line: ArrayLike<number>): number {
+  let top = 0;
+  for (let i = 1; i < line.length; i++) if ((line[i] as number) > (line[top] as number)) top = i;
+  return top;
 }

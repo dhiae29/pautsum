@@ -28,7 +28,7 @@ test('every refusal has a reason', () => {
   expect(reason('{"a":')).toEqual({ ok: false, reason: 'notProject' });
   expect(reason('[]')).toEqual({ ok: false, reason: 'notProject' });
   expect(reason('{"format":"other","version":1}')).toEqual({ ok: false, reason: 'notProject' });
-  expect(reason(JSON.stringify({ ...plate, version: 10 }))).toEqual({ ok: false, reason: 'newer' });
+  expect(reason(JSON.stringify({ ...plate, version: 999 }))).toEqual({ ok: false, reason: 'newer' });
   expect(reason(' '.repeat(2_000_001))).toEqual({ ok: false, reason: 'tooLarge' });
   expect(reason(JSON.stringify(withWeld({ bevel: 61 })))).toEqual({
     ok: false,
@@ -84,7 +84,7 @@ test('a project of version 1 opens, and nothing in it changes', () => {
   if (!read.ok) throw new Error(JSON.stringify(read));
   expect(read.project).toMatchObject({
     ...old,
-    version: 9,
+    version: 10,
     groups: [],
     plan: { bevelLimit: 10, gridLimit: 2 },
     flaws: [],
@@ -175,4 +175,13 @@ test('a scan has at most 1000 steps', () => {
   const scan = (length: number, step: number) => ({ ...plate, signal: { ...plate.signal, length, step } });
   expect(findProblem(scan(1, 0.001))).toBeNull();
   expect(findProblem(scan(1.001, 0.001))).toEqual({ code: 'tooManyPlaces', field: 'signal.step' });
+});
+
+test('a project of version 9 gets the flat reflector and an empty list of indications', () => {
+  const now = fromTemplate('plate', 'Old');
+  const old = JSON.parse(JSON.stringify(now));
+  old.version = 9;
+  delete old.indications;
+  delete old.signal.disc;
+  expect(readProject(JSON.stringify(old))).toEqual({ ok: true, project: now });
 });

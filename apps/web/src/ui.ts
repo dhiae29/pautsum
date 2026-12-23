@@ -1,5 +1,6 @@
 import type { DockviewApi } from 'dockview-react';
-import { METRIC, readUnits, US, type RecordType, type Units } from '@ultrasim/core';
+import { METRIC, readUnits, US, type Drop, type RecordType, type Units } from '@ultrasim/core';
+import { PALETTES, setPalette, type Palette } from '@ultrasim/render';
 import { useSyncExternalStore } from 'react';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
@@ -12,6 +13,10 @@ export type Theme = (typeof THEMES)[number];
 export const PROFILES = ['metric', 'us', 'own'] as const;
 export type Profile = (typeof PROFILES)[number];
 
+/** What the sound path axis of the signals counts. */
+export const AXES = ['path', 'depth', 'time'] as const;
+export type PathAxis = (typeof AXES)[number];
+
 interface Prefs {
   profile: Profile;
   /** The list of the user, or null when none was made. */
@@ -19,6 +24,9 @@ interface Prefs {
   /** The units of the profile. */
   unit: Units;
   theme: Theme;
+  /** Colours of the echo heights. */
+  palette: Palette;
+  axis: PathAxis;
   noticeRead: boolean;
 }
 
@@ -31,20 +39,33 @@ const unitsOf = (profile: Profile, own: Units | null) => ({
 
 /** Choices of this person on this device. They are not part of a project, so undo and links leave them alone. */
 export const usePrefs = create<Prefs>()(
-  persist((): Prefs => ({ profile: 'metric', own: null, unit: METRIC, theme: 'dark', noticeRead: false }), {
-    name: 'ultrasim-prefs',
-    merge: (saved, start) => {
-      const s = (saved ?? {}) as Partial<Omit<Prefs, 'unit'>> & { unit?: unknown };
-      const own = s.own ? readUnits(s.own) : null;
-      // Before the profiles, the saved unit was the word mm or inch.
-      const profile = s.unit === 'inch' ? 'us' : (PROFILES.find((p) => p === s.profile) ?? start.profile);
-      return {
-        ...unitsOf(profile, own),
-        theme: THEMES.includes(s.theme as Theme) ? (s.theme as Theme) : start.theme,
-        noticeRead: s.noticeRead === true,
-      };
+  persist(
+    (): Prefs => ({
+      profile: 'metric',
+      own: null,
+      unit: METRIC,
+      theme: 'dark',
+      palette: 'rainbow',
+      axis: 'path',
+      noticeRead: false,
+    }),
+    {
+      name: 'ultrasim-prefs',
+      merge: (saved, start) => {
+        const s = (saved ?? {}) as Partial<Omit<Prefs, 'unit'>> & { unit?: unknown };
+        const own = s.own ? readUnits(s.own) : null;
+        // Before the profiles, the saved unit was the word mm or inch.
+        const profile = s.unit === 'inch' ? 'us' : (PROFILES.find((p) => p === s.profile) ?? start.profile);
+        return {
+          ...unitsOf(profile, own),
+          theme: THEMES.includes(s.theme as Theme) ? (s.theme as Theme) : start.theme,
+          palette: PALETTES.find((p) => p === s.palette) ?? start.palette,
+          axis: AXES.find((a) => a === s.axis) ?? start.axis,
+          noticeRead: s.noticeRead === true,
+        };
+      },
     },
-  }),
+  ),
 );
 
 /** Without a list, the own profile starts from the units on the screen. */
@@ -52,7 +73,10 @@ export function setUnits(profile: Profile, own?: Units) {
   usePrefs.setState((s) => unitsOf(profile, own ?? s.own ?? (profile === 'own' ? s.unit : null)));
 }
 
-const applyTheme = (p: Prefs) => void (document.documentElement.dataset.theme = p.theme);
+const applyTheme = (p: Prefs) => {
+  document.documentElement.dataset.theme = p.theme;
+  setPalette(p.palette);
+};
 applyTheme(usePrefs.getState());
 usePrefs.subscribe(applyTheme);
 
@@ -86,7 +110,11 @@ interface Ui {
   /** Two marks along the sound path, metres. */
   marks: [number, number] | null;
   /** The scan beside the A-scan. */
-  scan: 'sector' | 'along' | 'top' | 'side';
+  scan: 'sector' | 'along' | 'top' | 'side' | 'end' | 'merged' | 'list';
+  /** The part of the sound path that all pictures show, metres. null: all of it. */
+  zoom: [from: number, to: number] | null;
+  /** Sizes are measured where the echo has fallen by this, dB. */
+  drop: Drop;
   /** Counts requests to fit the drawing. */
   fit: number;
   /** The TFM panel: what it shows, the target of its maps, and the group beside it. */
@@ -110,6 +138,8 @@ export const useUi = create<Ui>()(() => ({
   place: null,
   marks: null,
   scan: 'sector',
+  zoom: null,
+  drop: 6,
   fit: 0,
   tfm: { show: 'picture', flat: false, angle: 90, compare: null },
 }));

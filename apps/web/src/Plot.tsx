@@ -36,7 +36,7 @@ export function Plot(props: {
   const box = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const [size, setSize] = useState({ w: 0, h: 0, dpr: 1 });
-  const { theme, unit } = usePrefs();
+  const { theme, unit, palette } = usePrefs();
   useEffect(() => {
     const el = box.current;
     if (!el) return;
@@ -53,8 +53,8 @@ export function Plot(props: {
     g.setTransform(size.dpr, 0, 0, size.dpr, 0, 0);
     g.font = FONT;
     paint(g, size.w, size.h, colorsOf(document.documentElement));
-    // `theme` is read through the CSS variables, `unit` by axisText.
-  }, [paint, size, theme, unit]);
+    // `theme` is read through the CSS variables, `unit` by axisText, `palette` by echoColor.
+  }, [paint, size, theme, unit, palette]);
   const point = (e: PointerEvent, first: boolean) => {
     const r = e.currentTarget.getBoundingClientRect();
     onPoint(e.clientX - r.left, e.clientY - r.top, size.w, size.h, e, first);
@@ -93,13 +93,15 @@ export function ticks(from: number, to: number, count: number): number[] {
 }
 
 /** As in the boxes: with the decimal sign of the user. */
-const axisText = (v: number) => formatNumber(v, 10, i18n.language, usePrefs.getState().unit.decimal);
+export const axisText = (v: number) => formatNumber(v, 10, i18n.language, usePrefs.getState().unit.decimal);
 
 export interface Axis {
   from: number;
   to: number;
   title: string;
   show?: (v: number) => string;
+  /** Where each number stands, for an axis that does not run evenly. */
+  at?: [place: number, text: string][];
 }
 /** Both axes with their numbers and, when asked, a light grid. */
 export function drawAxes(
@@ -116,19 +118,26 @@ export function drawAxes(
   g.beginPath();
   g.textAlign = 'center';
   g.textBaseline = 'top';
-  for (const v of ticks(across.from, across.to, f.w / 48)) {
+  const even = () =>
+    ticks(across.from, across.to, f.w / 48).map((v): [number, string] => [v, (across.show ?? axisText)(v)]);
+  for (const [v, text] of across.at ?? even()) {
     const x = Math.round(f.x + ((v - across.from) / (across.to - across.from)) * f.w) + 0.5;
     g.moveTo(x, grid ? f.y : f.y + f.h);
     g.lineTo(x, f.y + f.h + 4);
-    g.fillText((across.show ?? axisText)(v), x, f.y + f.h + 6);
+    g.fillText(text, x, f.y + f.h + 6);
   }
   g.textAlign = 'right';
   g.textBaseline = 'middle';
-  for (const v of ticks(Math.min(down.from, down.to), Math.max(down.from, down.to), f.h / 34)) {
+  const level = () =>
+    ticks(Math.min(down.from, down.to), Math.max(down.from, down.to), f.h / 34).map((v): [number, string] => [
+      v,
+      (down.show ?? axisText)(v),
+    ]);
+  for (const [v, text] of down.at ?? level()) {
     const y = Math.round(f.y + ((v - down.from) / (down.to - down.from)) * f.h) + 0.5;
     g.moveTo(f.x - 4, y);
     g.lineTo(grid ? f.x + f.w : f.x, y);
-    g.fillText((down.show ?? axisText)(v), f.x - 7, y);
+    g.fillText(text, f.x - 7, y);
   }
   g.rect(f.x + 0.5, f.y + 0.5, f.w, f.h);
   g.stroke();

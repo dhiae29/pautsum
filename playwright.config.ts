@@ -19,6 +19,7 @@ export default defineConfig({
     {
       name: 'desktop',
       testMatch: [
+        'analysis.spec.ts',
         'app.spec.ts',
         'shapes.spec.ts',
         'library.spec.ts',

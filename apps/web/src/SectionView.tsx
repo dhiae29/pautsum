@@ -87,7 +87,7 @@ function follow({ start, shape, group }: Held, s: number) {
 export function SectionView({ readOnly = false, fixed = false }: { readOnly?: boolean; fixed?: boolean }) {
   const { t, i18n } = useTranslation();
   const project = useProject((s) => s.project);
-  const { unit, theme } = usePrefs();
+  const { unit, theme, palette } = usePrefs();
   const selected = useUi((s) => s.selected);
   const { fit, show, beam, place: along } = useUi();
   const active = useProject(activeIndex);
@@ -148,7 +148,7 @@ export function SectionView({ readOnly = false, fixed = false }: { readOnly?: bo
     if (shown) {
       g.save();
       g.clip(metalPath(project, view), 'evenodd');
-      drawEchoes(g, echoesAt(shown, placeNow(shown, along)), view);
+      drawEchoes(g, echoesAt([shown], placeNow(shown, along)), view);
       g.restore();
     }
     const { field } = sound;
@@ -187,6 +187,7 @@ export function SectionView({ readOnly = false, fixed = false }: { readOnly?: bo
     sound,
     signals,
     along,
+    palette,
   ]);
 
   // React listens to the wheel passively, and then the page would scroll too.

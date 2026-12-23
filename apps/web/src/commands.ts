@@ -5,6 +5,7 @@ import i18n from './i18n/index.ts';
 import { importDxf } from './library.ts';
 import { copyLink, newProject, openFile, saveFile } from './projects.ts';
 import { useProject } from './store.ts';
+import { PALETTES } from '@ultrasim/render';
 import { setUnits, THEMES, usePrefs, useUi, say } from './ui.ts';
 
 const PANELS = ['project', 'section', 'space', 'properties', 'checks', 'signals', 'wave'] as const;
@@ -73,6 +74,15 @@ export const COMMANDS = {
       const next = THEMES[(THEMES.indexOf(theme) + 1) % THEMES.length] ?? 'dark';
       usePrefs.setState({ theme: next });
       say(t('theme.now', { name: t(`theme.${next}`) }));
+    },
+  },
+  palette: {
+    label: t('command.palette'),
+    run: () => {
+      const { palette } = usePrefs.getState();
+      const next = PALETTES[(PALETTES.indexOf(palette) + 1) % PALETTES.length] ?? 'rainbow';
+      usePrefs.setState({ palette: next });
+      say(t('palette.now', { name: t(`palette.${next}`) }));
     },
   },
   fit: { label: t('command.fit'), run: () => useUi.setState((s) => ({ fit: s.fit + 1 })) },

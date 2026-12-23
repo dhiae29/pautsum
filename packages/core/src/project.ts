@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { CHOICES, LIMITS, type ChoiceField, type Field } from './fields.ts';
 import { flawSchema, MOST_FLAWS } from './flaws.ts';
 import { groupSchema, MOST_GROUPS, newGroup, START, type GroupReason } from './groups.ts';
+import { indicationSchema, MOST_INDICATIONS } from './indications.ts';
 import { accessSchema, jobSchema, NEW_JOB, OPEN_ACCESS } from './job.ts';
 import { materialSchema, type Probe, type Wedge } from './library/records.ts';
 import { defaultMaterial } from './library/materials.ts';
@@ -73,7 +74,7 @@ const MOST_STEPS = 1000;
 export const projectSchema = z
   .object({
     format: z.literal('ultrasim-project'),
-    version: z.literal(9),
+    version: z.literal(10),
     name: z.string().trim().min(1).max(120),
     part: partSchema,
     weld: weldSchema.nullable(),
@@ -88,6 +89,7 @@ export const projectSchema = z
       gridLimit: ranged('plan.gridLimit'),
     }),
     flaws: z.array(flawSchema).max(MOST_FLAWS),
+    indications: z.array(indicationSchema).max(MOST_INDICATIONS),
     /** The clause and the limit the user types for each checklist line, by 'technique.item'. Optional for older files. */
     checklist: z
       .record(z.string().max(40), z.object({ clause: z.string().max(80), limit: z.string().max(80) }))
@@ -98,6 +100,7 @@ export const projectSchema = z
         hole: ranged('signal.hole'),
         path: ranged('signal.path'),
         correction: z.enum(CHOICES['signal.correction']),
+        disc: ranged('signal.disc'),
         noise: ranged('signal.noise'),
         /** Scan along the weld: its length, with the middle at 0, and the step. */
         length: ranged('signal.length'),
@@ -135,6 +138,7 @@ const SIGNAL: Project['signal'] = {
   hole: mm(3),
   path: mm(40),
   correction: 'tcg',
+  disc: mm(3),
   noise: 40,
   length: mm(100),
   step: mm(1),
@@ -147,7 +151,7 @@ const SIGNAL: Project['signal'] = {
 
 export const defaultProject = (name: string): Project => ({
   format: 'ultrasim-project',
-  version: 9,
+  version: 10,
   name,
   part: partOf('plate'),
   weld: weldOf('single-v'),
@@ -157,6 +161,7 @@ export const defaultProject = (name: string): Project => ({
   groups: [],
   plan: PLAN,
   flaws: [],
+  indications: [],
   checklist: {},
   signal: SIGNAL,
 });
@@ -305,6 +310,11 @@ function upgrade(raw: Record<string, unknown>): unknown {
       : now.flaws;
     now = { ...now, version: 9, weld, flaws };
   }
+  if (now.version === 9) {
+    // No indications kept, no DGS.
+    const signal = now.signal && typeof now.signal === 'object' ? { ...SIGNAL, ...now.signal } : now.signal;
+    now = { ...now, version: 10, signal, indications: [] };
+  }
   return now;
 }
 
@@ -319,7 +329,7 @@ export function readProject(text: string): ReadResult {
   }
   const head = z.looseObject({ format: z.literal('ultrasim-project'), version: z.number() }).safeParse(raw);
   if (!head.success) return { ok: false, reason: 'notProject' };
-  if (head.data.version > 9) return { ok: false, reason: 'newer' };
+  if (head.data.version > 10) return { ok: false, reason: 'newer' };
   const full = projectSchema.safeParse(upgrade(head.data));
   return full.success
     ? { ok: true, project: full.data }

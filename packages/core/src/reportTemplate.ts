@@ -8,6 +8,7 @@ export const REPORT_SECTIONS = [
   'material',
   'groups',
   'flaws',
+  'indications',
   'coverage',
   'checklist',
   'laws',

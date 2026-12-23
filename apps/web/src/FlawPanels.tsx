@@ -22,7 +22,7 @@ import { persist } from 'zustand/middleware';
 import { Explain } from './Explain.tsx';
 import { button, Fields, TextField, ValueField } from './form.tsx';
 import { useField } from './signals.ts';
-import { activeIndex, flawIndex, SIGNAL_FIELDS, SPEED_FIELDS, useProject, withFlaw } from './store.ts';
+import { activeIndex, flawIndex, signalFields, SPEED_FIELDS, useProject, withFlaw } from './store.ts';
 import { say, usePrefs, useUi } from './ui.ts';
 import { mostPace, mostPrf, shotsOf } from '@ultrasim/physics';
 import { plansOf } from './plan.ts';
@@ -270,7 +270,7 @@ export function SignalForm({ big }: { big: boolean }) {
       </h3>
       <p className="mt-1 text-xs text-mute">{t('signals.referenceText')}</p>
       <div className={grid}>
-        {SIGNAL_FIELDS.map((f) => (
+        {signalFields(project).map((f) => (
           <ValueField key={f} field={f} big={big} />
         ))}
       </div>

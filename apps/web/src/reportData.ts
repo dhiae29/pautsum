@@ -91,6 +91,30 @@ export function reportOf(
       rows: [...values('flaws', i), ...clockRow(f.y)],
     })),
   ];
+  if (project.indications.length)
+    blocks.push({
+      section: 'indications',
+      title: t('indications.kept'),
+      name: t('indications.text'),
+      rows: project.indications.map((k): Rows[number] => {
+        const long = (v: number | null) => (v === null ? null : factText(v, 'length', unit, language));
+        const parts = [
+          ['height', `${Math.round(k.height)} %`],
+          ['angle', factText(k.angle, 'angle', unit, language)],
+          ['across', long(k.x)],
+          ['depth', long(k.z)],
+          ['middle', long(k.along)],
+          ['long', long(k.length) ?? t('indications.whole')],
+          ['tall', k.depths && long(k.depths[1] - k.depths[0])],
+          ['ligament', long(k.ligament)],
+          ['hint', t(`indications.hints.${k.hint}`)],
+        ] as const;
+        return [
+          `${k.name} (${t('indications.by', { group: k.group, drop: k.drop })})`,
+          parts.flatMap(([w, v]) => (v ? [`${t(`indications.${w}`)}: ${v}`] : [])).join('; '),
+        ];
+      }),
+    });
   if (coverage)
     blocks.push({
       section: 'coverage',

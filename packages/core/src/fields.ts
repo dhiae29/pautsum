@@ -164,6 +164,8 @@ export const LIMITS = {
   'group.range': [0, mm(2000)],
   'signal.hole': [mm(0.5), mm(10)],
   'signal.path': [mm(1), mm(2000)],
+  /** Flat round reflector of the DGS curve. */
+  'signal.disc': [mm(0.5), mm(20)],
   /** Grain noise this far under the reference hole, dB. */
   'signal.noise': [6, 100],
   'signal.length': [mm(5), mm(5000)],
@@ -402,7 +404,7 @@ export const CHOICES = {
   'flaw.face': ['bottom', 'top'],
   'flaw.side': ['before', 'after', 'butterBefore', 'butterAfter', 'repairBefore', 'repairAfter'],
   /** Nothing, a curve on the screen, more gain with depth, or one gain for each beam at the reference path. */
-  'signal.correction': ['none', 'dac', 'tcg', 'acg'],
+  'signal.correction': ['none', 'dac', 'tcg', 'acg', 'dgs'],
   /** How the elements share the height of the pulse. */
   'group.apodisation': ['none', 'hann', 'hamming'],
   'group.rectify': ['full', 'positive', 'negative', 'rf'],
