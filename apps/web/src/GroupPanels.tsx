@@ -116,7 +116,7 @@ const Beams = memo(function Beams({ project, group }: { project: Project; group:
   const { cL, cT } = project.material;
   const wall = wallOf(project);
   const count = plan.beams.length;
-  const cell = 'ps-1 font-normal';
+  const cell = 'px-1 font-normal';
   return (
     <>
       <section className="mt-3 border-t border-line pt-2">
@@ -325,7 +325,7 @@ export function CoverageForm() {
   const limit = project.plan.bevelLimit;
   const deep = (v: number) => factText(v, 'length', unit, i18n.language);
   const angle = (v: number) => factText(v, 'angle', unit, i18n.language);
-  const cell = 'ps-1 font-normal';
+  const cell = 'px-1 font-normal';
   const rightOf = (f: FaceResult) => f.a[0] + f.b[0] >= 0;
   const faces = coverage.faces.toSorted(
     (a, b) => Number(rightOf(a)) - Number(rightOf(b)) || a.a[1] + a.b[1] - b.a[1] - b.b[1],

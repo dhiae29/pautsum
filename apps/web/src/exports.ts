@@ -11,9 +11,10 @@ import {
   fitView,
   LABEL,
 } from '@ultrasim/render';
+import type { TFunction } from 'i18next';
 import { noneCounted } from './notes.ts';
 import { saveBlob, saveText } from './files.ts';
-import i18n, { direction } from './i18n/index.ts';
+import i18n, { directionOf, named, reportLanguage } from './i18n/index.ts';
 import { drawnOf, useCoverage } from './plan.ts';
 import { activeIndex, getField, useProject } from './store.ts';
 import { reportOf } from './reportData.ts';
@@ -33,7 +34,13 @@ export function saveLaws(project: Project, group: Group, plan: GroupPlan) {
 }
 
 /** The section as on the screen, fitted, in the light colours of a printed page and twice as sharp. */
-export function picture(project: Project, width: number, height: number): HTMLCanvasElement {
+export function picture(
+  project: Project,
+  width: number,
+  height: number,
+  t: TFunction = i18n.t,
+  language?: string,
+): HTMLCanvasElement {
   const paper = document.createElement('div');
   paper.dataset.paper = '';
   document.body.append(paper);
@@ -63,8 +70,9 @@ export function picture(project: Project, width: number, height: number): HTMLCa
   g.textAlign = 'center';
   g.textBaseline = 'middle';
   for (const { field, at } of list) {
-    const name = i18n.t(`short.${field}` as 'short.weld.haz', { defaultValue: i18n.t(`field.${field}`) });
-    const text = `${name} ${valueText(i18n.t, field, getField(project, field), unit)}`;
+    const name = t(`short.${field}` as 'short.weld.haz', { defaultValue: t(`field.${field}`) });
+    // The isolate keeps the number and its unit in order beside an Arabic name.
+    const text = `${name} \u2066${valueText(t, field, getField(project, field), unit, language)}`;
     const w = g.measureText(text).width + 8;
     g.fillStyle = color('field');
     g.fillRect(at[0] - w / 2, at[1] - 9, w, 18);
@@ -87,13 +95,24 @@ export async function saveWord(template: ReportTemplate) {
   const { project } = useProject.getState();
   const { coverage, of } = useCoverage.getState();
   try {
-    const { t, language } = i18n;
-    const canvas = picture(project, ...REPORT_PICTURE);
+    const language = reportLanguage();
+    const t = i18n.getFixedT(language);
+    const canvas = picture(project, ...REPORT_PICTURE, t, language);
     const png = await new Promise<Blob | null>((done) => canvas.toBlob(done));
     if (!png) throw new Error('picture');
-    const report = reportOf(project, of === project ? coverage : null, t, usePrefs.getState().unit, language);
+    const report = reportOf(
+      project,
+      of === project ? coverage : null,
+      t,
+      usePrefs.getState().unit,
+      language,
+      (n) => named(n, language),
+    );
     const section = new Uint8Array(await png.arrayBuffer());
-    saveBlob(`${project.name}.docx`, await reportDocx(report, template, { section }, t, direction));
+    saveBlob(
+      `${project.name}.docx`,
+      await reportDocx(report, template, { section }, t, directionOf(language)),
+    );
   } catch {
     // The Word part could not be loaded, or no memory is left for the picture.
     say(i18n.t('report.wordFailed'), true);

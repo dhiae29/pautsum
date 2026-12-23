@@ -10,6 +10,7 @@ import { groupAt, useProject } from './store.ts';
 import { usePrefs, useUi } from './ui.ts';
 import { ValueBox } from './ValueBox.tsx';
 import { valueText } from './words.ts';
+import { named } from './i18n/index.ts';
 
 /** Rexolite, as the makers print it. The user sees it and can type another one. */
 const PLASTIC = 2330;
@@ -52,7 +53,11 @@ function Compute({ group }: { group: Group }) {
   if (!probe) return <p className="mt-3">{t('wedge.noProbe')}</p>;
   if (c === null) return <p className="mt-3">{t('wedge.noSpeed')}</p>;
   const words = {
-    name: t('wedge.computedName', { probe: probe.name, angle: nominal, wave: wave === 'L' ? 'L' : 'S' }),
+    name: t('wedge.computedName', {
+      probe: named(probe.name),
+      angle: nominal,
+      wave: wave === 'L' ? 'L' : 'S',
+    }),
     note: t('wedge.computedNote'),
   };
   const made = computedWedge({ probe, wave, nominal, velocity, c, under }, words);
@@ -62,7 +67,7 @@ function Compute({ group }: { group: Group }) {
   };
   return (
     <>
-      <p className="mt-3 text-mute">{t('wedge.computeText', { name: probe.name })}</p>
+      <p className="mt-3 text-mute">{t('wedge.computeText', { name: named(probe.name) })}</p>
       <div className="mt-2 grid gap-x-10 sm:grid-cols-2">
         <Choice
           id="wedge-wave"

@@ -1,7 +1,7 @@
 import type { Project, ReportSection, ReportTemplate } from '@ultrasim/core';
 import { useEffect, useState } from 'react';
 import { flushSync } from 'react-dom';
-import { useTranslation } from 'react-i18next';
+import i18n, { directionOf, language as pageLanguage, named, reportLanguage } from './i18n/index.ts';
 import { picture, REPORT_PICTURE } from './exports.ts';
 import { useCoverage } from './plan.ts';
 import { reportOf, type ReportBlock } from './reportData.ts';
@@ -23,7 +23,12 @@ export function Report() {
       // That window has a page of its own.
       if (useUi.getState().dialog === 'blocks') return;
       const { project } = useProject.getState();
-      const src = picture(project, ...REPORT_PICTURE).toDataURL();
+      const src = picture(
+        project,
+        ...REPORT_PICTURE,
+        i18n.getFixedT(reportLanguage()),
+        reportLanguage(),
+      ).toDataURL();
       // The browser takes its picture right after this event, so the page must be ready when it returns.
       flushSync(() => setPage({ src, project, template: templateOf(useTemplates.getState()) }));
     };
@@ -39,16 +44,25 @@ export function Report() {
 }
 
 function Page({ src, project, template }: PageOf) {
-  const { t, i18n } = useTranslation();
+  const language = reportLanguage();
+  const t = i18n.getFixedT(language);
   const unit = usePrefs((s) => s.unit);
   const result = useCoverage.getState();
   const coverage = result.of === project ? result.coverage : null;
-  const { title, date, reviewer, blocks, notes } = reportOf(project, coverage, t, unit, i18n.language);
+  const { title, date, reviewer, blocks, notes } = reportOf(project, coverage, t, unit, language, (n) =>
+    named(n, language),
+  );
   const has = (section: ReportSection) => template.sections.includes(section);
   const line = '______________________';
   const signed = (['by', 'checked'] as const).filter((f) => template.fields.includes(f));
   return (
-    <article data-paper="" className="report">
+    <article
+      data-paper=""
+      className="report"
+      lang={language}
+      // The mirrored page of the layout test keeps its direction.
+      dir={language === pageLanguage ? undefined : directionOf(language)}
+    >
       {template.logo && <img className="logo" src={template.logo} alt="" />}
       <h1>{title}</h1>
       {template.fields.includes('date') && (

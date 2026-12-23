@@ -26,6 +26,7 @@ import { activeIndex, useProject } from './store.ts';
 import { usePrefs, useUi } from './ui.ts';
 import { ValueBox } from './ValueBox.tsx';
 import { factText, numberText, unitSign, valueText } from './words.ts';
+import { named } from './i18n/index.ts';
 
 /** Encoder of the example instrument, steps for one metre. */
 const STEPS = 10_000;
@@ -254,13 +255,13 @@ function Instrument(props: {
       <Paper title={t('calibrate.report')}>
         <p>
           {[
-            block.name,
+            named(block.name),
             project.name,
             group.name,
             factText(plan.beams[n]?.angle ?? 0, 'angle', unit, i18n.language),
-            group.probe?.name,
-            group.wedge?.name,
-            project.material.name,
+            group.probe && named(group.probe.name),
+            group.wedge && named(group.wedge.name),
+            named(project.material.name),
           ]
             .filter(Boolean)
             .join(' · ')}

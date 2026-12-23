@@ -429,3 +429,13 @@ The titles, pages and numbers of the papers were looked up on 2026-12-23. Their 
 Sources: greedy set cover: Chvatal 1979, Mathematics of Operations Research 4, 233 to 235. The formulas of the questions are those of the app, each with its own source above.
 
 The wizard was not compared with plans made by an inspector. Its 16 mm single bevel plan looks from one side only, since the wedge has no room on the other side of a 200 mm wide plate, and meets one face at 66 degrees from square: the screen says so.
+
+## Languages (phase 22)
+
+| What | Result |
+|---|---|
+| Every text of the app in French and Arabic, with the same places for values and all plural forms | pass |
+| Walk through the steps, 12 windows and the signals in both languages, looking for English texts and common English words | none left, but titles of standards |
+| No language says accept or reject, but the one notice that the app never does | pass |
+
+The words were chosen without a standard vocabulary at hand and were not read by an inspector. Words to look at first are in docs/LANGUAGE_REVIEW.md.

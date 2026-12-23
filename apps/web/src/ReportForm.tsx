@@ -4,6 +4,8 @@ import { useTranslation } from 'react-i18next';
 import { ConfirmDelete } from './Dialogs.tsx';
 import { savePicture, saveWord } from './exports.ts';
 import { button, Choice, TextField } from './form.tsx';
+import { LANGUAGES, reportLanguage, setReportLanguage, type Language } from './i18n/index.ts';
+import { say } from './ui.ts';
 import {
   changeTemplate,
   chooseLogo,
@@ -49,6 +51,7 @@ export function ReportForm() {
   const { own, chosen } = templates;
   const template = templateOf(templates);
   const [busy, setBusy] = useState(false);
+  const [language, setLanguage] = useState(reportLanguage);
   const word = async () => {
     setBusy(true);
     await saveWord(template);
@@ -67,6 +70,20 @@ export function ReportForm() {
         <button className={button} onClick={savePicture}>
           {t('report.picture')}
         </button>
+      </div>
+      <div className="mt-3">
+        <Choice
+          id="report-language"
+          label={t('language.report')}
+          value={language}
+          options={Object.entries(LANGUAGES)}
+          onChange={(l) =>
+            void setReportLanguage(l as Language).then(
+              () => setLanguage(l as Language),
+              () => say(t('language.failed'), true),
+            )
+          }
+        />
       </div>
       <h3 className="mt-5 font-semibold">{t('report.template')}</h3>
       <Choice

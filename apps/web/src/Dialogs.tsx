@@ -179,7 +179,11 @@ function ProjectList() {
   }, [t]);
   if (!saved) return null;
   if (!saved.length) return <p className="mt-3">{t('projects.empty')}</p>;
-  const date = new Intl.DateTimeFormat(i18n.language, { dateStyle: 'medium', timeStyle: 'short' });
+  const date = new Intl.DateTimeFormat(i18n.language, {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+    numberingSystem: 'latn',
+  });
   const remove = (id: string) =>
     deleteProject(id).then(
       () => setSaved(saved.filter((s) => s.id !== id)),

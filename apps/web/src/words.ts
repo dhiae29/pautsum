@@ -99,12 +99,12 @@ export function readNumber(field: string, text: string, unit: Units): number | n
 }
 
 /** "20 mm", "0.5 in", "30°", or the word of a choice. */
-export function valueText(t: TFunction, field: string, value: Value, unit: Units): string {
+export function valueText(t: TFunction, field: string, value: Value, unit: Units, language?: string): string {
   if (value === null) return t('value.unknown');
   if (typeof value === 'string')
     return isChoice(field) ? t(`choice.${field}.${value}` as 'choice.wedge.wave.T') : value;
   const sign = unitSign(field, unit);
-  return `${numberText(field, value, unit)}${sign === '°' || !sign ? '' : ' '}${sign}`;
+  return `${numberText(field, value, unit, language)}${sign === '°' || !sign ? '' : ' '}${sign}`;
 }
 
 /** The reason for a refused value, in words and in the unit of the screen. */

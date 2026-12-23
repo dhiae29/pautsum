@@ -1,5 +1,12 @@
 # Changelog
 
+## Languages (phase 22, 2026-12-23)
+
+- French and Arabic, as drafts: no inspector has read them yet, and the app says so. Choose View, then Language. Arabic runs from right to left.
+- The report has a language of its own, on paper and in Word.
+- Glossary: 49 terms in English, French and Arabic, with their meaning. In the menu Learn.
+- Names and notes of the built-in library are translated too. Titles of standards stay as published.
+
 ## Help and training (phase 21, 2026-12-23)
 
 - Wizard: from the part over the weld and the probe to a scan plan. It looks for offset, elements and legs that leave no gap, or says that gaps remain. Also as "Find offset and angles" in the groups.

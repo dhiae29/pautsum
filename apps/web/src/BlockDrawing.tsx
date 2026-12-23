@@ -3,6 +3,7 @@ import { type ReactNode, type Ref } from 'react';
 import { useTranslation } from 'react-i18next';
 import { usePrefs } from './ui.ts';
 import { valueText } from './words.ts';
+import { named } from './i18n/index.ts';
 
 const [WIDE, LEFT, TOP] = [900, 90, 34];
 
@@ -58,7 +59,7 @@ export function BlockDrawing({ block, ref }: { block: CalibrationBlock; ref?: Re
       xmlns="http://www.w3.org/2000/svg"
       viewBox={`0 0 ${WIDE} ${Math.ceil(end + 30)}`}
       role="img"
-      aria-label={t('blocks.drawing', { name: block.name })}
+      aria-label={t('blocks.drawing', { name: named(block.name) })}
       className="w-full"
       direction="ltr"
       fontFamily="Inter Variable, system-ui, sans-serif"

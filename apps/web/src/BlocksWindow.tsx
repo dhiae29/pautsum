@@ -29,6 +29,7 @@ import { Paper } from './Paper.tsx';
 import { usePrefs } from './ui.ts';
 import { ValueBox } from './ValueBox.tsx';
 import { valueText } from './words.ts';
+import { named } from './i18n/index.ts';
 
 type List = 'holes' | 'notches' | 'flatHoles';
 /** The letter of each list on the drawing, and its columns. */
@@ -75,7 +76,7 @@ export function BlocksWindow() {
         label={t('blocks.block')}
         wide
         value={block.id}
-        options={[...BLOCKS, ...state.own].map((b) => [b.id, b.name])}
+        options={[...BLOCKS, ...state.own].map((b) => [b.id, named(b.name)])}
         onChange={(chosen) => useBlocks.setState({ chosen })}
       />
       <Tabs.Root defaultValue="block" className="mt-2">
@@ -124,7 +125,10 @@ function Designer({ block, own }: { block: CalibrationBlock; own: boolean }) {
     <div className="grid gap-5 lg:grid-cols-[21rem_1fr]">
       <div>
         <div className="flex flex-wrap gap-2">
-          <button className={plain} onClick={() => copyBlock(t('blocks.copyName', { name: block.name }))}>
+          <button
+            className={plain}
+            onClick={() => copyBlock(t('blocks.copyName', { name: named(block.name) }))}
+          >
             {t('blocks.copy')}
           </button>
           <button className={plain} onClick={openBlock}>
@@ -193,7 +197,7 @@ function Designer({ block, own }: { block: CalibrationBlock; own: boolean }) {
         <p className="mt-2 text-mute">{t('blocks.drawingNote')}</p>
         {block.source && (
           <p className="mt-1 text-mute">
-            {block.note} {t('blocks.source', { source: block.source, date: block.date })}
+            {block.note && named(block.note)} {t('blocks.source', { source: block.source, date: block.date })}
           </p>
         )}
         <div className="mt-3 flex flex-wrap gap-2">
@@ -208,7 +212,7 @@ function Designer({ block, own }: { block: CalibrationBlock; own: boolean }) {
           </button>
         </div>
       </div>
-      <Paper title={block.name}>
+      <Paper title={named(block.name)}>
         <BlockDrawing block={block} />
         <ReflectorTable block={block} />
         <p>{t('blocks.drawingNote')}</p>

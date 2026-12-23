@@ -11,6 +11,8 @@ import { Checklist } from './Checklist.tsx';
 import { Compare } from './Compare.tsx';
 import { Help } from './Help.tsx';
 import { ExamWindow } from './ExamWindow.tsx';
+import { Glossary } from './Glossary.tsx';
+import { LanguageWindow } from './LanguageWindow.tsx';
 import { Lessons } from './Lessons.tsx';
 import { Questions } from './Questions.tsx';
 import { Wizard } from './Wizard.tsx';
@@ -72,6 +74,8 @@ export function App() {
       <Compare />
       <Lessons />
       <Questions />
+      <Glossary />
+      <LanguageWindow />
       <ExamWindow />
       <Wizard />
       <Help />

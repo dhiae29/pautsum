@@ -17,6 +17,7 @@ import {
 import { groupAt, useProject, type Value } from './store.ts';
 import { usePrefs, useUi } from './ui.ts';
 import { valueText } from './words.ts';
+import { named } from './i18n/index.ts';
 
 const TYPES: RecordType[] = ['probe', 'wedge', 'material'];
 /** The numbers that tell one record from another at a glance. */
@@ -47,7 +48,7 @@ function Row({ entry }: { entry: Entry }) {
     <li className="flex items-start gap-3 p-2.5">
       <div className="min-w-0 flex-1">
         <p className="font-medium break-words">
-          {record.name}
+          {named(record.name)}
           {record.maker && <span className="ms-2 font-normal text-mute">{record.maker}</span>}
         </p>
         <p className="mt-0.5 flex flex-wrap gap-x-4 text-mute">
@@ -63,7 +64,7 @@ function Row({ entry }: { entry: Entry }) {
             {t('library.missing', { names: gaps.map((f) => t(`field.${f}`)).join(', ') })}
           </p>
         )}
-        {record.note && <p className="mt-0.5 text-mute">{record.note}</p>}
+        {record.note && <p className="mt-0.5 text-mute">{named(record.note)}</p>}
         {record.source && (
           <a
             className="text-xs text-mute underline hover:text-ink"
@@ -78,7 +79,7 @@ function Row({ entry }: { entry: Entry }) {
       {isOwn(entry) && (
         <button
           className={plain}
-          aria-label={t('library.removeName', { name: record.name })}
+          aria-label={t('library.removeName', { name: named(record.name) })}
           onClick={() => void removeOwn(record.id)}
         >
           {t('library.remove')}
@@ -86,7 +87,7 @@ function Row({ entry }: { entry: Entry }) {
       )}
       <button
         className={plain}
-        aria-label={t('library.useName', { name: record.name })}
+        aria-label={t('library.useName', { name: named(record.name) })}
         onClick={() => putRecord(entry)}
       >
         {t('library.use')}
@@ -162,7 +163,7 @@ function Browser() {
         {canFit && (
           <label className={tick}>
             <input type="checkbox" checked={onlyFitting} onChange={(e) => setOnlyFitting(e.target.checked)} />
-            {t('library.fitting', { name: probe.name })}
+            {t('library.fitting', { name: named(probe.name) })}
           </label>
         )}
         {group && type !== 'material' && (

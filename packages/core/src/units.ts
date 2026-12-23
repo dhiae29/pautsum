@@ -112,11 +112,17 @@ export function parseMeasure(text: string, measure: Measure, units: Units): numb
 /** Making a formatter takes far longer than using one. */
 const formatters = new Map<string, Intl.NumberFormat>();
 
+let own = 'en';
+/** The language of numbers where none is given: that of the page. */
+export const setNumberLanguage = (language: string) => {
+  own = language;
+};
+
 /** Number for the screen: Latin digits in every language, no thousands mark. */
 export function formatNumber(
   value: number,
   digits: number,
-  language = 'en',
+  language = own,
   decimal: Units['decimal'] = 'auto',
 ): string {
   const key = `${language} ${digits}`;

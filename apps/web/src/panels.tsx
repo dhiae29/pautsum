@@ -37,6 +37,7 @@ import {
 } from './store.ts';
 import { usePrefs, useUi } from './ui.ts';
 import { percent } from './words.ts';
+import { named } from './i18n/index.ts';
 
 const select = (selected: Section) => {
   useUi.setState({ selected, checks: false });
@@ -68,8 +69,8 @@ export function StepsPanel() {
     job: job.number || job.client || t('step.empty'),
     part: t(`part.${part.kind}`),
     weld: weld ? t(`part.${weld.kind}`) : t('step.noWeld'),
-    material: material.name,
-    probe: probe?.name ?? t('step.none'),
+    material: named(material.name),
+    probe: probe ? named(probe.name) : t('step.none'),
     group: groups.length ? t('step.groupCount', { count: groups.length }) : t('step.none'),
     coverage: tfmOnly(groups)
       ? t('step.tfmCoverage')
@@ -164,7 +165,7 @@ function RecordForm({ type, big, onlyOne }: { type: RecordType; big: boolean; on
             key={record.name}
             id={`name-${type}`}
             label={t('record.name')}
-            value={record.name}
+            value={named(record.name)}
             most={120}
             onChange={(name) => {
               const { project: now, change } = useProject.getState();
@@ -176,7 +177,7 @@ function RecordForm({ type, big, onlyOne }: { type: RecordType; big: boolean; on
           />
           {(record.source || record.note) && (
             <p className="mb-1 text-xs text-mute">
-              {record.note}{' '}
+              {record.note && named(record.note)}{' '}
               {record.source && (
                 <a className="underline hover:text-ink" href={record.source} target="_blank" rel="noreferrer">
                   {t('library.source', { date: record.date ?? t('value.unknown') })}

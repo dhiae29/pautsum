@@ -1,4 +1,4 @@
-import './i18n/index.ts';
+import { LanguageButtons } from './LanguageWindow.tsx';
 import { useTranslation } from 'react-i18next';
 
 /** The public page, at ?about. No planner is started here, so it works without loading the app. */
@@ -6,6 +6,7 @@ export function Landing() {
   const { t } = useTranslation();
   return (
     <main className="mx-auto max-w-2xl space-y-4 p-6 text-base leading-relaxed">
+      <LanguageButtons />
       <h1 className="text-xl font-semibold">{t('landing.title')}</h1>
       <p className="text-lg">{t('landing.tagline')}</p>
       <p>{t('landing.what')}</p>

@@ -12,6 +12,7 @@ import type { PlanAsk } from './plan.worker.ts';
 import { useProject } from './store.ts';
 import { say, usePrefs, useUi } from './ui.ts';
 import { factText, percent } from './words.ts';
+import { named } from './i18n/index.ts';
 
 const STEPS = ['part', 'weld', 'probe', 'plan'] as const;
 type Step = (typeof STEPS)[number];
@@ -93,7 +94,7 @@ function Steps() {
               value={String(pick)}
               options={choices.map(({ probe, wedge }, i) => [
                 String(i),
-                `${probe.name} + ${wedge.name}${probe.id.startsWith('own:') ? ` (${t('library.own')})` : ''}`,
+                `${named(probe.name)} + ${named(wedge.name)}${probe.id.startsWith('own:') ? ` (${t('library.own')})` : ''}`,
               ])}
               onChange={(v) => setPick(Number(v))}
             />

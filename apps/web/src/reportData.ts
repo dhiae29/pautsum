@@ -42,12 +42,14 @@ export function reportOf(
   t: TFunction,
   unit: Units,
   language: string,
+  /** Names of the built-in library in the language of the report. */
+  name: (text: string) => string = (n) => n,
 ): ReportData {
   const plans = plansOf(project);
   const rowsOf = (fields: readonly string[], index?: number): Rows =>
     fields.map((f) => [
       t(`field.${f}` as 'field.weld.haz'),
-      valueText(t, f, getField(project, f, index), unit),
+      valueText(t, f, getField(project, f, index), unit, language),
     ]);
   const values = (section: Section, index?: number) => rowsOf(fieldsOf(project, section, index), index);
   const { part, weld, material, groups, flaws, job, access } = project;
@@ -66,11 +68,11 @@ export function reportOf(
       name: weld ? t(`part.${weld.kind}`) : t('step.noWeld'),
       rows: rowsOf(fieldsOf(project, 'weld').filter((f) => !idleFields(weld ?? {}).includes(f))),
     },
-    { section: 'material', title: t('report.material'), name: material.name, rows: values('material') },
+    { section: 'material', title: t('report.material'), name: name(material.name), rows: values('material') },
     ...groups.map((g, i): ReportBlock => ({
       section: 'groups',
       title: t('report.group', { name: g.name }),
-      name: [g.probe?.name, g.wedge?.name].filter(Boolean).join(', '),
+      name: [g.probe?.name, g.wedge?.name].flatMap((n) => (n ? name(n) : [])).join(', '),
       rows: [
         ...values('group', i),
         ...values('probe', i),
@@ -137,7 +139,7 @@ export function reportOf(
       rows: checklistOf(project, technique).map(({ id, field, value, note }) => [
         t(`checklist.row.${id}` as 'checklist.row.material'),
         [
-          field === null ? t('checklist.missing') : valueText(t, field, value, unit),
+          field === null ? t('checklist.missing') : valueText(t, field, value, unit, language),
           note.clause && `${t('checklist.clause')}: ${note.clause}`,
           note.limit && `${t('checklist.limit')}: ${note.limit}`,
         ]
@@ -172,7 +174,9 @@ export function reportOf(
   return {
     reviewer: job.reviewer,
     title: `${t('report.heading')}: ${project.name}`,
-    date: new Intl.DateTimeFormat(language, { dateStyle: 'medium' }).format(new Date()),
+    date: new Intl.DateTimeFormat(language, { dateStyle: 'medium', numberingSystem: 'latn' }).format(
+      new Date(),
+    ),
     blocks,
     notes: notesOf(project, plans, coverage).map((n) => {
       const { title, text, group } = noteText(t, n, project, unit, language);
@@ -186,14 +190,15 @@ export function reportOf(
     for (const k of ['client', 'number', 'revision'] as const) if (job[k]) rows.push([t(`job.${k}`), job[k]]);
     if (job.codes.length) rows.push([t('job.codes'), job.codes.join('; ')]);
     for (const k of ['process', 'position'] as const)
-      if (job[k] !== 'unknown') rows.push([t(`field.job.${k}`), valueText(t, `job.${k}`, job[k], unit)]);
+      if (job[k] !== 'unknown')
+        rows.push([t(`field.job.${k}`), valueText(t, `job.${k}`, job[k], unit, language)]);
     for (const k of ['sides', 'faces'] as const)
       if (access[k] !== 'both')
-        rows.push([t(`field.access.${k}`), valueText(t, `access.${k}`, access[k], unit)]);
+        rows.push([t(`field.access.${k}`), valueText(t, `access.${k}`, access[k], unit, language)]);
     for (const o of access.obstructions)
       rows.push([
         `${o.name} (${t(`choice.access.face.${o.face}`)})`,
-        `${valueText(t, 'access.from', o.from, unit)} … ${valueText(t, 'access.to', o.to, unit)}`,
+        `${valueText(t, 'access.from', o.from, unit, language)} … ${valueText(t, 'access.to', o.to, unit, language)}`,
       ]);
     const time = scanTime(job);
     if (time !== null) rows.push([t('job.time'), timeText(t, time, unit, language)]);

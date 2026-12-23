@@ -182,3 +182,9 @@ Sensible defaults chosen without asking. Earlier decisions for the old version a
 | 177 | The questions are our own small sums, from the formulas of the app. Questions of real exams are left out | They belong to others. The owner can add topics | A list of fixed questions |
 | 178 | The exam does not reach the full wave picture, and the app says so there | That picture draws the flaw itself | Run it without the outline |
 | 179 | Own readings change nothing in the model. They stand beside it, and the badge gives their mean and largest difference | A few readings must not bend the physics. They are the start of phase 23 | Correcting the model by them |
+| 180 | French and Arabic are in the app as drafts, with a notice in the language window, the glossary and the help. This changes decision 88. The page starts in English for everybody | The owner asked for all phases. Nothing goes public before the owner decides, and a reader needs to see the texts in the app | Leave them out until they are read |
+| 181 | Another language loads the page anew. The project is stored before, and a running exam ends | Menus, panel titles and direction are made once at the start | Every text changes in place |
+| 182 | The texts of a language load only when it is chosen | 105 to 124 kB each, and most people need one | All in one file |
+| 183 | In Arabic every value, and every number with its unit, sits in a direction isolate. Digits stay Latin | Without it "5 MHz 64" reads "64 MHz 5" | Arabic digits |
+| 184 | Projects and files keep the English names of library records. Only the screen and the report translate them | One project reads the same in each language | Store the translated name |
+| 185 | "?dir=rtl" mirrors the page with English texts, for the layout tests. "?lng=ar" is now real Arabic | The tests find things by their English names | Rewrite those tests in Arabic |

@@ -34,6 +34,7 @@ export default defineConfig({
         'job.spec.ts',
         'setup.spec.ts',
         'training.spec.ts',
+        'languages.spec.ts',
       ],
       use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 }, ...channel },
     },

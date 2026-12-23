@@ -66,7 +66,7 @@ export function noteText(t: TFunction, n: AnyNote, project: Project, unit: Units
   const angle = (v: number) => factText(v, 'angle', unit, language);
   /** A loss without its minus. */
   const loss = (v: number) => factText(Math.abs(v), 'level', unit, language);
-  const hertz = (v: number) => valueText(t, 'signal.prf', Math.floor(v), unit);
+  const hertz = (v: number) => valueText(t, 'signal.prf', Math.floor(v), unit, language);
   const names = 'fields' in n ? n.fields.map((f: Field) => t(`field.${f}`)).join(', ') : '';
   const of = 'group' in n && n.group !== undefined ? project.groups[n.group]?.name : undefined;
   const group =
@@ -94,7 +94,7 @@ export function noteText(t: TFunction, n: AnyNote, project: Project, unit: Units
       case 'prfHigh':
         return [t('check.prfHigh'), t('check.prfHighDo', { most: hertz(n.most) })];
       case 'paceHigh': {
-        const most = valueText(t, 'job.pace', Math.floor(n.most * 1e4) / 1e4, unit);
+        const most = valueText(t, 'job.pace', Math.floor(n.most * 1e4) / 1e4, unit, language);
         return [t('check.paceHigh', { lost: Math.round(n.lost * 100) }), t('check.paceHighDo', { most })];
       }
       case 'samplingLow':

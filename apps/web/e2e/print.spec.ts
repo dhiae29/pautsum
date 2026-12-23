@@ -40,7 +40,7 @@ for (const format of ['A4', 'Letter'] as const) {
 }
 
 test('the report prints in right-to-left layout', async ({ page }) => {
-  await start(page, './?lng=ar');
+  await start(page, './?dir=rtl');
   await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
   await template(page);
   await printed(page, 'A4');

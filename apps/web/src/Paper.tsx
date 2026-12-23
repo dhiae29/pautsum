@@ -9,7 +9,7 @@ export function Paper({ title, children }: { title: string; children: ReactNode 
     <article data-paper="" className="report">
       <h1>{title}</h1>
       <p>
-        {t('report.date')}: {new Date().toLocaleDateString(i18n.language)}
+        {t('report.date')}: {new Date().toLocaleDateString(i18n.language, { numberingSystem: 'latn' })}
       </p>
       <p className="notice">{t('app.notice')}</p>
       {children}

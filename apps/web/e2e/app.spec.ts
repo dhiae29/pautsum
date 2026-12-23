@@ -393,7 +393,7 @@ test('the chosen theme stays after a reload', async ({ page }) => {
 });
 
 test('right to left: panels swap sides, the drawing does not', async ({ page }) => {
-  await start(page, './?lng=ar');
+  await start(page, './?dir=rtl');
   await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
   const x = async (name: string) =>
     (await page.getByRole('tab', { name, exact: true }).boundingBox())?.x ?? -1;

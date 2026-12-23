@@ -73,6 +73,12 @@ export const COMMANDS = {
   },
   blocks: { label: t('command.blocks'), run: () => useUi.setState({ dialog: 'blocks' }) },
   wedge: { label: t('command.wedge'), run: () => useUi.setState({ dialog: 'wedge' }) },
+  // The word in every language: a person who cannot read this one must find it.
+  language: {
+    label: [...new Set([t('language.title'), 'Language', 'Langue', 'اللغة'])].join(' · '),
+    run: () => useUi.setState({ dialog: 'language' }),
+  },
+  glossary: { label: t('glossary.title'), run: () => useUi.setState({ dialog: 'glossary' }) },
   units: { label: t('command.units'), run: () => useUi.setState({ dialog: 'units' }) },
   theme: {
     label: t('command.theme'),

@@ -135,7 +135,7 @@ From the owner's full product specification ([SPEC.md](SPEC.md), section L) and 
 | 19 Zonal | Zones along the bevel with one beam each, strip chart | [x] Each beam meets its zone at the angle asked for |
 | 20 Imaging | PWI, PCI, SAFT, adaptive and immersion TFM | [x] Each finds a point within half a pixel |
 | 21 Help and training | Wizard, automatic offset and angles, exam, questions, trust badge, own readings beside ours | [x] The wizard gives a plan without gaps for six known jobs. [x] The exam never shows its answer early |
-| 22 Languages | French, Arabic, glossary, report language | [ ] No English word left. [ ] Read by an inspector |
+| 22 Languages | French, Arabic, glossary, report language | [x] No English word left (test passes; titles of standards stay). [ ] Read by an inspector (owner) |
 | 23 Real validation | Differences between the app and real readings | [ ] dB per angle for holes and notches, mm for TOFD tips |
 | 24 Research | 3D beam field, coarse-grain welds, 3D full wave, STEP and STL, POD, HTHA, guided waves | [ ] For each: a small test against a published case, then yes or no |
 

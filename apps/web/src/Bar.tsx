@@ -102,6 +102,7 @@ export function Bar({ layout }: { layout: Layout }) {
         items={[
           'unit',
           'units',
+          'language',
           'theme',
           'fit',
           'compare',
@@ -111,7 +112,14 @@ export function Bar({ layout }: { layout: Layout }) {
       />
       <Menu
         label={t('bar.learn')}
-        items={['lessons', 'questions', ...(edit ? (['exam'] as const) : []), 'checklist', 'help']}
+        items={[
+          'lessons',
+          'questions',
+          ...(edit ? (['exam'] as const) : []),
+          'checklist',
+          'glossary',
+          'help',
+        ]}
       />
       {examOn && (
         <button
