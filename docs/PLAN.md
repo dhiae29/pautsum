@@ -136,8 +136,8 @@ From the owner's full product specification ([SPEC.md](SPEC.md), section L) and 
 | 20 Imaging | PWI, PCI, SAFT, adaptive and immersion TFM | [x] Each finds a point within half a pixel |
 | 21 Help and training | Wizard, automatic offset and angles, exam, questions, trust badge, own readings beside ours | [x] The wizard gives a plan without gaps for six known jobs. [x] The exam never shows its answer early |
 | 22 Languages | French, Arabic, glossary, report language | [x] No English word left (test passes; titles of standards stay). [ ] Read by an inspector (owner) |
-| 23 Real validation | Differences between the app and real readings | [ ] dB per angle for holes and notches, mm for TOFD tips |
-| 24 Research | 3D beam field, coarse-grain welds, 3D full wave, STEP and STL, POD, HTHA, guided waves | [ ] For each: a small test against a published case, then yes or no |
+| 23 Real validation | Differences between the app and real readings | [ ] dB per angle for holes and notches, mm for TOFD tips. Waits for readings; the sheet is ready ([OWNER_READINGS.md](OWNER_READINGS.md)) |
+| 24 Research | 3D beam field, coarse-grain welds, 3D full wave, STEP and STL, POD, HTHA, guided waves | [x] For each: a small test, then yes or no ([PHASE24.md](research/PHASE24.md)). Not every test had a published number to meet: STEP was judged by size and licence, STL by a mesh of ours. [ ] The owner agrees |
 
 **What only the owner can give**
 

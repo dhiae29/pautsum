@@ -1,5 +1,10 @@
 # Changelog
 
+## Research and readings (phases 23 and 24, 2026-12-23)
+
+- Seven research topics, a small test each, and a yes or no: docs/research/PHASE24.md. Nothing of it is in the app yet.
+- A sheet for readings on a real block: docs/OWNER_READINGS.md. The comparison itself waits for the readings.
+
 ## Languages (phase 22, 2026-12-23)
 
 - French and Arabic, as drafts: no inspector has read them yet, and the app says so. Choose View, then Language. Arabic runs from right to left.

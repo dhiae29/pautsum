@@ -439,3 +439,7 @@ The wizard was not compared with plans made by an inspector. Its 16 mm single be
 | No language says accept or reject, but the one notice that the app never does | pass |
 
 The words were chosen without a standard vocabulary at hand and were not read by an inspector. Words to look at first are in docs/LANGUAGE_REVIEW.md.
+
+## Research tests (phase 24)
+
+In `research.test.ts`; none of these formulas is in the app. The results and what is not proven: [PHASE24.md](research/PHASE24.md).
