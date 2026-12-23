@@ -1,6 +1,7 @@
 import {
   isPair,
   arcOf,
+  fusedOf,
   pointsOf,
   sectionOf,
   type Edge,
@@ -58,7 +59,7 @@ export function gridOf(section: Section): Grid | null {
   if (known !== undefined) return known;
   let grid: Grid | null = null;
   if (section.welds.length) {
-    const points = [...section.welds, ...section.hazAreas].flatMap(pointsOf);
+    const points = [...section.welds, ...section.hazAreas, section.repair ?? []].flatMap(pointsOf);
     const xs = points.map(([x]) => x);
     const zs = points.map(([, z]) => z);
     const [x0, z0] = [Math.min(...xs), Math.min(...zs)];
@@ -71,6 +72,7 @@ export function gridOf(section: Section): Grid | null {
     for (const loop of section.solids) fill(grid, pointsOf(loop), (i) => (solid[i] = 1));
     for (const loop of section.hazAreas) fill(grid, pointsOf(loop), (i) => solid[i] && (kind[i] = 2));
     for (const loop of section.welds) fill(grid, pointsOf(loop), (i) => (kind[i] = 1));
+    if (section.repair) fill(grid, pointsOf(section.repair), (i) => solid[i] && (kind[i] = 1));
   }
   memo.set(section, grid);
   return grid;
@@ -148,7 +150,7 @@ export function coverageOf(
   const seen = new Uint8Array(grid.kind.length);
   const see = (i: number) => void (seen[i] = 1);
   const skipped: Coverage['skipped'] = [];
-  const fused = section.welds.flat().filter((e) => e.role === 'fusion');
+  const fused = fusedOf(section);
   const faces = fused.map((edge): FaceResult => {
     const n = Math.max(1, Math.round(lengthOf(edge) / FINE));
     return { a: edge.a, b: edge.b, angles: Array.from({ length: n }, () => null) };

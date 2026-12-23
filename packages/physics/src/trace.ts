@@ -1,4 +1,4 @@
-import { arcOf, type Edge, type Point, type Role, type Section } from '@ultrasim/core';
+import { arcOf, fusedOf, type Edge, type Point, type Role, type Section } from '@ultrasim/core';
 import { atInterface } from './interface.ts';
 import { DEG, type Wave } from './waves.ts';
 
@@ -31,7 +31,7 @@ export function metalOf(section: Section): Metal {
   let metal = memo.get(section);
   if (!metal) {
     const free = [...section.solids.flat(), ...section.welds.flat()].filter((e) => e.role !== 'fusion');
-    metal = { free: free.map(fast), fused: section.welds.flat().filter((e) => e.role === 'fusion') };
+    metal = { free: free.map(fast), fused: fusedOf(section) };
     memo.set(section, metal);
   }
   return metal;

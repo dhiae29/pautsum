@@ -10,6 +10,8 @@ import {
   type RecordType,
   type Wedge,
   type WeldKind,
+  EXTRAS,
+  idleFields,
 } from '@ultrasim/core';
 import { memo, useDeferredValue } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -224,8 +226,13 @@ function PartForm({ big }: { big: boolean }) {
 
 function WeldForm({ big }: { big: boolean }) {
   const { t } = useTranslation();
-  const { part, weld } = useProject((s) => s.project);
+  const project = useProject((s) => s.project);
+  const { part, weld } = project;
   if (!weld) return <p className="text-mute">{t('step.noWeldText')}</p>;
+  const all = fieldsOf(project, 'weld');
+  const more = all.filter((f) => f.slice(5) in EXTRAS);
+  const main = all.filter((f) => !more.includes(f));
+  const idle = idleFields(weld);
   return (
     <>
       <Choice
@@ -238,7 +245,20 @@ function WeldForm({ big }: { big: boolean }) {
           change(withWeld(project, k as WeldKind));
         }}
       />
-      <Fields section="weld" big={big} />
+      {main.map((f) => (
+        <ValueField key={f} field={f} big={big} />
+      ))}
+      {more.length > 0 && (
+        <details className="mt-3 border-t border-line pt-2" open={more.some((f) => !idle.includes(f))}>
+          <summary className="cursor-pointer font-semibold pointer-coarse:min-h-11">
+            {t('weldMore.title')}
+          </summary>
+          <p className="my-1 text-xs text-mute">{t('weldMore.text')}</p>
+          {more.map((f) => (
+            <ValueField key={f} field={f} big={big} />
+          ))}
+        </details>
+      )}
     </>
   );
 }

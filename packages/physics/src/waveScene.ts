@@ -189,6 +189,12 @@ function cutFlaws(
       case 'faces':
         shape.points.slice(1).forEach((b, n) => slot(shape.points[n] as Point, b));
         break;
+      case 'tree':
+        for (const { points } of shape.rows) points.slice(1).forEach((b, n) => slot(points[n] as Point, b));
+        break;
+      // It lies in the plane of the picture, where a 2D wave has nothing to hit.
+      case 'sheet':
+        break;
       case 'body': {
         const xs = shape.points.map((p) => p[0]);
         const zs = shape.points.map((p) => p[1]);

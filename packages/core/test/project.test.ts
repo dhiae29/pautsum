@@ -4,6 +4,7 @@ import {
   decodeLink,
   defaultProject,
   encodeLink,
+  EXTRAS,
   findProblem,
   fromTemplate,
   newFlaw,
@@ -27,7 +28,7 @@ test('every refusal has a reason', () => {
   expect(reason('{"a":')).toEqual({ ok: false, reason: 'notProject' });
   expect(reason('[]')).toEqual({ ok: false, reason: 'notProject' });
   expect(reason('{"format":"other","version":1}')).toEqual({ ok: false, reason: 'notProject' });
-  expect(reason(JSON.stringify({ ...plate, version: 9 }))).toEqual({ ok: false, reason: 'newer' });
+  expect(reason(JSON.stringify({ ...plate, version: 10 }))).toEqual({ ok: false, reason: 'newer' });
   expect(reason(' '.repeat(2_000_001))).toEqual({ ok: false, reason: 'tooLarge' });
   expect(reason(JSON.stringify(withWeld({ bevel: 61 })))).toEqual({
     ok: false,
@@ -83,7 +84,7 @@ test('a project of version 1 opens, and nothing in it changes', () => {
   if (!read.ok) throw new Error(JSON.stringify(read));
   expect(read.project).toMatchObject({
     ...old,
-    version: 8,
+    version: 9,
     groups: [],
     plan: { bevelLimit: 10, gridLimit: 2 },
     flaws: [],
@@ -121,6 +122,16 @@ test('a project of version 7 gets the pulser, the receiver and the PRF', () => {
   old.groups = old.groups.map((g: object) =>
     without(g, /^(apodisation|dead|pulseWidth|highPass|lowPass|rectify|range)$/),
   );
+  expect(readProject(JSON.stringify(old))).toEqual({ ok: true, project: now });
+});
+
+test('a project of version 8 gets the extras of a weld and smooth flaws', () => {
+  const now = fromTemplate('plate', 'Old');
+  now.flaws = [newFlaw(now, 'crack', 'A')];
+  const old = JSON.parse(JSON.stringify(now));
+  old.version = 8;
+  old.weld = Object.fromEntries(Object.entries(old.weld).filter(([k]) => !(k in EXTRAS)));
+  delete old.flaws[0].roughness;
   expect(readProject(JSON.stringify(old))).toEqual({ ok: true, project: now });
 });
 

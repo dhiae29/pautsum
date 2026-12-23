@@ -2,8 +2,10 @@ import {
   checklistOf,
   clockOf,
   clockText,
+  idleFields,
   pulserFields,
   scanTime,
+  SIMPLE_FLAWS,
   TECHNIQUE,
   type Project,
   type ReportSection,
@@ -62,7 +64,7 @@ export function reportOf(
       section: 'weld',
       title: t('report.weld'),
       name: weld ? t(`part.${weld.kind}`) : t('step.noWeld'),
-      rows: values('weld'),
+      rows: rowsOf(fieldsOf(project, 'weld').filter((f) => !idleFields(weld ?? {}).includes(f))),
     },
     { section: 'material', title: t('report.material'), name: material.name, rows: values('material') },
     ...groups.map((g, i): ReportBlock => ({
@@ -83,7 +85,9 @@ export function reportOf(
     ...flaws.map((f, i): ReportBlock => ({
       section: 'flaws',
       title: t('flaw.ofFlaw', { name: f.name }),
-      name: t(`choice.flaw.kind.${f.kind}`),
+      name:
+        t(`choice.flaw.kind.${f.kind}`) +
+        (SIMPLE_FLAWS.includes(f.kind) ? ` (${t('flaw.simpleShort')})` : ''),
       rows: [...values('flaws', i), ...clockRow(f.y)],
     })),
   ];

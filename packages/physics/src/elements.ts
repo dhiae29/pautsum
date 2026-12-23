@@ -12,6 +12,7 @@ import {
   type Pulse,
   type Spot,
   type Wall,
+  roughLoss,
 } from './echo.ts';
 import { arrivalsAt, fanOf, firstTimes, type Arrival, type Fan, type Lattice } from './fan.ts';
 import { fieldAt, type Emitter } from './field.ts';
@@ -466,6 +467,7 @@ export function addEchoes(
           if (t1 < 0 || t0 + t1 >= end) continue;
           let weight = 1;
           let turns = 0;
+          let far2: Float64Array | null = null;
           if (face) {
             turns = sinA + ((sinB as Float64Array)[j] as number);
             weight = s.keep === undefined ? 1 : mirrorShare(Math.abs(turns) * solid.cT, s.keep);
@@ -479,6 +481,11 @@ export function addEchoes(
           if (!far) {
             const all = alongPart(ears, Math.exp((step - 345) * 0.02), f, s.half, s.y, memo);
             along[step] = far = Float64Array.from(all.flatMap((v) => [...v]));
+          }
+          if (face?.rough && tb) {
+            // The same loss as in faceSpot: q is the change of the slowness across the face.
+            const q = Math.cos(angle * DEG) / ca + Math.cos((tb[j] as number) * DEG) / cb;
+            far2 = far.map((v, m) => v * roughLoss(q, f[m >> 1] as number, face.rough as number));
           }
           const at = j * wide + t0 + t1;
           used[at] = 1;
@@ -495,7 +502,7 @@ export function addEchoes(
               sound,
               v,
               f,
-              far,
+              far2 ?? far,
               -(kernel[1] as number) * half,
               (kernel[0] as number) * half,
               turns,

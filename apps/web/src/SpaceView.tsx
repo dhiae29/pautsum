@@ -49,7 +49,27 @@ function sweepOf(project: Project): { sweep: Sweep; steps: number; keep: (p: Poi
     steps: 48,
     keep: ([, z]: Point) => radius - z,
   });
-  if (part.kind === 'pipe-girth' || part.kind === 'counterbore') return turned(part.od / 2);
+  if (part.kind === 'elbow') {
+    // The pipe goes straight on the left, and round the axis of the bend on the right of the weld.
+    const [r0, bend] = [part.od / 2, part.bendRadius];
+    const way = part.bendSide === 'outside' ? 1 : -1;
+    const middle = way * (bend + way * r0);
+    return {
+      ...turned(r0),
+      sweep: ([x, z], t) => {
+        const [c, s] = [Math.cos(Math.PI * t), Math.sin(Math.PI * t)];
+        if (x <= 0) return [x, (r0 - z) * c - r0, -(r0 - z) * s];
+        const from = Math.hypot(x, z - middle);
+        const turn = Math.atan2(x, way * (middle - z));
+        const r = way * (from - bend);
+        const out = bend + way * r * c;
+        return [out * Math.sin(turn), way * out * Math.cos(turn) - middle, -r * s];
+      },
+      keep: () => 1,
+    };
+  }
+  if (['pipe-girth', 'counterbore', 'reducer', 'head', 'flange-slip-on', 'flange-socket'].includes(part.kind))
+    return turned((part as { od: number }).od / 2);
   if (part.kind === 'shaft' || part.kind === 'bolt' || part.kind === 'stud') {
     const zs = sectionOf(project).solids.flatMap((loop) => loop.map((e) => e.a[1]));
     return turned((Math.min(...zs) + Math.max(...zs)) / 2);

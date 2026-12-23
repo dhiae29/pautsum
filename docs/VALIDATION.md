@@ -318,3 +318,20 @@ Not checked: a real instrument. Its pulse, filters and dead time differ. The dea
 | Every new record has a link and a date | pass |
 
 Not checked: a real wedge. The change per degree of steel holds from 0 to 50 °C; Evident prints a larger one up to 150 °C.
+
+## Parts and flaws (phase 15)
+
+| What | Result |
+|---|---|
+| Area of compound V, flare V, flare bevel, edge weld, buttering, backing strip, repair and both flanges by hand | within 1e-6 mm² (flare: 0.05 mm², because arcs are measured in steps of 5°) |
+| Elbow and reducer: depth of the surface beside the weld by hand. Head: radii, and both centres and the touching point on one line | within 1e-6 mm |
+| Every part with every weld: 25 sets of values, and 20 sets for each extra, closed, not crossing, no metal twice | pass |
+| Every kind of flaw: 20 sets of values, all points in or on the metal | pass |
+| Rough face: exp(-2 k² rms²) straight back, 5 MHz shear and 50 µm: 0.62495; at 60° 0.88912 by hand | within 0.0001 |
+| A smooth and a rough crack square to a 60° beam: 16 elements summed with the delays of the beam, against the A-scan | peak within 3 %, time within 1 sample |
+
+Source of the rough face: the coherent part of the Kirchhoff model for heights in a bell curve, exp(-2 k² h² sin²(grazing angle)), as in https://etda.libraries.psu.edu/files/final_submissions/9284 and, as the spread of the phase, https://cmst.curtin.edu.au/wp-content/uploads/sites/4/2016/05/jones_duncan_maggi_2013_an_initial_assessment.pdf (looked at on 2026-12-23, through a search summary; the papers themselves were not opened).
+
+Known limit: when the beam reaches a crack about 30° off square, its tip echo changes very fast with the angle. Then the beam model, which uses one mean direction, and TFM, which uses one for each element, differ: 3.1 to 3.5 dB at 30°, 0.4 dB or less at 0, 20 and 45°.
+
+Not checked: real flaws. The echoes of the simple models can be far from those of real ones.

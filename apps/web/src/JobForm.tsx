@@ -11,6 +11,7 @@ import {
   type Job,
   type Obstruction,
   type Project,
+  isGirth,
 } from '@ultrasim/core';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -58,7 +59,7 @@ export function JobForm({ big }: { big: boolean }) {
         ))}
         <p className="text-xs text-mute">{t('job.weldingText')}</p>
       </section>
-      {project.part.kind === 'pipe-girth' && (
+      {isGirth(project.part) && (
         <section className={part}>
           <h3 className="font-semibold">{t('job.clock')}</h3>
           <ValueField field="job.zero" big={big} />

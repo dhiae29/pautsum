@@ -15,7 +15,7 @@ import { earsOf, emptyTrace, envelope, flawEchoes } from '../src/echo.ts';
 vi.setConfig({ testTimeout: 120_000 });
 
 /** A 60 degree beam of 16 elements, and the same elements as a TFM group. A hole lies on the beam. */
-function setUp(path: number) {
+function setUp(path: number, own: Partial<Flaw> | null = null) {
   const p = fromTemplate('plate', 'T');
   const g = p.groups[0] as Group;
   const ut: Group = { ...g, kind: 'sector', first: 20, active: 16, angleFrom: 60, angleTo: 60 };
@@ -23,8 +23,8 @@ function setUp(path: number) {
   const beam = planGroup({ ...p, groups: [ut] }, ut).beams[0] as Beam;
   const { a, b } = beam.legs[0] as Beam['legs'][number];
   const l = Math.hypot(b[0] - a[0], b[1] - a[1]);
-  const hole = { ...newFlaw(p, 'hole', '1'), diameter: 2e-3 };
-  const at = (path + hole.diameter / 2) / l;
+  const hole = { ...newFlaw(p, 'hole', '1'), diameter: 2e-3, ...own };
+  const at = (path + (own ? 0 : hole.diameter / 2)) / l;
   hole.x = a[0] + (b[0] - a[0]) * at;
   hole.z = a[1] + (b[1] - a[1]) * at;
   const using = (group: Group): Project => ({ ...p, groups: [group], flaws: [hole] });
@@ -32,8 +32,14 @@ function setUp(path: number) {
 }
 
 describe('element data', () => {
-  it('summed with the delays of a beam, gives the echo of that beam', () => {
-    const { ut, tfm } = setUp(25e-3);
+  // A crack square to the beam: at 60 degrees it lies at 120 degrees to the surface.
+  const crack = { kind: 'crack', angle: 120, height: 3e-3, length: 10e-3 } as const;
+  it.each([
+    ['hole', null],
+    ['smooth crack', crack],
+    ['rough crack', { ...crack, roughness: 0.1e-3 }],
+  ])('summed with the delays of a beam, gives the echo of that beam: %s', (_, own) => {
+    const { ut, tfm } = setUp(25e-3, own);
     const group = ut.groups[0] as Group;
     const made = stationsOf(ut, group, planGroup(ut, group));
     if (typeof made === 'string') throw new Error(made);

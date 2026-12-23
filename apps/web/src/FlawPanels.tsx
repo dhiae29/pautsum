@@ -1,8 +1,8 @@
 import {
-  CHOICES,
   clockOf,
   clockText,
   FLAW_SOURCES,
+  flawSchema,
   formatNumber,
   flawsToSuggest,
   GATE_FIELDS,
@@ -11,11 +11,14 @@ import {
   placeOfClock,
   pulserFields,
   readClock,
+  SIMPLE_FLAWS,
   type Flaw,
   type FlawKind,
 } from '@ultrasim/core';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { create } from 'zustand';
+import { persist } from 'zustand/middleware';
 import { Explain } from './Explain.tsx';
 import { button, Fields, TextField, ValueField } from './form.tsx';
 import { useField } from './signals.ts';
@@ -29,9 +32,88 @@ const setFlaws = (flaws: Flaw[], flaw: number) => {
   const { project, change } = useProject.getState();
   if (!change({ ...project, flaws })) useProject.setState({ flaw });
 };
+/** The list in the order of the screen. A kind that is in no group would be missed, so a test counts them. */
+export const GROUPS = {
+  cracks: ['crack', 'toe', 'rootCrack', 'crater', 'transverse', 'branched'],
+  weld: [
+    'fusion',
+    'penetration',
+    'porosity',
+    'poreLine',
+    'wormhole',
+    'slag',
+    'undercut',
+    'concavity',
+    'overlap',
+  ],
+  service: ['corrosion', 'lamination', 'hic'],
+  made: ['notch', 'hole', 'disc'],
+} satisfies Record<string, FlawKind[]>;
+
+/** Flaws the user keeps for other projects, on this device. */
+const useSaved = create<{ own: Flaw[] }>()(
+  persist(() => ({ own: [] as Flaw[] }), {
+    name: 'ultrasim-flaws',
+    merge: (saved) => {
+      const own = (saved as { own?: unknown } | null)?.own;
+      return {
+        own: (Array.isArray(own) ? own : []).flatMap((x) => flawSchema.safeParse(x).data ?? []),
+      };
+    },
+  }),
+);
+
+function SavedFlaws({ now, full, add }: { now?: Flaw; full: boolean; add: (f: Flaw) => void }) {
+  const { t } = useTranslation();
+  const { own } = useSaved();
+  if (!own.length && !now) return null;
+  const keep = (own: Flaw[]) => useSaved.setState({ own });
+  return (
+    <section aria-label={t('flaw.saved')} className="mt-3 border-t border-line pt-2">
+      <h3 className="font-semibold">{t('flaw.saved')}</h3>
+      <p className="text-xs text-mute">{t('flaw.savedText')}</p>
+      <ul>
+        {own.map((f, i) => (
+          <li key={i} className="flex items-center gap-2 py-0.5">
+            <span className="min-w-0 flex-1 truncate">
+              <bdi>{f.name}</bdi>, {t(`choice.flaw.kind.${f.kind}`)}
+            </span>
+            <button
+              className={button}
+              disabled={full}
+              aria-label={t('flaw.addSaved', { name: f.name })}
+              onClick={() => add(f)}
+            >
+              {t('job.add')}
+            </button>
+            <button
+              className={button}
+              aria-label={t('flaw.removeSaved', { name: f.name })}
+              onClick={() => keep(own.toSpliced(i, 1))}
+            >
+              {t('flaw.takeOff')}
+            </button>
+          </li>
+        ))}
+      </ul>
+      {now && (
+        <button
+          className={`${button} mt-1`}
+          onClick={() => keep([...own.filter((f) => f.name !== now.name), now])}
+        >
+          {t('flaw.keep')}
+        </button>
+      )}
+    </section>
+  );
+}
+
 /** The first letter that no flaw has as its name. Groups have numbers. */
 const freeName = (flaws: Flaw[]) =>
   'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').find((l) => !flaws.some((f) => f.name === l)) ?? 'Z';
+/** Its own name, or a free letter when a flaw here has that name already. */
+const nameFor = (flaws: Flaw[], name: string) =>
+  flaws.some((f) => f.name === name) ? freeName(flaws) : name;
 
 export function FlawForm({ big }: { big: boolean }) {
   const { t } = useTranslation();
@@ -71,10 +153,14 @@ export function FlawForm({ big }: { big: boolean }) {
           value={kind}
           onChange={(e) => setKind(e.target.value as FlawKind)}
         >
-          {CHOICES['flaw.kind'].map((k) => (
-            <option key={k} value={k}>
-              {t(`choice.flaw.kind.${k}`)}
-            </option>
+          {(Object.keys(GROUPS) as (keyof typeof GROUPS)[]).map((g) => (
+            <optgroup key={g} label={t(`flaw.groups.${g}`)}>
+              {GROUPS[g].map((k) => (
+                <option key={k} value={k}>
+                  {t(`choice.flaw.kind.${k}`)}
+                </option>
+              ))}
+            </optgroup>
           ))}
         </select>
         <button className={button} disabled={full} onClick={() => add(kind)}>
@@ -136,6 +222,7 @@ export function FlawForm({ big }: { big: boolean }) {
               change(withFlaw(project, (f) => ({ ...f, name })));
             }}
           />
+          {SIMPLE_FLAWS.includes(now.kind) && <p className="mb-1 text-xs text-mute">{t('flaw.simple')}</p>}
           <Fields section="flaws" big={big} />
           {clock !== null && (
             <TextField
@@ -155,6 +242,11 @@ export function FlawForm({ big }: { big: boolean }) {
           )}
         </>
       )}
+      <SavedFlaws
+        now={now}
+        full={full}
+        add={(f) => setFlaws([...flaws, { ...f, name: nameFor(flaws, f.name) }], flaws.length)}
+      />
     </>
   );
 }

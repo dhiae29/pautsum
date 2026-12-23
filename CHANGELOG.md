@@ -1,5 +1,18 @@
 # Changelog
 
+## Parts and flaws (phase 15, 2026-12-23)
+
+- New parts: pipe to elbow (outside or inside of the bend), reducer, tee and vessel head; edge joint; slip-on and socket weld flange. Elbow, reducer, head and flanges are also round in the 3D view.
+- New welds: compound V, flare V, flare bevel, edge weld.
+- For every butt weld: backing strip, buttering, a repair, and an angle between the plates. They stand folded away under the weld and are not in the report when they are not used.
+- 13 new flaws: toe, root, crater, transverse and branched crack, undercut, concavity, overlap, porosity in a line, wormhole, corrosion or erosion, lamination, stepwise cracking. Lack of fusion can also lie on the buttering or in a repair.
+- Roughness of crack faces: it lowers the mirror echo, in the signals and in TFM.
+- Flaws whose echo comes from a simplified shape say so on the screen and in the report.
+- Own list of flaws on the device, to use in other projects.
+- Clock positions for every part with a weld round a pipe.
+- A drawing whose outline is worked out in several pieces no longer shows a hole.
+- Project files are now version 9. Older files open as before.
+
 ## Library, wedges and temperature (phase 14, 2026-12-23)
 
 - 33 Sonatest arrays and 58 of their wedges, from the public pages of the maker. The pages give the wedge angle, its speed and outside sizes, but not the height of the elements, so these wedges are marked as not complete.

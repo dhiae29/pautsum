@@ -1,6 +1,8 @@
 import {
   arcOf,
   flawShape,
+  halfLength,
+  type FlawShape,
   isPair,
   sectionOf,
   type Edge,
@@ -117,11 +119,23 @@ export function wallsOf(section: Section, from: readonly Point[], far: number, s
   return walls;
 }
 
+type Row = Omit<Extract<FlawShape, { kind: 'faces' }>, 'kind'>;
+
 /** What a flaw is for the echo chain. half: half its length along the weld. */
 export function reflectorsOf(section: Section, flaw: Flaw): { parts: Reflector[]; half: number } | null {
   const shape = flawShape(section, flaw);
   if (!shape) return null;
-  const half = flaw.length / 2;
+  const half = halfLength(flaw);
+  const rough = flaw.roughness || undefined;
+  const row = ({ points, openStart, openEnd }: Row): Reflector[] =>
+    points.slice(1).map((b, i) => ({
+      kind: 'face',
+      a: points[i] as Point,
+      b,
+      tipA: i === 0 && !openStart,
+      tipB: i === points.length - 2 && !openEnd,
+      ...(rough && { rough }),
+    }));
   switch (shape.kind) {
     case 'circle':
       return { parts: [{ kind: 'hole', at: shape.at, radius: shape.radius }], half };
@@ -141,19 +155,13 @@ export function reflectorsOf(section: Section, flaw: Flaw): { parts: Reflector[]
         })),
         half,
       };
-    case 'faces': {
-      const { points, openStart, openEnd } = shape;
-      return {
-        parts: points.slice(1).map((b, i) => ({
-          kind: 'face',
-          a: points[i] as Point,
-          b,
-          tipA: i === 0 && !openStart,
-          tipB: i === points.length - 2 && !openEnd,
-        })),
-        half,
-      };
-    }
+    case 'faces':
+      return { parts: row(shape), half };
+    case 'tree':
+      return { parts: shape.rows.flatMap(row), half };
+    // Flat on to the drawing: a beam in this plane passes along it.
+    case 'sheet':
+      return { parts: [], half };
   }
 }
 
@@ -404,7 +412,7 @@ export function groupSignals(
     const inWedge = wedge ? (plan.beams[peak.beam] as Beam).wedgePath * wedge.cL : 0;
     const way = (peak.sample * dt * c * c) / 2 + inWedge;
     // A disc is as long as a strip with the same area: pi / 4 of its diameter.
-    const half = flaw.kind === 'disc' ? (Math.PI / 8) * flaw.diameter : flaw.length / 2;
+    const half = flaw.kind === 'disc' ? (Math.PI / 8) * flaw.diameter : halfLength(flaw);
     const at = (y: number) =>
       alongPart(ears, way, Float64Array.of(pulse.f0), half, y, memo)[0] as readonly [number, number];
     const [x, z] = at(0);

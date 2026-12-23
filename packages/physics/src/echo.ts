@@ -75,7 +75,8 @@ export const emptyTrace = ({ f0 }: Pulse, start: number, length: number): Trace 
 
 /** A straight free face, or one side of it. Waves of length of the y range it covers belong to the caller. */
 export type Reflector =
-  | { kind: 'face'; a: Point; b: Point; tipA: boolean; tipB: boolean }
+  /** rough: root mean square height of the face. */
+  | { kind: 'face'; a: Point; b: Point; tipA: boolean; tipB: boolean; rough?: number }
   /** Round and flat, as the end of a drilled hole. a and b: both ends of its diameter in the drawing. */
   | { kind: 'disc'; a: Point; b: Point }
   /** Side of a closed body. It throws back only what comes from outside. The outside lies to the left, from a to b. */
@@ -93,7 +94,7 @@ export interface Spot {
   /** What it throws back at each frequency, for waves that arrive along a (sent) and b (the receiver as a sender). */
   back: (a: Way, b: Way, f: Float64Array) => Complex[];
   /** A piece of a flat face: its normal and size. lit: only sound against the normal is thrown back. */
-  face?: { n: Point; size: number; lit: boolean };
+  face?: { n: Point; size: number; lit: boolean; rough?: number };
   /** The last part of the echo comes this much later, seconds: the wave that creeps round a hole. */
   late?: number;
 }
@@ -106,6 +107,15 @@ const dirOf = (v: Way) => [v.dx, v.dz] as const;
 const speed = (m: Solid, w: Wave) => (w === 'L' ? m.cL : m.cT);
 
 /**
+ * What is left of the mirror echo of a rough face: exp(-(2 pi f q)^2 rms^2 / 2), with q the change of the slowness
+ * across the face. For an echo straight back it is exp(-2 k^2 rms^2): the coherent part of
+ * the Kirchhoff model for heights in a bell curve (sources in docs/VALIDATION.md, phase 15). The sound that the
+ * roughness scatters to all sides is left out, so a very rough face gives more than this.
+ */
+export const roughLoss = (q: number, hz: number, rough: number) =>
+  rough ? Math.exp(-((2 * Math.PI * hz * q * rough) ** 2) / 2) : 1;
+
+/**
  * Kirchhoff part of a piece of face: i omega / 4 pi times the kernel (PHYSICS.md 6.2 and 7). The phase runs on along
  * the piece, and its exact sum over the piece is the sin(x) / x.
  */
@@ -116,18 +126,21 @@ export const faceSpot = (
   n: Point,
   size: number,
   half: number,
+  rough = 0,
 ): Spot => ({
   p,
   half,
   y: 0,
-  face: { n, size, lit: false },
+  face: { n, size, lit: false, ...(rough && { rough }) },
   back(a, b, f) {
     const k = mul(faceEcho(solid, wa, dirOf(a), wb, dirOf(b), n), [0, size / 2]);
     const along = (v: Way, w: Wave) => (v.dz * n[0] - v.dx * n[1]) / speed(solid, w);
     const turns = (along(a, wa) + along(b, wb)) * Math.PI * size;
+    const across = (v: Way, w: Wave) => (v.dx * n[0] + v.dz * n[1]) / speed(solid, w);
+    const q = across(a, wa) + across(b, wb);
     return Array.from(f, (hz) => {
       const x = turns * hz;
-      return times(k, Math.abs(x) < 1e-6 ? hz : (hz * Math.sin(x)) / x);
+      return times(k, (Math.abs(x) < 1e-6 ? hz : (hz * Math.sin(x)) / x) * roughLoss(q, hz, rough));
     });
   },
 });
@@ -254,7 +267,15 @@ export function spotsOf(
   const spots = Array.from({ length: n }, (_, i) => {
     const at = ((i + 0.5) / n) * l;
     const wide = r.kind === 'disc' ? Math.sqrt(at * (l - at)) : half;
-    const spot = faceSpot(solid, waves, [r.a[0] + t[0] * at, r.a[1] + t[1] * at], normal, l / n, wide);
+    const spot = faceSpot(
+      solid,
+      waves,
+      [r.a[0] + t[0] * at, r.a[1] + t[1] * at],
+      normal,
+      l / n,
+      wide,
+      r.kind === 'face' ? r.rough : 0,
+    );
     if (r.kind !== 'side') return spot;
     return {
       ...spot,

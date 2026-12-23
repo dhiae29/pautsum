@@ -5,7 +5,7 @@ import { groupSchema, MOST_GROUPS, newGroup, START, type GroupReason } from './g
 import { accessSchema, jobSchema, NEW_JOB, OPEN_ACCESS } from './job.ts';
 import { materialSchema, type Probe, type Wedge } from './library/records.ts';
 import { defaultMaterial } from './library/materials.ts';
-import { PARTS, WELDS, weldsFor, type PartKind, type WeldKind } from './parts.ts';
+import { EXTRAS, PARTS, WELDS, weldsFor, type PartKind, type WeldKind } from './parts.ts';
 import { focusOf, Impossible, sectionOf, type Reason } from './section.ts';
 import type { Corner } from './solids.ts';
 
@@ -73,7 +73,7 @@ const MOST_STEPS = 1000;
 export const projectSchema = z
   .object({
     format: z.literal('ultrasim-project'),
-    version: z.literal(8),
+    version: z.literal(9),
     name: z.string().trim().min(1).max(120),
     part: partSchema,
     weld: weldSchema.nullable(),
@@ -147,7 +147,7 @@ const SIGNAL: Project['signal'] = {
 
 export const defaultProject = (name: string): Project => ({
   format: 'ultrasim-project',
-  version: 8,
+  version: 9,
   name,
   part: partOf('plate'),
   weld: weldOf('single-v'),
@@ -165,7 +165,8 @@ export const defaultProject = (name: string): Project => ({
  * Numbers that mean the same for every component and weld. A bevel angle or a root gap does not: 30 degrees is a V,
  * a U has about 8. Those start at the first value of the new type.
  */
-const SHARED = /^(thickness2?|width|od|branch\w+|capHeight|rootHeight|hiLo|haz|leg(Left|Right))$/;
+const SHARED =
+  /^(thickness2?|width|od|branch\w+|capHeight|rootHeight|hiLo|haz|leg(Left|Right)|backing\w*|buttering|repair\w+)$/;
 
 const carry = <T extends { kind: string }>(to: T, from: { kind: string } | null): T =>
   Object.fromEntries(
@@ -293,6 +294,17 @@ function upgrade(raw: Record<string, unknown>): unknown {
     const signal = now.signal && typeof now.signal === 'object' ? { ...SIGNAL, ...now.signal } : now.signal;
     now = { ...now, version: 8, groups, signal };
   }
+  if (now.version === 8) {
+    // No backing, buttering, repair and angle between the plates, and every flaw smooth.
+    const weld =
+      now.weld && typeof now.weld === 'object' && 'capHeight' in now.weld
+        ? { ...EXTRAS, ...now.weld }
+        : now.weld;
+    const flaws = Array.isArray(now.flaws)
+      ? now.flaws.map((f: object) => ({ roughness: 0, ...f }))
+      : now.flaws;
+    now = { ...now, version: 9, weld, flaws };
+  }
   return now;
 }
 
@@ -307,7 +319,7 @@ export function readProject(text: string): ReadResult {
   }
   const head = z.looseObject({ format: z.literal('ultrasim-project'), version: z.number() }).safeParse(raw);
   if (!head.success) return { ok: false, reason: 'notProject' };
-  if (head.data.version > 8) return { ok: false, reason: 'newer' };
+  if (head.data.version > 9) return { ok: false, reason: 'newer' };
   const full = projectSchema.safeParse(upgrade(head.data));
   return full.success
     ? { ok: true, project: full.data }

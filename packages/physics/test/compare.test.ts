@@ -1,5 +1,6 @@
 import {
   defaultProject,
+  EXTRAS,
   fromTemplate,
   LIBRARY,
   newGroup,
@@ -117,7 +118,16 @@ describe('technique comparison', () => {
       {
         ...p,
         part: { kind: 'plate', thickness: 0.2, width: 1 },
-        weld: { kind: 'square', rootGap: 0, capHeight: 0, rootHeight: 0, hiLo: 0, haz: 0, capShape: 'round' },
+        weld: {
+          kind: 'square',
+          rootGap: 0,
+          capHeight: 0,
+          rootHeight: 0,
+          hiLo: 0,
+          haz: 0,
+          capShape: 'round',
+          ...EXTRAS,
+        },
         groups: [group],
       },
       'tfm',

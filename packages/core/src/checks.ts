@@ -12,8 +12,8 @@ export type Check =
 /** A cap on two plates that touch is not a weld yet. */
 function hasMetal(project: Project): boolean {
   const w = project.weld as unknown as Record<string, number>;
-  return 'capHeight' in w
-    ? ['rootGap', 'bevel', 'bevelBack', 'radius'].some((k) => (w[k] ?? 0) > 0)
+  return 'capShape' in w
+    ? ['rootGap', 'bevel', 'bevelBack', 'bevelTop', 'radius', 'buttering', 'peaking'].some((k) => w[k])
     : sectionOf(project).welds.length > 0;
 }
 

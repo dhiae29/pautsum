@@ -159,10 +159,10 @@ The owner's document "UltraSim NDT: Full Product Specification" was compared wit
 | Coverage | Page that shows what the sound never reached, and why | 13, built |
 | Library | Missing Evident, Eddyfi and Sonatest records; other makers where public data exists; filter by job and fit; computed wedges; steps to measure a wedge | 14, built |
 | Materials | Duplex and more alloys with a source; speed against temperature; high-temperature wedges | 14, built; Rexolite has no public change per degree (decision 131) |
-| Joints | Edge, flare-V, flare-bevel, compound bevel, backing strip, insert, repair weld, buttering, angular mismatch | 15 |
+| Joints | Edge, flare-V, flare-bevel, compound bevel, backing strip, insert, repair weld, buttering, angular mismatch | 15, built |
 | Joints | Cladding and overlay: two materials in one ray path | 15, needs the owner |
-| Parts | Elbow, reducer, tee, heads, nozzle set-through, slip-on and socket flange | 15 |
-| Flaws | Transverse, toe, root and crater cracks, branched cracks; linear porosity, wormhole; undercut, concavity, overlap; service damage; roughness; flaw library | 15 |
+| Parts | Elbow, reducer, tee, heads, nozzle set-through, slip-on and socket flange | 15, built |
+| Flaws | Transverse, toe, root and crater cracks, branched cracks; linear porosity, wormhole; undercut, concavity, overlap; service damage; roughness; flaw library | 15, built |
 | Views | Beam path of an echo; A-scan axis in time or depth; end and merged views; colour palettes; linked zoom | 16 |
 | Analysis | Indication table with 3D; 12 dB drop; DGS; TOFD hyperbola; ligament; characterisation as a suggestion only | 16 |
 | Corrosion | 0° mapping, remaining wall, lamination and HIC | 17 |

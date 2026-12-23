@@ -135,3 +135,13 @@ Sensible defaults chosen without asking. Earlier decisions for the old version a
 | 130 | Temperature moves the speeds in the record, by a change per degree that the record holds. The record says at which temperature its speeds hold. One temperature for the whole part and one for the wedge | One rule for all screens, and it can be undone. Speed that changes with depth waits for the owner (question 3) | A temperature field that every calculation reads |
 | 131 | The change per degree of Rexolite stays empty: no public number found. For Ultem it comes from two speeds printed by the maker | Never guess a number | - |
 | 132 | Temperature is kept and shown in °C only | It is the unit of all sources found | °F: add when asked |
+| 133 | A consumable insert has no field of its own: after welding it is weld metal. Its width is typed as the root gap and its height as the root face | The sound sees no difference | A drawing of the joint before welding |
+| 134 | A nozzle that goes through the shell is the set-in nozzle with its projection | It was there already | A second part with the same drawing |
+| 135 | Buttering and repair are lines inside the weld metal, with the same speeds. Sound passes them, and a lack of fusion can lie on them | Speeds of other weld metal are phase 24 | A second material |
+| 136 | A repair is an arc through its two edges at the surface and its deepest point | Needs no number the user did not type | Flat bottom with sloped sides |
+| 137 | A backing strip only touches the plates; it is joined through the root alone. It needs a flat, level root | Same rule as the lap joint (decision 106) | A strip that is one with the plate |
+| 138 | With an angle between the plates they turn about the edge where they come together | They never lie in each other | About the middle of the wall |
+| 139 | Hollow flaws (undercut, concavity, corrosion) are faces that throw sound back, in a part that otherwise stays as it is: the wall behind them still gives its echo. Marked as a simple model | The part itself with a changed outline is phase 17, where the remaining wall is measured | Change the outline now |
+| 140 | A crack across the weld gives no echo and a warning, until there is a scan along the weld (phase 18) | Beams that run along its face have nothing to hit in this model | A guessed echo |
+| 141 | Roughness lowers only the mirror echo of the face. What it scatters to all sides, and the tips, stay out of it | The mirror part has a simple, known formula. The rest needs the length of the roughness, which nobody types | Full rough surface model |
+| 142 | Cladding is not built: it waits for the owner (question 2) | Its physics is not decided | - |

@@ -77,8 +77,20 @@ interface Round {
   part: { kind: string };
   job: Job;
 }
+/** Parts whose weld runs round a pipe. */
+const GIRTH = [
+  'pipe-girth',
+  'counterbore',
+  'elbow',
+  'reducer',
+  'tee',
+  'head',
+  'flange-slip-on',
+  'flange-socket',
+];
+export const isGirth = (part: { kind: string }) => GIRTH.includes(part.kind);
 const aroundOf = ({ part }: Round) =>
-  part.kind === 'pipe-girth' ? Math.PI * (part as unknown as { od: number }).od : null;
+  isGirth(part) ? Math.PI * (part as unknown as { od: number }).od : null;
 
 /**
  * Clock position, hours from 0 to 12, of a place along a girth weld. Once round is 12 hours over pi x outside diameter.

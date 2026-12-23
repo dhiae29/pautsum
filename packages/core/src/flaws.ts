@@ -28,6 +28,8 @@ export const flawSchema = z.object({
   angle: number('flaw.angle'),
   diameter: number('flaw.diameter'),
   count: number('flaw.count').int(),
+  /** Root mean square height of the face. 0: smooth. */
+  roughness: number('flaw.roughness'),
 });
 export type Flaw = z.infer<typeof flawSchema>;
 export type FlawKind = Flaw['kind'];
@@ -37,15 +39,47 @@ const PLACE = ['flaw.x', 'flaw.z'] as const;
 const ALONG = ['flaw.y', 'flaw.length'] as const;
 /** The fields of each kind, in the order of the screen. */
 export const FLAW_FIELDS: Record<FlawKind, (Field | ChoiceField)[]> = {
+  toe: ['flaw.face', 'flaw.side', 'flaw.height', 'flaw.angle', ...ALONG, 'flaw.roughness'],
+  rootCrack: ['flaw.side', 'flaw.height', 'flaw.angle', ...ALONG, 'flaw.roughness'],
+  crater: ['flaw.x', 'flaw.height', 'flaw.angle', ...ALONG, 'flaw.roughness'],
+  transverse: [...PLACE, 'flaw.width', 'flaw.height', 'flaw.y'],
+  branched: ['flaw.face', 'flaw.x', 'flaw.height', 'flaw.width', 'flaw.angle', ...ALONG, 'flaw.roughness'],
+  undercut: ['flaw.face', 'flaw.side', 'flaw.width', 'flaw.height', ...ALONG],
+  concavity: ['flaw.face', 'flaw.x', 'flaw.width', 'flaw.height', ...ALONG],
+  overlap: ['flaw.side', 'flaw.width', ...ALONG],
+  poreLine: [...PLACE, 'flaw.diameter', 'flaw.count', ...ALONG],
+  wormhole: [...PLACE, 'flaw.diameter', 'flaw.height', 'flaw.angle', 'flaw.y'],
+  corrosion: ['flaw.face', 'flaw.x', 'flaw.width', 'flaw.height', ...ALONG],
+  lamination: [...PLACE, 'flaw.width', 'flaw.angle', ...ALONG, 'flaw.roughness'],
+  hic: [...PLACE, 'flaw.width', 'flaw.height', 'flaw.count', ...ALONG, 'flaw.roughness'],
   hole: [...PLACE, 'flaw.diameter', ...ALONG],
   disc: [...PLACE, 'flaw.diameter', 'flaw.angle', 'flaw.y'],
   notch: ['flaw.face', 'flaw.x', 'flaw.height', 'flaw.angle', ...ALONG],
-  crack: [...PLACE, 'flaw.height', 'flaw.angle', ...ALONG],
-  fusion: ['flaw.side', 'flaw.z', 'flaw.height', ...ALONG],
-  penetration: ['flaw.z', 'flaw.height', ...ALONG],
+  crack: [...PLACE, 'flaw.height', 'flaw.angle', ...ALONG, 'flaw.roughness'],
+  fusion: ['flaw.side', 'flaw.z', 'flaw.height', ...ALONG, 'flaw.roughness'],
+  penetration: ['flaw.z', 'flaw.height', ...ALONG, 'flaw.roughness'],
   porosity: [...PLACE, 'flaw.diameter', 'flaw.count', 'flaw.width', 'flaw.height', ...ALONG],
   slag: [...PLACE, 'flaw.width', 'flaw.height', ...ALONG],
 };
+
+/**
+ * Kinds whose echo is that of a simplified shape: flat faces, balls or a rounded body in a part that is otherwise
+ * unchanged. The others have a reflector of their own in the signal model (PHYSICS.md 6).
+ */
+export const SIMPLE_FLAWS: readonly FlawKind[] = [
+  'crater',
+  'transverse',
+  'branched',
+  'undercut',
+  'concavity',
+  'overlap',
+  'porosity',
+  'poreLine',
+  'wormhole',
+  'slag',
+  'corrosion',
+  'hic',
+];
 
 const mm = (v: number) => v / 1000;
 /** A new flaw in a place where it makes sense. The sizes are first values to change. */
@@ -67,7 +101,9 @@ export function newFlaw(project: Project, kind: FlawKind, name: string): Flaw {
     angle: 90,
     diameter: mm(3),
     count: 12,
+    roughness: 0,
   };
+  const rusty: Partial<Flaw> = { x: mm(40), width: mm(20), height: mm(4), length: mm(30) };
   const own: Partial<Record<FlawKind, Partial<Flaw>>> = {
     hole: { length: mm(40) },
     disc: { angle: 0 },
@@ -75,6 +111,18 @@ export function newFlaw(project: Project, kind: FlawKind, name: string): Flaw {
     penetration: { z: thick - Math.max(mm(1), weld.rootFace / 2), height: Math.max(mm(1), weld.rootFace) },
     porosity: { diameter: mm(1), width: mm(6), height: mm(4) },
     slag: { height: mm(2) },
+    toe: { face: 'top' },
+    crater: { face: 'top', length: mm(5), height: mm(2) },
+    transverse: { width: mm(8) },
+    branched: { x: mm(30), height: mm(5), width: mm(4), length: mm(20) },
+    undercut: { face: 'top', width: mm(2), height: mm(1), length: mm(20) },
+    concavity: { width: mm(5), height: mm(1), length: mm(30) },
+    overlap: { width: mm(3), length: mm(20) },
+    poreLine: { diameter: mm(1), count: 10, length: mm(30) },
+    wormhole: { diameter: mm(2), height: mm(6), angle: 60 },
+    corrosion: rusty,
+    lamination: { ...rusty, angle: 0 },
+    hic: { ...rusty, count: 4 },
   };
   return { ...base, ...own[kind] };
 }
@@ -88,7 +136,11 @@ export type FlawShape =
   /** Pores with their place along the weld from the middle of the cluster. */
   | { kind: 'pores'; pores: { at: Point; y: number }[]; radius: number }
   /** A closed outline. */
-  | { kind: 'body'; points: Point[] };
+  | { kind: 'body'; points: Point[] }
+  /** Several rows of flat faces. An end where one row goes on in another has no tip either. */
+  | { kind: 'tree'; rows: { points: Point[]; openStart: boolean; openEnd: boolean }[] }
+  /** A crack in the plane of the drawing, seen flat on. */
+  | { kind: 'sheet'; points: Point[] };
 
 const DEG = Math.PI / 180;
 
@@ -139,8 +191,72 @@ function crack(section: Section, a: Point, b: Point): FlawShape | null {
   return { kind: 'faces', points: [one.p, two.p], openStart: one.open, openEnd: two.open };
 }
 
+const inMetal = (s: Section, [x, z]: Point) =>
+  // A point on the line between weld and plate belongs to neither, so its neighbours are asked.
+  [-1, 1].some((k) => metalAt(s, [x + k * 1e-7, z + k * 1.3e-7]) !== null);
+
+/** Where the surface of the part is at x, from above or from below. A cap or a root bead counts as the surface. */
+const surfaceAt = (section: Section, x: number, top: boolean): Point | null =>
+  hits([x, top ? -100 : 100], [0, top ? 1 : -1], freeEdges(section))[0]?.point ?? null;
+
+/** A crack that starts at a surface and runs in, at an angle to that surface. */
+function crackFrom(section: Section, start: Point, top: boolean, angle: number, l: number): FlawShape | null {
+  const at = (s: number): Point => [
+    start[0] + Math.cos(angle * DEG) * s,
+    start[1] + (top ? 1 : -1) * Math.sin(angle * DEG) * s,
+  ];
+  if (!inMetal(section, at(l / 2))) return null;
+  // Cut off where it comes out again.
+  const dir: Point = [at(l)[0] - start[0], at(l)[1] - start[1]];
+  const out = hits(start, dir, freeEdges(section)).find((h) => h.s > 1e-4 && h.s <= 1);
+  const end = out?.point ?? at(l);
+  return { kind: 'faces', points: [start, end], openStart: true, openEnd: !!out || !inMetal(section, end) };
+}
+
+/** The toe of the cap or of the root on one side of the weld. null: this weld has none there. */
+function toeOf(section: Section, top: boolean, side: Flaw['side']): Point | null {
+  const ends = (role: Edge['role']) =>
+    section.welds.flat().flatMap((e) => (e.role === role ? [e.a, e.b] : []));
+  const beads = ends(top ? 'cap' : 'root');
+  // Without a root bead the root is the end of the unwelded face, or else the lowest place of the fusion face.
+  const free = beads.length || top ? beads : ends('face');
+  const all = free.length ? free : top ? [] : ends('fusion');
+  const deep = Math.max(...all.map((p) => p[1]));
+  const own = free.length ? free : all.filter((p) => p[1] > deep - 1e-6);
+  return own.reduce<Point | null>(
+    (best, p) => (!best || (side === 'before' ? p[0] < best[0] : p[0] > best[0]) ? p : best),
+    null,
+  );
+}
+
+/** A shallow hollow in a surface between x - width / 2 and x + width / 2, deepest in the middle. */
+function hollow(section: Section, { face, x, width, height }: Flaw): FlawShape | null {
+  const top = face === 'top';
+  const points: Point[] = [];
+  for (let i = 0; i <= 10; i++) {
+    const u = i / 5 - 1;
+    const s = surfaceAt(section, x + (u * width) / 2, top);
+    if (!s) return null;
+    points.push([s[0], s[1] + (top ? 1 : -1) * height * (1 - u * u)]);
+  }
+  return points.slice(1, -1).every((p) => inMetal(section, p))
+    ? { kind: 'faces', points, openStart: true, openEnd: true }
+    : null;
+}
+
 /** The fusion face of one side as a chain of points, from top to bottom. */
 function fusionChain(section: Section, side: Flaw['side']): Point[][] {
+  const chainOf = (edges: Edge[]) => [...pointsOf(edges), (edges.at(-1) as Edge).b];
+  if (side === 'butterBefore' || side === 'butterAfter')
+    return section.butter ? [chainOf(section.butter[side === 'butterBefore' ? 0 : 1])] : [];
+  if (side === 'repairBefore' || side === 'repairAfter') {
+    const ground = section.repair?.filter((e) => e.role === 'fusion');
+    if (!ground) return [];
+    // The groove runs from its right edge over its deepest point to its left one.
+    const all = chainOf(ground);
+    const middle = all.reduce((m, p, i) => (p[1] > (all[m] as Point)[1] ? i : m), 0);
+    return [side === 'repairAfter' ? all.slice(0, middle + 1) : all.slice(middle).reverse()];
+  }
   const chains: Point[][] = [];
   for (const loop of section.welds) {
     const xs = loop.map((e) => (e.a[0] + e.b[0]) / 2);
@@ -207,16 +323,10 @@ export function flawShape(section: Section, flaw: Flaw): FlawShape | null {
     case 'penetration':
       return crack(section, [0, z - height / 2], [0, z + height / 2]);
     case 'notch': {
-      // From the surface inwards. Found from outside, so that a cap or a root bead counts as the surface.
+      // From the surface inwards.
       const top = flaw.face === 'top';
-      const far = top ? -100 : 100;
-      const hit = hits([x, far], [0, top ? 1 : -1], freeEdges(section))[0];
-      if (!hit) return null;
-      const start = hit.point;
-      const end: Point = [start[0] + c * height, start[1] + (top ? 1 : -1) * s * height];
-      if (!metalAt(section, [(start[0] + end[0]) / 2, (start[1] + end[1]) / 2])) return null;
-      const through = !metalAt(section, end);
-      return { kind: 'faces', points: [start, end], openStart: true, openEnd: through };
+      const start = surfaceAt(section, x, top);
+      return start && crackFrom(section, start, top, angle, height);
     }
     case 'fusion': {
       const found = fusionChain(section, flaw.side)
@@ -232,6 +342,97 @@ export function flawShape(section: Section, flaw: Flaw): FlawShape | null {
         openStart: open(points[0] as Point),
         openEnd: open(points.at(-1) as Point),
       };
+    }
+    case 'crater': {
+      const start = surfaceAt(section, x, true);
+      return start && crackFrom(section, start, true, angle, height);
+    }
+    case 'toe':
+    case 'rootCrack': {
+      const top = kind === 'toe' && flaw.face === 'top';
+      const start = toeOf(section, top, flaw.side);
+      return start && crackFrom(section, start, top, angle, height);
+    }
+    case 'transverse':
+      return metalAt(section, at)
+        ? {
+            kind: 'sheet',
+            points: [
+              [x - width / 2, z - height / 2],
+              [x + width / 2, z - height / 2],
+              [x + width / 2, z + height / 2],
+              [x - width / 2, z + height / 2],
+            ],
+          }
+        : null;
+    case 'branched': {
+      // A trunk to half its height, and from there two branches that end `width` apart.
+      const top = flaw.face === 'top';
+      const start = surfaceAt(section, x, top);
+      const trunk = start && crackFrom(section, start, top, angle, height / 2);
+      if (trunk?.kind !== 'faces') return null;
+      const [foot, fork] = trunk.points as [Point, Point];
+      const whole: Point = [2 * fork[0] - foot[0], 2 * fork[1] - foot[1]];
+      const way = top ? 1 : -1;
+      const rows = [-1, 1].flatMap((k) => {
+        const end: Point = [whole[0] - (k * way * s * width) / 2, whole[1] + (k * c * width) / 2];
+        return inMetal(section, end) ? [{ points: [fork, end], openStart: true, openEnd: false }] : [];
+      });
+      return { kind: 'tree', rows: [{ ...trunk, openEnd: rows.length > 0 }, ...rows] };
+    }
+    case 'undercut': {
+      const top = flaw.face === 'top';
+      const toe = toeOf(section, top, flaw.side);
+      if (!toe) return null;
+      const way = flaw.side === 'before' ? -1 : 1;
+      const out = surfaceAt(section, toe[0] + way * width, top);
+      const deep: Point = [toe[0] + (way * width) / 2, toe[1] + (top ? 1 : -1) * height];
+      return out && inMetal(section, deep)
+        ? { kind: 'faces', points: [toe, deep, out], openStart: true, openEnd: true }
+        : null;
+    }
+    case 'concavity':
+    case 'corrosion':
+      return hollow(section, flaw);
+    case 'overlap': {
+      // Weld metal that lies on the plate beside the groove and is not joined to it: it starts at the toe.
+      const toe = toeOf(section, true, flaw.side);
+      if (!toe) return null;
+      const end: Point = [toe[0] + (flaw.side === 'before' ? 1 : -1) * width, toe[1]];
+      return inMetal(section, [(toe[0] + end[0]) / 2, toe[1]]) && inMetal(section, end)
+        ? { kind: 'faces', points: [toe, end], openStart: true, openEnd: false }
+        : null;
+    }
+    case 'lamination':
+      return crack(section, ...line(at, width));
+    case 'hic': {
+      // Flat cracks beside each other, each a step deeper than the one before.
+      const n = flaw.count;
+      const rows = Array.from({ length: n }, (_, i) => {
+        const l = z + (n > 1 ? (i / (n - 1) - 0.5) * height : 0);
+        return crack(section, [x + (i / n - 0.5) * width, l], [x + ((i + 1) / n - 0.5) * width, l]);
+      }).flatMap((r) => (r?.kind === 'faces' ? [r] : []));
+      return rows.length ? { kind: 'tree', rows } : null;
+    }
+    case 'poreLine': {
+      const n = flaw.count;
+      const pores = Array.from({ length: n }, (_, i) => ({
+        at,
+        y: n > 1 ? (i / (n - 1) - 0.5) * flaw.length : 0,
+      }));
+      return metalAt(section, at) ? { kind: 'pores', pores, radius: diameter / 2 } : null;
+    }
+    case 'wormhole': {
+      // A straight tube with round ends, `height` long in all.
+      const r = diameter / 2;
+      const [a, b] = line(at, Math.max(0, height - diameter));
+      const round = (p: Point, from: number) =>
+        Array.from({ length: 7 }, (_, i): Point => {
+          const t = from + (i * Math.PI) / 6;
+          return [p[0] + r * Math.cos(t), p[1] + r * Math.sin(t)];
+        });
+      const points = [...round(b, (angle - 90) * DEG), ...round(a, (angle + 90) * DEG)];
+      return points.every((p) => inMetal(section, p)) ? { kind: 'body', points } : null;
     }
     case 'disc': {
       if (!metalAt(section, at)) return null;
@@ -263,9 +464,14 @@ export function flawShape(section: Section, flaw: Flaw): FlawShape | null {
 }
 
 /** The smallest size of a flaw that the sound sees, for the note "too small for this model". */
-export const flawSize = ({ kind, height, width, diameter }: Flaw): number =>
-  kind === 'hole' || kind === 'disc' || kind === 'porosity'
-    ? diameter
-    : kind === 'slag'
-      ? Math.min(height, width)
-      : height;
+export const flawSize = ({ kind, height, width, diameter, count }: Flaw): number => {
+  if (['hole', 'disc', 'porosity', 'poreLine', 'wormhole'].includes(kind)) return diameter;
+  if (['slag', 'undercut', 'concavity', 'corrosion', 'transverse'].includes(kind))
+    return Math.min(height, width);
+  if (kind === 'lamination' || kind === 'overlap') return width;
+  if (kind === 'hic') return width / count;
+  return kind === 'branched' ? height / 2 : height;
+};
+
+/** Half the length along the weld. A tube is as long that way as it is thick. */
+export const halfLength = ({ kind, length, diameter }: Flaw) => (kind === 'wormhole' ? diameter : length) / 2;

@@ -17,6 +17,8 @@ export type Note = { group: number } & (
 /** Something a person should know about one flaw. */
 export type FlawNote = { flaw: number } & (
   | { code: 'flawOutside' }
+  /** A crack across the weld gives no echo to a beam that looks across the weld too. */
+  | { code: 'flawFlatOn' }
   /** The echo of a face is worked out as that of a large face. Below this size it is only a rough guess. */
   | { code: 'flawSmall'; least: number }
 );
@@ -89,8 +91,9 @@ export function reviewFlaws(project: Project): FlawNote[] {
   );
   return project.flaws.flatMap((flaw, i): FlawNote[] => {
     if (!flawShape(section, flaw)) return [{ flaw: i, code: 'flawOutside' }];
+    if (flaw.kind === 'transverse') return [{ flaw: i, code: 'flawFlatOn' }];
     // The hole has an exact answer for every size.
-    return flaw.kind !== 'hole' && flaw.kind !== 'porosity' && flawSize(flaw) < least
+    return !['hole', 'porosity', 'poreLine'].includes(flaw.kind) && flawSize(flaw) < least
       ? [{ flaw: i, code: 'flawSmall', least }]
       : [];
   });

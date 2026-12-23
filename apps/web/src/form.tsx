@@ -41,13 +41,22 @@ export function Choice(props: {
 export const ValueField = memo(function ValueField({ field, big }: { field: string; big: boolean }) {
   const { t } = useTranslation();
   const value = useProject((s) => getField(s.project, field));
+  const weld = useProject((s) => s.project.weld) as { buttering?: number; repairDepth?: number } | null;
   if (!isChoice(field)) return <NumberField field={field} look={big ? 'keys' : 'form'} />;
   return (
     <Choice
       id={`form-${field}`}
       label={t(`field.${field}`)}
       value={String(value)}
-      options={CHOICES[field].map((v) => [v, t(`choice.${field}.${v}` as 'choice.wedge.wave.T')])}
+      options={CHOICES[field]
+        // A face that is not there is offered only while the flaw lies on it.
+        .filter(
+          (v) =>
+            field !== 'flaw.side' ||
+            v === value ||
+            (!(/^butter/.test(v) && !weld?.buttering) && !(/^repair/.test(v) && !weld?.repairDepth)),
+        )
+        .map((v) => [v, t(`choice.${field}.${v}` as 'choice.wedge.wave.T')])}
       onChange={(v) => {
         const { project, change } = useProject.getState();
         change(setField(project, field, v));

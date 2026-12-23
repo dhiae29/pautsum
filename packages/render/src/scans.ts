@@ -165,6 +165,10 @@ function flawLines(
       return { lines: [[shape.a, shape.b]], dots: [], closed: false };
     case 'body':
       return { lines: [shape.points], dots: [], closed: true };
+    case 'tree':
+      return { lines: shape.rows.map((r) => r.points), dots: [], closed: false };
+    case 'sheet':
+      return { lines: [shape.points], dots: [], closed: true };
     case 'circle':
       return { lines: [], dots: [[shape.at, shape.radius]], closed: true };
     case 'pores':

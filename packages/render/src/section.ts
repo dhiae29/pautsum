@@ -197,7 +197,9 @@ function arrow(g: CanvasRenderingContext2D, [x1, y1, x2, y2]: Line) {
 export function trace(to: Path2D, v: View, edges: readonly Edge[]) {
   let last: Point | null = null;
   for (const e of edges) {
-    if (!last || last[0] !== e.a[0] || last[1] !== e.a[1]) to.moveTo(...toScreen(v, e.a));
+    // Ends that were worked out in two ways differ in the last digit. That is no gap.
+    if (!last || Math.abs(last[0] - e.a[0]) + Math.abs(last[1] - e.a[1]) > 1e-8)
+      to.moveTo(...toScreen(v, e.a));
     if (e.bulge === 0) to.lineTo(...toScreen(v, e.b));
     else {
       const { c, r, start, sweep } = arcOf(e);
@@ -215,7 +217,7 @@ export function drawSection(
   color: Colors,
   selected: string,
 ) {
-  const { solids, welds, haz } = sectionOf(project);
+  const { solids, welds, haz, butter, repair } = sectionOf(project);
   const shape = (loops: readonly Edge[][]) => {
     const p = new Path2D();
     for (const loop of loops) trace(p, v, loop);
@@ -244,7 +246,12 @@ export function drawSection(
   g.fill(weld);
   g.lineWidth = selected === 'weld' ? 2 : 1.25;
   g.strokeStyle = color(selected === 'weld' ? 'accent' : 'ink');
+  if (repair) {
+    g.fill(shape([repair]));
+    g.stroke(shape([repair.filter((e) => e.role === 'fusion')]));
+  }
   g.stroke(weld);
+  if (butter) g.stroke(shape(butter));
 }
 
 export function drawDimensions(g: CanvasRenderingContext2D, list: Dimension[], color: Colors) {

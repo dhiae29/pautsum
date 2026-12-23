@@ -1,13 +1,17 @@
 import { describe, expect, test } from 'vitest';
 import {
+  arcOf,
   area,
+  checkProject,
   CHOICES,
   contains,
   crossesItself,
   defaultProject,
   findProblem,
+  hits,
   isClosed,
   LIMITS,
+  metalAt,
   PARTS,
   pointsOf,
   sectionOf,
@@ -25,6 +29,11 @@ import {
   type Weld,
   type WeldKind,
 } from '../src/index.ts';
+
+const sure = <T>(v: T | null | undefined): T => {
+  if (v === null || v === undefined) throw new Error('missing');
+  return v;
+};
 
 const mm2 = (loops: Section['solids']) => loops.reduce((s, l) => s + area(l), 0) * 1e6;
 const project = (part: PartKind, weld?: WeldKind, values: object = {}, partValues: object = {}): Project => {
@@ -86,6 +95,8 @@ describe('weld area agrees with the sum by hand', () => {
 // Plate 200 x 20 mm, all of it: metal + weld = plate, when there is no cap
 test('metal and weld together fill the plate', () => {
   for (const kind of weldsFor('plate')) {
+    // Under a flare weld the groove stays open.
+    if (kind.startsWith('flare')) continue;
     const p = { ...defaultProject('T'), weld: { kind, ...WELDS[kind], ...flat } as Weld };
     expect(mm2(sectionOf(p).solids) + weldArea(p), kind).toBeCloseTo(4000, 6);
   }
@@ -283,3 +294,161 @@ test('long weld in a pipe', () => {
   const angle = 100 / 254;
   expect(mm2(sectionOf(p).solids) + weldArea(p)).toBeCloseTo(angle * (254 ** 2 - 241.3 ** 2), 0);
 });
+
+// ---- phase 15 ----
+
+test('compound V: two slopes, area by hand', () => {
+  // 20 mm, root face 2, gap 3: 10 mm at 37.5 degrees, then 8 mm at 10 degrees.
+  const [b, c] = [10 * tan(37.5), 8 * tan(10)];
+  expect(weldArea(project('plate', 'compound-v', flat))).toBeCloseTo(
+    3 * 20 + 2 * ((10 * b) / 2 + 8 * b + (8 * c) / 2),
+    6,
+  );
+});
+
+test('flare welds: the groove between arcs, area by hand', () => {
+  // One rounded edge of radius 12 filled 12 deep: the square less the quarter circle.
+  const quarter = 12 * 12 * (1 - Math.PI / 4);
+  const full = { fillDepth: 0.012 };
+  expect(weldArea(project('plate', 'flare-bevel', full))).toBeCloseTo(quarter, 1);
+  expect(weldArea(project('plate', 'flare-v', full))).toBeCloseTo(2 * quarter, 1);
+  const why = (values: object) => findProblem(project('plate', 'flare-v', values))?.code;
+  expect(why({ fillDepth: 0.013 })).toBe('fillTooDeep');
+  expect(why({ radius: 0.021 })).toBe('radiusTooLarge');
+});
+
+test('edge weld: a circle segment over both ends', () => {
+  const p = project('edge-joint', 'edge', { capHeight: 0.003 }, PARTS['edge-joint']);
+  // Chord 12, height 3: r = (6 x 6 + 3 x 3) / (2 x 3)
+  const r = 45 / 6;
+  const half = Math.asin(6 / r);
+  expect(weldArea(p)).toBeCloseTo(r * r * (half - Math.sin(half) * Math.cos(half)), 6);
+  expect(findProblem(project('edge-joint', 'edge', { capHeight: 0.007 }, PARTS['edge-joint']))?.code).toBe(
+    'capTooHigh',
+  );
+});
+
+test('buttering moves the plate edge out by its width, and keeps the groove', () => {
+  const plain = weldArea(project('plate', 'single-v', flat));
+  const p = project('plate', 'single-v', { ...flat, buttering: 0.005 });
+  expect(weldArea(p)).toBeCloseTo(plain + 2 * 5 * 20, 6);
+  const [left, right] = sure(sectionOf(p).butter);
+  expect(sure(left[0]).a[0]).toBeCloseTo(-(0.0015 + 0.018 * tan(30)), 9);
+  expect(sure(right[0]).a[0]).toBeCloseTo(0.0015 + 0.018 * tan(30), 9);
+});
+
+test('backing strip: joined under the root gap only', () => {
+  const p = project('plate', 'single-v', { ...flat, rootGap: 0.006, backing: 0.006, backingWidth: 0.03 });
+  const s = sectionOf(p);
+  expect(mm2([sure(s.solids[2])])).toBeCloseTo(30 * 6, 6);
+  const fused = sure(s.solids[2]).filter((e) => e.role === 'fusion');
+  expect(fused.map((e) => Math.abs(e.b[0] - e.a[0]) * 1000)).toEqual([expect.closeTo(6, 9)]);
+  const why = (values: object) =>
+    findProblem(project('plate', 'single-v', { backing: 0.006, ...values }))?.code;
+  expect(why({ hiLo: 0.001 })).toBe('backingNotFlat');
+  expect(why({ backingWidth: 0.002 })).toBe('backingTooNarrow');
+});
+
+test('an angle between the plates opens the joint and turns the right plate', () => {
+  for (const peaking of [5, -5]) {
+    const s = sectionOf(project('plate', 'single-v', { ...flat, peaking }));
+    const far = sure(sure(s.solids[1]).find((e) => e.role === 'side'));
+    expect(Math.hypot(far.b[0] - far.a[0], far.b[1] - far.a[1])).toBeCloseTo(0.02, 9);
+    // 100 mm out, 5 degrees: 100 x sin 5 = 8.7 mm down, or up.
+    const shift = 0.1 * Math.sin((peaking * Math.PI) / 180);
+    const own = peaking > 0 ? 0.02 * (1 - Math.cos((5 * Math.PI) / 180)) : 0;
+    expect(far.a[1]).toBeCloseTo(shift + own, 9);
+  }
+});
+
+test('repair: a circle segment, and weld metal inside it', () => {
+  const p = project('plate', 'single-v', {
+    ...flat,
+    repairDepth: 0.006,
+    repairWidth: 0.016,
+    repairOffset: 0.03,
+  });
+  const s = sectionOf(p);
+  const r = (64 + 36) / 12;
+  const half = Math.asin(8 / r);
+  expect(mm2([sure(s.repair)])).toBeCloseTo(r * r * (half - Math.sin(half) * Math.cos(half)), 6);
+  expect(metalAt(s, [0.03, 0.003])).toBe('weld');
+  expect(metalAt(s, [0.03, 0.007])).toBe('part');
+  const why = (values: object) =>
+    findProblem(project('plate', 'single-v', { repairDepth: 0.006, ...values }))?.code;
+  expect(why({ repairDepth: 0.009 })).toBe('repairTooDeep');
+  expect(why({ repairOffset: 0.2 })).toBe('repairOutside');
+});
+
+describe('extras: 20 sets of values each give closed outlines', () => {
+  const range = {
+    peaking: [-10, 10],
+    buttering: [0, 0.01],
+    backing: [0.002, 0.01],
+    repair: [0.001, 0.008],
+  } as const;
+  test.each(Object.keys(range) as (keyof typeof range)[])('%s', (extra) => {
+    const random = series(77);
+    const [lo, hi] = range[extra];
+    let drawn = 0;
+    for (let i = 0; i < 1000 && drawn < 20; i++) {
+      const part = (['plate', 'pipe-girth', 'elbow', 'reducer', 'tee', 'head'] as const)[i % 6] ?? 'plate';
+      const kind = sure(weldsFor(part)[i % weldsFor(part).length]);
+      if (kind.startsWith('flare')) continue;
+      const v = lo + (hi - lo) * random();
+      const p = project(part, kind, extra === 'repair' ? { repairDepth: v } : { [extra]: v });
+      const problem = findProblem(p);
+      if (problem) {
+        expect(['outlineOpen', 'shapeCrosses', 'wrongValue'], JSON.stringify(p)).not.toContain(problem.code);
+        continue;
+      }
+      sound(p, `${extra} ${part} ${kind} ${v}`);
+      drawn++;
+    }
+    expect(drawn).toBe(20);
+  });
+});
+
+describe('fittings', () => {
+  const y = (p: Project, x: number, top: boolean) =>
+    sure(hits([x, top ? -1 : 1], [0, top ? 1 : -1], sectionOf(p).solids.flat())[0]).point[1] * 1000;
+  test('elbow: wall and curve on both sides of the bend', () => {
+    // Bend radius 305, pipe 219.1: outside radius 414.55, inside 195.45. At 50 mm the circle is this far off.
+    const off = (r: number) => r - Math.sqrt(r * r - 2500);
+    expect(y(project('elbow', 'single-v'), 0.05, true)).toBeCloseTo(off(414.55), 6);
+    expect(y(project('elbow', 'single-v', {}, { bendSide: 'inside' }), 0.05, true)).toBeCloseTo(
+      -off(195.45),
+      6,
+    );
+  });
+  test('reducer: half the change of the diameter', () => {
+    expect(y(project('reducer', 'single-v'), 0.09, true)).toBeCloseTo((219.1 - 168.3) / 2, 6);
+  });
+  test('head: knuckle and crown touch, and the crown ends on the axis', () => {
+    const top = sure(sectionOf(project('head', 'single-v')).solids[1]).filter((e) => e.role === 'scan');
+    const arcs = top.filter((e) => e.bulge !== 0).map(arcOf);
+    expect(arcs.map((a) => a.r * 1000)).toEqual([190, 190, 920].map((r) => expect.closeTo(r, 6)));
+    // Both centres and the place where the arcs meet lie on one line.
+    const [k, c] = [sure(arcs[1]), sure(arcs[2])];
+    expect(Math.hypot(k.c[0] - c.c[0], k.c[1] - c.c[1])).toBeCloseTo(0.9 - 0.17, 9);
+    expect(sure(top.at(-1)).b[1]).toBeCloseTo(0.5, 9);
+    // Half a ball
+    const ball = project('head', 'single-v', {}, { knuckleRadius: 0.48, crownRadius: 0.48 });
+    expect(findProblem(ball)).toBeNull();
+    expect(
+      findProblem(project('head', 'single-v', {}, { knuckleRadius: 0.17, crownRadius: 0.4 }))?.code,
+    ).toBe('headRadii');
+  });
+  test('flanges: areas by hand', () => {
+    // Slip-on: rim 24 wide, hub 16 long. Heights from the pipe: (230 - 114.3) / 2 and (135 - 114.3) / 2.
+    const slip = sectionOf(project('flange-slip-on', 'fillet', {}, PARTS['flange-slip-on'])).solids;
+    expect(mm2([sure(slip[1])])).toBeCloseTo(24 * 57.85 + 16 * 10.35, 6);
+    expect(mm2([sure(slip[0])])).toBeCloseTo(8.6 * (100 + 30), 6);
+    // Socket: the same, and the wall of the pipe goes on behind the shoulder, 45 - 18 long.
+    const socket = sectionOf(project('flange-socket', 'fillet', {}, PARTS['flange-socket'])).solids;
+    expect(mm2([sure(socket[1])])).toBeCloseTo(22 * 52.35 + 23 * 11.85 + 27 * 5.5, 6);
+  });
+});
+
+test('an edge weld without a gap has metal', () =>
+  expect(checkProject(project('edge-joint', 'edge')).map((c) => c.code)).toEqual([]));
