@@ -1,5 +1,13 @@
 # Changelog
 
+## Imaging (phase 20, 2026-12-23)
+
+- Four ways to add up the element data of a TFM group: TFM, PCI (phase only), PWI (flat waves at the angles you type) and SAFT (each element by itself).
+- Envelope on or off: see the wave itself.
+- A probe that leans or stands higher than typed: see how the echoes move. Adaptive: the array finds angle and height from the echo of the surface and puts the picture right. A flat surface only.
+- Dynamic depth focusing (DDF): beams of an array can focus at every depth while they listen.
+- New template: adaptive TFM in water. New example record: water path for 64 elements.
+
 ## Zonal scan (phase 19, 2026-12-23)
 
 - A new kind of group for arrays: the fusion face is cut into zones, and each zone gets one beam. The app chooses its elements, angle and focus, so that it meets the face at the angle you ask for.

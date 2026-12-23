@@ -108,7 +108,7 @@ function TfmPlot(props: {
   const { project, group, picture, show, maps } = props;
   const per = 1 / sizeOf('length', unit);
   const unitText = unit.length;
-  const gain = 10 ** (group.gain / 20);
+  const gain = group.method === 'pci' ? 1 : 10 ** (group.gain / 20);
   const image = useMemo(() => {
     if (show === 'picture')
       return paint(
@@ -427,7 +427,7 @@ function Caption(props: {
   const active = useProject(activeIndex);
   const have = state.pictures[active];
   const picture = have && typeof have.result !== 'string' ? have.result : null;
-  const gain = 10 ** (group.gain / 20);
+  const gain = group.method === 'pci' ? 1 : 10 ** (group.gain / 20);
   const top = picture && highestOf(picture);
   const limit = project.plan.gridLimit;
   const level = (v: number) => factText(v, 'level', unit, i18n.language);
@@ -440,9 +440,11 @@ function Caption(props: {
         <>
           <p>
             {t('tfm.highest', { value: Math.round(top.value * gain), x: length(top.x), z: length(top.z) })}{' '}
-            {picture.reference
-              ? t('tfm.reference', { diameter: length(project.signal.hole) })
-              : t('tfm.noReference')}
+            {group.method === 'pci'
+              ? t('tfm.phase')
+              : picture.reference
+                ? t('tfm.reference', { diameter: length(project.signal.hole) })
+                : t('tfm.noReference')}
           </p>
           <p>
             {t(`tfm.on.${picture.on}`, { seconds: picture.seconds.toFixed(1) })}{' '}
@@ -453,7 +455,23 @@ function Caption(props: {
             })}{' '}
             {picture.check !== null && t('tfm.check', { share: (100 * picture.check).toPrecision(2) })}
           </p>
-          <p>{t('tfm.model')}</p>
+          <p>
+            {t(`tfm.method.${group.method}`)} {group.envelope === 'off' && t('tfm.wave')} {t('tfm.model')}
+          </p>
+          {group.wedge && (group.leanOff !== 0 || group.heightOff !== 0 || picture.found) && (
+            <p data-testid="stand" className="text-ink">
+              {t('tfm.stand', {
+                lean: factText(group.leanOff, 'angle', unit, i18n.language),
+                height: length(group.heightOff),
+              })}{' '}
+              {picture.found
+                ? t('tfm.found', {
+                    angle: factText(picture.found.angle, 'angle', unit, i18n.language),
+                    height: length(picture.found.height),
+                  })
+                : t('tfm.notFound')}
+            </p>
+          )}
         </>
       )}
       {ui.show === 'sensitivity' && (
@@ -485,7 +503,11 @@ function Caption(props: {
           <p>{t('tfm.limitText')}</p>
         </div>
       )}
-      {ui.show !== 'picture' && <p>{t('tfm.mapsModel')}</p>}
+      {ui.show !== 'picture' && (
+        <p>
+          {t('tfm.mapsModel')} {group.method !== 'tfm' && t('tfm.mapsFor')}
+        </p>
+      )}
     </div>
   );
 }

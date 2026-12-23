@@ -396,3 +396,21 @@ Not compared with real steel. Echoes that go back and forth in the water or in t
 | 20 dB of lost contact: height of the echo | a tenth, within 0.005 |
 
 Source: geometry and Snell's law. No real zonal block was compared. A beam is wider than a small zone, so the next strip hears a flaw near the border: that is shown, not hidden.
+
+## Imaging (phase 20)
+
+| What | Result |
+|---|---|
+| A point at three places, with TFM, PCI, SAFT and PWI (pixel 0.1 mm) | each within half a pixel |
+| Height at the point by hand: TFM all pairs, SAFT all elements, PCI 1; PCI with a floor of twice the height: one third | within 0.005 |
+| PCI of a point ten times weaker; TFM of the same | the same; a tenth |
+| PWI where no wave passes | zero |
+| Envelope off: 0.1 mm below the point, by hand 0.49 of the envelope; 0.3 mm below, half a wave there and back | within 0.05; over 0.95 |
+| Angle and height of a probe that leans 1.5 degrees, from its surface echoes at 100 MHz | within 0.02 degrees; within 0.004 mm |
+| Adaptive TFM in water: hole at the place it has with a straight probe; without adaption | within one pixel of 0.1 mm; more than 1 mm off |
+| The back wall under the leaning probe, at three places | within 0.3 mm of 25 mm |
+| DDF at 12, 20, 35 and 60 mm against a receiver focused at that depth | within 0.3 dB |
+
+Sources: TFM: Holmes, Drinkwater, Wilcox 2005, NDT & E International 38, 701 to 711, doi 10.1016/j.ndteint.2005.04.002. Phase: the idea of Camacho, Parrilla, Fritsch 2009, IEEE Transactions UFFC 56, 958 to 974, doi 10.1109/TUFFC.2009.1128; the paper weighs the sum with a phase factor, our picture is the sum of the phases alone. PWI: Le Jeune, Robert, Lopez Villaverde, Prada 2016, Ultrasonics 64, 128 to 138, doi 10.1016/j.ultras.2015.08.008. SAFT, DDF and the surface: geometry.
+
+The titles, pages and numbers of the papers were looked up on 2026-12-23. Their full texts were not read, and no picture was compared with theirs or with real steel.

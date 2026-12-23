@@ -33,3 +33,4 @@ export * from './missed.ts';
 export * from './wedgeMaker.ts';
 export * from './techniques.ts';
 export * from './zones.ts';
+export * from './imaging.ts';

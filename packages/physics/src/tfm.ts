@@ -152,6 +152,7 @@ export function tfmRows(
   g: Pixels,
   from = 0,
   to = g.height,
+  envelope = true,
 ): Float32Array {
   const n = data.count;
   const out = new Float32Array(g.width * (to - from));
@@ -200,12 +201,17 @@ export function tfmRows(
         turnOf(i * T, count, tile);
       }
       for (let p = 0; p < count; p++)
-        out[(z0 - from + Math.floor(p / w)) * g.width + x0 + (p % w)] = Math.hypot(
-          tile.x[p] as number,
-          tile.y[p] as number,
-        );
+        // Without the envelope: the wave itself, its real part.
+        out[(z0 - from + Math.floor(p / w)) * g.width + x0 + (p % w)] = envelope
+          ? Math.hypot(tile.x[p] as number, tile.y[p] as number)
+          : realPart(tile.x[p] as number, tile.y[p] as number, data);
     }
   return out;
+}
+/** The wave itself. The tables count from the start of the data, so the carrier up to there still has to be turned. */
+export function realPart(x: number, y: number, { start, f0 }: Pick<ElementData, 'start' | 'f0'>): number {
+  const turn = -2 * Math.PI * f0 * start;
+  return Math.abs(x * Math.cos(turn) - y * Math.sin(turn));
 }
 const TILE = 16;
 const pairOf = (count: number, i: number, j: number) => i * count - (i * (i - 1)) / 2 + (j - i);

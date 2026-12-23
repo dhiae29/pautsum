@@ -65,3 +65,41 @@ test('path sets show their level, and a click chooses one', async ({ page }) => 
   await expect(panel(page).getByTestId('grid-check')).toContainText('dB', { timeout: 120_000 });
   await axe(page);
 });
+
+test('adaptive TFM in water finds its stand, and every way to add up gives a picture', async ({ page }) => {
+  test.setTimeout(300_000);
+  await command(page, 'New from a template');
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: /adaptive TFM/ })
+    .click();
+  await expect(page.getByRole('dialog')).toBeHidden();
+  await page
+    .getByRole('navigation')
+    .getByRole('button', { name: /^Groups/ })
+    .click();
+  // The probe leans 1.5 degrees and stands 1 mm too high. The array reads that from the surface echo.
+  await expect(panel(page).getByTestId('stand')).toContainText(/angle 1\.5.*height 26/, { timeout: 90_000 });
+  // One of the two echoes is the highest: the top of the 3 mm hole at 5 mm across, or the 25 mm back wall.
+  const right = async () => {
+    const [, x = NaN, z = NaN] = numbers(
+      await panel(page)
+        .getByText(/^Highest:/)
+        .innerText(),
+    );
+    expect(Math.abs(z - 25) < 0.5 || Math.hypot(x - 5, z - 10.5) < 1, `${x} mm, ${z} mm`).toBe(true);
+  };
+  await right();
+  for (const [method, says] of [
+    ['saft', 'SAFT: each element hears only its own echo'],
+    ['pwi', 'PWI: the array sends flat waves'],
+    ['pci', 'every pair of elements is in step'],
+  ] as const) {
+    await page.getByLabel('Way to add up').selectOption(method);
+    await expect(panel(page).getByText(says)).toBeVisible({ timeout: 90_000 });
+    await done(page);
+    if (method !== 'pwi') await right();
+  }
+  await expect(page.getByLabel('Gain', { exact: true })).toHaveCount(0);
+  await axe(page);
+});

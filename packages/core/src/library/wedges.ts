@@ -41,7 +41,8 @@ Example delay line 15 mm for a 13 mm probe,EX13,L,0,0,2337,15,8,0,0,16,16,20`,
   ...table(
     'wedge',
     `name,fits,wave,nominal_deg,angle_deg,velocity_m/s,height_mm,front_mm,side_mm,roof_deg,length_mm,width_mm,tall_mm
-Example water path 25 mm for a 13 mm probe,EX13,L,0,0,1482,25,8,0,0,16,16,30`,
+Example water path 25 mm for a 13 mm probe,EX13,L,0,0,1482,25,8,0,0,16,16,30
+Example water path 25 mm for 64 elements,EX64,L,0,0,1482,25,39.3,0,0,42,16,30`,
     WATER,
   ),
   ...read(

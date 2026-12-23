@@ -10,7 +10,9 @@ import {
 } from './elements.ts';
 import type { Lattice } from './fan.ts';
 import type { Mute } from './probe.ts';
-import { inSamples, metalMask, pixelsOf, tfmRows, viewOf, viewTimes, type Pixels, type View } from './tfm.ts';
+import { flatWaves, foundSurface, imageRows, plainSum, type Sum } from './imaging.ts';
+import { elementsOf } from './beams.ts';
+import { inSamples, metalMask, pixelsOf, viewOf, viewTimes, type Pixels, type View } from './tfm.ts';
 import { gridLoss, middleOf, sensitivity, spotSize, waysAt, type Target, type Ways } from './tfmMaps.ts';
 
 /** Everything a TFM picture of one group needs before the sum. Times in seconds. */
@@ -24,6 +26,9 @@ export interface TfmPlan {
   both: boolean;
   /** 1: the pixel is in the metal. */
   mask: Uint8Array;
+  sum: Sum;
+  /** Angle and height of the probe that the times count with, when it found them by itself. */
+  found: { angle: number; height: number } | null;
   /** The element data must hold this time span, seconds. */
   window: readonly [number, number];
 }
@@ -31,20 +36,70 @@ export interface TfmPlan {
 /** Time tables by what they depend on: the probe, part, frame and path. */
 export type Known = Map<string, Float32Array>;
 
+const withGroup = (project: Project, index: number, now: Partial<Group>): Project => ({
+  ...project,
+  groups: project.groups.map((g, i) => (i === index ? { ...g, ...now } : g)),
+});
+
+/** How the probe really stands, and how the instrument thinks it stands: as typed, or as it found by itself. */
+function standsOf(project: Project, index: number) {
+  const group = project.groups[index] as Group;
+  const { wedge, probe, leanOff, heightOff, surface } = group;
+  const same = { real: project, thought: project, found: null };
+  if (!wedge || wedge.angle === null || wedge.height === null || !wedge.velocity) return same;
+  if (!leanOff && !heightOff && surface === 'typed') return same;
+  const now = { angle: wedge.angle + leanOff, height: Math.max(1e-4, wedge.height + heightOff) };
+  const put = (at: { angle: number; height: number }) =>
+    withGroup(project, index, { wedge: { ...wedge, ...at }, leanOff: 0, heightOff: 0 });
+  const found =
+    surface === 'found' && probe?.elements && probe.elements > 1 && probe.pitch
+      ? foundSurface(now, {
+          velocity: wedge.velocity,
+          pitch: probe.pitch,
+          elements: probe.elements,
+          sampling: project.signal.sampling,
+        })
+      : null;
+  return { real: put(now), thought: found ? put(found) : project, found };
+}
+
+/** The array that makes the element data: as the probe really stands, not as typed. */
+export const realArray = (project: Project, index: number) => arrayOf(standsOf(project, index).real, index);
+
 export function tfmPlan(project: Project, index: number, known: Known = new Map()): TfmPlan | Mute {
-  const array = arrayOf(project, index);
+  const { real, thought, found } = standsOf(project, index);
+  const array = arrayOf(real, index);
   if (typeof array === 'string') return array;
+  const seen = thought === real ? array : arrayOf(thought, index);
+  if (typeof seen === 'string') return seen;
   const group = project.groups[index] as Group;
   const pixels = pixelsOf(group);
   const view = viewOf(group.paths);
   // Times change with all but the gain and the paths, which are in the key of each table.
-  const key = JSON.stringify([project.part, project.weld, project.material, { ...group, gain: 0, paths: 0 }]);
+  const own1 = thought.groups[index] as Group;
+  const key = JSON.stringify([
+    project.part,
+    project.weld,
+    project.material,
+    { ...own1, gain: 0, paths: 0, method: 0, envelope: 0, angleFrom: 0, angleTo: 0, angleStep: 0 },
+  ]);
   const own = new Map(
     [...known].filter(([k]) => k.startsWith(key)).map(([k, v]) => [k.slice(key.length), v]),
   );
-  const { there, back, both } = viewTimes(array.row, view, pixels, own);
+  const { there, back, both } = viewTimes(seen.row, view, pixels, own);
   for (const [k, v] of own) known.set(key + k, v);
   const mask = metalMask(project, pixels);
+  const sum: Sum = { ...plainSum, method: group.method, envelope: group.envelope === 'on' };
+  const [start, end] = windowOf(there, back, pixels, mask, array);
+  // Of a flat wave the elements fire one after the other, so the sum also reads what came before.
+  let early = 0;
+  if (group.method === 'pwi') {
+    const c = (view.there[0] === 'L' ? project.material.cL : project.material.cT) as number;
+    const { dt } = emptyElements(1, array.pulse.f0, 0, 1e-6);
+    const at = elementsOf(own1).at.slice(group.first - 1, group.first - 1 + group.active);
+    sum.waves = flatWaves(group, at, own1.wedge?.velocity ?? c, c, dt);
+    early = dt * Math.max(0, ...sum.waves.map((d) => Math.max(...d)));
+  }
   return {
     array,
     group,
@@ -54,7 +109,9 @@ export function tfmPlan(project: Project, index: number, known: Known = new Map(
     back,
     both,
     mask,
-    window: windowOf(there, back, pixels, mask, array),
+    sum,
+    found,
+    window: [Math.max(0, start - early), end],
   };
 }
 
@@ -89,9 +146,12 @@ function windowOf(there: Float32Array, back: Float32Array, g: Pixels, mask: Uint
 
 /** What the element data depend on: not the frame, the pixel, the paths or the gain. */
 export const dataKey = (project: Project, index: number) => {
-  const { frameLeft, frameRight, frameTop, frameBottom, pixel, paths, gain, name, rectify, range, ...rest } =
+  const { frameLeft, frameRight, frameTop, frameBottom, pixel, paths, gain, name, rectify, range, ...more } =
     project.groups[index] as Group;
   void [frameLeft, frameRight, frameTop, frameBottom, pixel, paths, gain, name, rectify, range];
+  // Nor how they are added up.
+  const { method, envelope, surface, angleFrom, angleTo, angleStep, ...rest } = more;
+  void [method, envelope, surface, angleFrom, angleTo, angleStep];
   const { part, weld, access, material, flaws, signal } = project;
   return JSON.stringify([part, weld, access, material, flaws, signal, rest]);
 };
@@ -123,11 +183,16 @@ export function latticeIn(g: Pixels, most: number): Lattice {
  * set sees it best. 80 % of the screen is that peak (decision 72).
  */
 export function referenceOf(
-  project: Project,
+  given: Project,
   index: number,
-  plan: TfmPlan,
-): { place: Point; top: number } | null {
-  const { array, view, pixels } = plan;
+  first: TfmPlan,
+): { place: Point; top: number; floor: number } | null {
+  // The reference is set with the probe as typed: an error of its stand comes after that.
+  const { leanOff, heightOff } = first.group;
+  const project = leanOff || heightOff ? withGroup(given, index, { leanOff: 0, heightOff: 0 }) : given;
+  const plan = project === given ? first : tfmPlan(project, index);
+  if (typeof plan === 'string') return null;
+  const { array, view, pixels, group } = plan;
   const section = sectionOf(project);
   const diameter = project.signal.hole;
   const g = latticeIn(pixels, 2e-3);
@@ -169,10 +234,22 @@ export function referenceOf(
   const data = emptyElements(array.row.count, array.pulse.f0, ...small.window);
   addFlaws(data, array, alone);
   const [a, b] = [inSamples(small.there, data), inSamples(small.back, data)];
-  const image = tfmRows(data, a, small.both ? a : b, small.both, small.pixels);
-  const top = image.reduce((m, v) => (v > m ? v : m), 0);
-  return top > 0 ? { place, top } : null;
+  const topOf = (sum: Sum) =>
+    imageRows(data, a, small.both ? a : b, small.both, small.pixels, sum).reduce(
+      (m, v) => (v > m ? v : m),
+      0,
+    );
+  if (group.method === 'pci') {
+    // A picture of the phase counts from 0 to 1. What lies as far under one pair as the noise has no phase.
+    const pair = topOf(plainSum) / array.row.count ** 2;
+    return pair > 0 ? { place, top: PHASE, floor: pair * 10 ** (-project.signal.noise / 20) } : null;
+  }
+  const top = topOf(small.sum);
+  return top > 0 ? { place, top, floor: 0 } : null;
 }
+
+/** PCI: 100 % of the screen is every pair in step. */
+export const PHASE = 0.8;
 
 /** Heights in per cent of the screen, NaN outside the metal. */
 export function percentOf(image: Float32Array, plan: TfmPlan, top: number): Float32Array {

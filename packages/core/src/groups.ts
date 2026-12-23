@@ -23,6 +23,13 @@ export const groupSchema = z
     look: z.enum(CHOICES['group.look']).default('across'),
     scan: z.enum(CHOICES['group.scan']).default('square'),
     lateral: z.enum(CHOICES['group.lateral']).default('shown'),
+    /** Files made before these ways of imaging do not have the next six. */
+    receive: z.enum(CHOICES['group.receive']).default('fixed'),
+    method: z.enum(CHOICES['group.method']).default('tfm'),
+    envelope: z.enum(CHOICES['group.envelope']).default('on'),
+    surface: z.enum(CHOICES['group.surface']).default('typed'),
+    leanOff: number('group.leanOff').default(0),
+    heightOff: number('group.heightOff').default(0),
     face: z.enum(CHOICES['group.face']),
     side: z.enum(CHOICES['group.side']),
     /** From the weld centre to the front of the wedge, along the surface. For pairs: to the middle of the pair. */
@@ -113,6 +120,9 @@ export type GroupKind = Group['kind'];
 export const isArray = (kind: GroupKind) =>
   ['sector', 'linear', 'compound', 'zonal', 'single'].includes(kind);
 /** These need a probe with several elements. */
+/** Does the probe focus at every depth while it listens (DDF)? */
+export const focusesDeep = (g: Pick<Group, 'kind' | 'receive'>) =>
+  g.receive === 'depth' && g.kind !== 'zonal' && isArray(g.kind);
 export const usesElements = (kind: GroupKind) => isArray(kind) || kind === 'tfm';
 /** Two probes that face each other across the weld. */
 export const isPair = (kind: GroupKind) => kind === 'tofd' || kind === 'pitch-catch';
@@ -158,6 +168,12 @@ export const START: Omit<Group, 'name' | 'probe' | 'wedge' | 'kind' | 'wave'> = 
   legTo: 2,
   pcs: mm(58),
   depth: mm(10),
+  receive: 'fixed',
+  method: 'tfm',
+  envelope: 'on',
+  surface: 'typed',
+  leanOff: 0,
+  heightOff: 0,
   zoneHeight: mm(3),
   zoneTilt: 0,
   zoneGate: mm(3),
@@ -279,13 +295,18 @@ export function groupFields(g: Group): (Field | ChoiceField)[] {
     tandem: ['group.depth', ...(fixed ? [] : (['group.angle'] as const))],
     tfm: [
       ...array,
+      'group.method',
+      ...(g.method === 'pwi' ? (['group.angleFrom', 'group.angleTo', 'group.angleStep'] as const) : []),
       'group.paths',
       'group.frameLeft',
       'group.frameRight',
       'group.frameTop',
       'group.frameBottom',
       'group.pixel',
-      'group.gain',
+      'group.envelope',
+      // A phase has no gain.
+      ...(g.method === 'pci' ? [] : (['group.gain'] as const)),
+      ...(g.wedge ? (['group.leanOff', 'group.heightOff', 'group.surface'] as const) : []),
     ],
   };
   // A scan the way of the beam moves the probe by itself.
@@ -306,6 +327,7 @@ export function groupFields(g: Group): (Field | ChoiceField)[] {
           'group.focusOn',
           ...(g.focusOn === 'none' ? [] : (['group.focus'] as const)),
           ...(g.focusOn === 'plane' ? (['group.focusTilt'] as const) : []),
+          'group.receive',
           'group.apodisation',
           'group.skew',
         ] as const)

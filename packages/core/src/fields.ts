@@ -127,6 +127,8 @@ export const LIMITS = {
   'group.depth': [0, mm(1000)],
   'group.zoneHeight': [mm(0.5), mm(50)],
   'group.zoneTilt': [0, 60],
+  'group.leanOff': [-10, 10],
+  'group.heightOff': [mm(-10), mm(10)],
   'group.zoneGate': [mm(0.5), mm(50)],
   'plan.bevelLimit': [0, 90],
   /** The most that a peak between two pixels may lose, dB. */
@@ -257,6 +259,7 @@ const OTHER: Partial<Record<Field, Quantity>> = {
   'group.angleFrom': 'angle',
   'group.angleTo': 'angle',
   'group.zoneTilt': 'angle',
+  'group.leanOff': 'angle',
   'group.angleStep': 'angle',
   'group.focusTilt': 'angle',
   'group.legFrom': 'count',
@@ -392,6 +395,10 @@ export const CHOICES = {
   'group.scan': ['square', 'beam'],
   /** The lateral wave of TOFD: left in, or the mean of all signals taken off. */
   'group.lateral': ['shown', 'removed'],
+  'group.receive': ['fixed', 'depth'],
+  'group.method': ['tfm', 'pci', 'pwi', 'saft'],
+  'group.envelope': ['on', 'off'],
+  'group.surface': ['typed', 'found'],
   'group.wave': ['T', 'L'],
   /** The surface the probe stands on. left and right: an end, or the side of a branch. */
   'group.face': ['top', 'bottom', 'left', 'right'],

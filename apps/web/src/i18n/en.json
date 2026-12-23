@@ -287,6 +287,12 @@
     "group.legTo": "Counts to leg",
     "group.pcs": "Probe distance (PCS)",
     "group.depth": "Depth of the zone",
+    "group.receive": "Focus while listening",
+    "group.method": "Way to add up",
+    "group.envelope": "Envelope",
+    "group.surface": "Surface of the part",
+    "group.leanOff": "Probe leans more than typed",
+    "group.heightOff": "Probe stands higher than typed",
     "group.zoneHeight": "Height of a zone, at most",
     "group.zoneTilt": "Angle from square to the face",
     "group.zoneGate": "Gate before and after the face",
@@ -786,6 +792,24 @@
     "group.scan": {
       "square": "Square to the beam",
       "beam": "The way the beam points"
+    },
+    "group.receive": {
+      "fixed": "At the focus of the beam",
+      "depth": "At every depth (DDF)"
+    },
+    "group.method": {
+      "tfm": "TFM: every pair of elements",
+      "pci": "PCI: phase only",
+      "pwi": "PWI: flat waves",
+      "saft": "SAFT: each element by itself"
+    },
+    "group.envelope": {
+      "on": "On",
+      "off": "Off: the wave itself"
+    },
+    "group.surface": {
+      "typed": "Where the numbers say",
+      "found": "Found by the array (adaptive)"
     },
     "group.lateral": {
       "shown": "Left in",
@@ -1292,6 +1316,8 @@
     "tfmText": "TFM from both sides, 64 elements",
     "corrosion": "Pipe wall, corrosion map",
     "corrosionText": "0° array on a pipe without a weld, one corroded area on the inside",
+    "adaptive": "Plate, adaptive TFM in water",
+    "adaptiveText": "Array 25 mm above the plate, leaning 1.5° more than typed. It finds the surface by itself",
     "zonal": "Plate, zonal scan",
     "zonalText": "Zones of 3 mm along both fusion faces, one beam each, one lack of fusion",
     "immersion": "Plate, immersion",
@@ -1422,6 +1448,18 @@
     "check": "Two rows also on the processor: they differ by {{share}} % of the highest pixel.",
     "model": "Model: TFM of element data from the signal model (level 3). Each pair of elements sums at the times of the chosen path set. Walls and flaws give echoes, also those that change wave. No grain noise.",
     "mapsModel": "Model: rays and plane waves at the centre frequency (level 2). For planning: no flaws are needed.",
+    "phase": "100 % means that every pair of elements is in step here. It says nothing about how strong the echo is.",
+    "method": {
+      "tfm": "TFM: the sum over all pairs of elements.",
+      "pci": "PCI: the sum counts only the phase of each pair, so weak tips stand out.",
+      "pwi": "PWI: the array sends flat waves at the angles you typed. Fewer shots than TFM; a place that no wave passes stays dark.",
+      "saft": "SAFT: each element hears only its own echo. Fewer signals, so more side echoes."
+    },
+    "wave": "The wave itself is shown, not its envelope.",
+    "stand": "The probe leans {{lean}} and stands {{height}} away from the typed numbers.",
+    "found": "It found its own stand from the surface echo: angle {{angle}}, height {{height}}.",
+    "notFound": "The picture counts with the typed numbers, so echoes stand in the wrong place.",
+    "mapsFor": "The maps are for plain TFM.",
     "busyMaps": "Working out the maps, {{share}} %",
     "setsText": "Letters before the dash: the legs of the way there, from the probe. After it: the legs of the way back. T shear, L longitudinal. Two letters: by the back wall. The number: the middle level in the weld, against the best set.",
     "setsKey": "way there",

@@ -1,4 +1,4 @@
-import type { Project } from '@ultrasim/core';
+import type { Group, Project } from '@ultrasim/core';
 import { dataKey, type Mute, type Target, type TfmMaps } from '@ultrasim/physics';
 import { create } from 'zustand';
 import { runner } from './runner.ts';
@@ -30,12 +30,20 @@ export function wantTfm() {
   return () => useTfm.setState((s) => ({ wanted: s.wanted - 1 }));
 }
 
+/** How the signals are added up. */
+export const sumKey = (g: Group) => [
+  g.method,
+  g.envelope,
+  g.surface,
+  ...(g.method === 'pwi' ? [g.angleFrom, g.angleTo, g.angleStep] : []),
+];
+
 /** All that a picture depends on, but the gain, which the screen adds. */
 export const pictureKey = (project: Project, index: number) => {
   const g = project.groups[index];
   return g
     ? dataKey(project, index) +
-        JSON.stringify([g.frameLeft, g.frameRight, g.frameTop, g.frameBottom, g.pixel, g.paths])
+        JSON.stringify([g.frameLeft, g.frameRight, g.frameTop, g.frameBottom, g.pixel, g.paths, ...sumKey(g)])
     : '';
 };
 export const targetOf = (project: Project): Target => {

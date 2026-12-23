@@ -326,6 +326,22 @@ export function earsOf(tx: Emitter, rx: Emitter | null, wave: Wave, legs: number
 export interface Shot {
   tx: Firing;
   rx: Firing;
+  /**
+   * Dynamic depth focusing: receiving delays for a focus at each of these ways, metres. The clock is that of the
+   * middle element, whose sound enters the part after `start`.
+   */
+  deep?: { ways: number[]; laws: Firing[]; middle: number; start: number; c: number };
+}
+/** The delays that count for sound from this place: those of the nearest focus. */
+function deepLaw(
+  { ways, middle, start, c }: NonNullable<Shot['deep']>,
+  arrivals: readonly Arrival[],
+): number {
+  const beside = (a: Arrival) => Math.abs(a.strip.element - middle);
+  const mid = arrivals.reduce((m, a) => (beside(a) < beside(m) ? a : m));
+  const way = Math.max(1e-6, (mid.time - start) * c);
+  const away = ways.map((w) => Math.abs(Math.log(w / way)));
+  return away.indexOf(Math.min(...away));
 }
 
 /** Spread across the drawing from a round element, against that in the middle plane. */
@@ -551,9 +567,21 @@ function addEchoes(
     for (const { spot, tx, rx } of heard) {
       const A = tx.map((a) => (a.length ? fieldAt(ears.tx, a, shot.tx, f) : null));
       const B = one ? A : rx.map((a) => (a.length ? fieldAt(ears.rx, a, shot.rx, f) : null));
+      const fields = new Map<number, ReturnType<typeof fieldAt>>();
+      const { deep } = shot;
       A.forEach((a, i) =>
-        B.forEach((c, j) => {
-          if (!a || !c || !pairs(i, j)) return;
+        B.forEach((fixed, j) => {
+          if (!a || !fixed || !pairs(i, j)) return;
+          let c = fixed;
+          if (deep) {
+            // The sound that comes back on leg j comes to the same elements for every leg i.
+            let field = fields.get(j);
+            if (!field) {
+              const back = rx[j] as Arrival[];
+              fields.set(j, (field = fieldAt(ears.rx, back, deep.laws[deepLaw(deep, back)] as Firing, f)));
+            }
+            c = field ?? fixed;
+          }
           const Q = 2 / (1 / a.across + 1 / c.across);
           const back = spot.back(a, c, f);
           const size = ears.tx.strips.reduce((m, s) => Math.max(m, s.half), 0);

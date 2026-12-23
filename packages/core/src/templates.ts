@@ -147,6 +147,24 @@ export const TEMPLATES = {
     const side = { ...newFlaw(next, 'fusion', 'A'), side: 'before', z: mm(7), height: mm(2) } as Flaw;
     return { ...next, groups: both(group), flaws: [side] };
   },
+  adaptive: (p) => {
+    const next = part(p, 'plain-plate', { thickness: mm(25) });
+    const water = record<Wedge>('wedge', 'Example water path 25 mm for 64 elements');
+    const group: Group = {
+      ...withKind(newGroup('1', array(), water), 'tfm'),
+      paths: 'L-L',
+      offset: mm(-20.4),
+      frameLeft: mm(-20),
+      frameRight: mm(20),
+      frameTop: mm(2),
+      frameBottom: mm(27),
+      leanOff: 1.5,
+      heightOff: mm(1),
+      surface: 'found',
+    };
+    const hole = { ...newFlaw(next, 'hole', 'A'), x: mm(5), z: mm(12) };
+    return { ...next, groups: [group], flaws: [hole] };
+  },
   bolt: (p) => ({
     ...part(p, 'bolt'),
     groups: [end({ ...newGroup('1', round()), travel: mm(15), offset: mm(-14) })],

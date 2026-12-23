@@ -1,4 +1,4 @@
-import { firesElements, hasTwo, sectionOf, type Group, type Project } from '@ultrasim/core';
+import { firesElements, focusesDeep, hasTwo, sectionOf, type Group, type Project } from '@ultrasim/core';
 import { delaysOf, elementsOf, place, type Beam, type Frame, type GroupPlan, type Row } from './beams.ts';
 import type { Pulse, Shot } from './echo.ts';
 import type { Scene, Strip } from './fan.ts';
@@ -171,6 +171,33 @@ export function stationsOf(project: Project, group: Group, plan: GroupPlan): Sta
     return { fire: { delays, weights }, zero: middle + beam.wedgePath / c1 };
   };
 
+  /** Receiving delays for a focus at many ways along the beam. The middle element keeps its delay, so times stay. */
+  const deepOf = (beam: Beam, fire: Firing): Shot['deep'] | null => {
+    const [first, last] = beam.elements ?? [1, count];
+    const mid = (d: ArrayLike<number>) => {
+      const n = last - first;
+      return ((d[first - 1 + Math.floor(n / 2)] as number) + (d[first - 1 + Math.ceil(n / 2)] as number)) / 2;
+    };
+    const far = beam.legs.reduce((sum, l) => sum + l.length, 0) * 1.1;
+    const ways: number[] = [];
+    for (let w = 3e-3; w < far * 1.15; w *= 1.15) ways.push(w);
+    const laws = ways.map((focus): Firing => {
+      const own = delaysOf(project, group, { ...beam, focus });
+      const delays = new Float64Array(count);
+      own?.forEach((d, i) => (delays[first - 1 + i] = d));
+      const shift = mid(fire.delays) - mid(delays);
+      for (let i = first - 1; i < last; i++) delays[i] = (delays[i] as number) + shift;
+      return { delays, weights: fire.weights };
+    });
+    return {
+      ways,
+      laws,
+      middle: (first + last) / 2 - 1,
+      start: beam.wedgePath / (plastic?.cL ?? plan.c),
+      c: plan.c,
+    };
+  };
+
   const stations: Station[] = [];
   if (plan.stand) {
     const [tx, rx] = sides(emitter(plan.stand));
@@ -195,7 +222,8 @@ export function stationsOf(project: Project, group: Group, plan: GroupPlan): Sta
         stations.push((at = { tx, rx, shots: [], beams: [], zero: [] }));
       }
       const { fire, zero } = firing(beam, at.tx);
-      at.shots.push({ tx: fire, rx: fire });
+      const deep = focusesDeep(group) && known ? deepOf(beam, fire) : null;
+      at.shots.push({ tx: fire, rx: fire, ...(deep && { deep }) });
       at.beams.push(i);
       at.zero.push(2 * zero);
     });

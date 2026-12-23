@@ -1,6 +1,6 @@
 import type { Point, Project } from '@ultrasim/core';
 import {
-  arrayOf,
+  realArray,
   dataKey,
   dropGpu,
   elementData,
@@ -12,7 +12,8 @@ import {
   tfmGpu,
   tfmMaps,
   tfmPlan,
-  tfmRows,
+  imageRows,
+  PHASE,
   type ElementData,
   type Filled,
   type Gpu,
@@ -22,6 +23,7 @@ import {
   type Share,
   type Target,
   type TfmMaps,
+  type Sum,
   type TfmPlan,
 } from '@ultrasim/physics';
 
@@ -35,6 +37,8 @@ export interface Picture {
   percent: Float32Array;
   /** Where the reference hole is seen best: 80 % there. null: nowhere in the frame. */
   reference: Point | null;
+  /** Adaptive: how the probe stands, as it found by itself. */
+  found: TfmPlan['found'];
   on: 'gpu' | 'soft' | 'processor';
   /** Largest difference of GPU and processor over the rows done on both, as a share of the highest pixel. */
   check: number | null;
@@ -58,16 +62,19 @@ export type Ask =
       back: Float32Array;
       both: boolean;
       pixels: Pixels;
+      sum: Sum;
       from: number;
       to: number;
     };
+
+type Reference = { place: Point; top: number; floor: number };
 
 export type Answer =
   | { what: 'progress'; share: number }
   | { what: 'picture'; result: Picture | Mute }
   | { what: 'maps'; result: TfmMaps | Mute }
   | { what: 'data'; values: Float32Array }
-  | { what: 'reference'; result: { place: Point; top: number } | null }
+  | { what: 'reference'; result: Reference | null }
   | { what: 'rows'; image: Float32Array };
 
 const send = (a: Answer, move: Transferable[] = []) => postMessage(a, { transfer: move });
@@ -105,7 +112,7 @@ function ask<A extends Answer>(h: Helper, q: Ask): Promise<A> {
 
 const known: Known = new Map();
 let kept: { key: string; window: readonly [number, number]; data: ElementData; id: number } | null = null;
-const refs = new Map<string, { place: Point; top: number } | null>();
+const refs = new Map<string, Reference | null>();
 let gpu: Promise<Gpu | null> | null = null;
 let ids = 0;
 
@@ -146,6 +153,7 @@ async function onProcessor(
   there: Float32Array,
   back: Float32Array,
   plan: TfmPlan,
+  sum: Sum,
 ) {
   const { pixels: g, both } = plan;
   const others = helpersOf();
@@ -161,6 +169,7 @@ async function onProcessor(
       back,
       both,
       pixels: g,
+      sum,
       from,
       to,
     };
@@ -168,7 +177,7 @@ async function onProcessor(
     return ask<Extract<Answer, { what: 'rows' }>>(h, q).then((a) => ({ from, image: a.image }));
   });
   const image = new Float32Array(g.width * g.height);
-  image.set(tfmRows(data, there, back, both, g, 0, Math.min(band, g.height)));
+  image.set(imageRows(data, there, back, both, g, sum, 0, Math.min(band, g.height)));
   for (const { from, image: part } of await Promise.all(jobs)) image.set(part, from * g.width);
   return image;
 }
@@ -181,7 +190,9 @@ async function picture(project: Project, index: number): Promise<Picture | Mute>
   const planned = performance.now();
   const { pixels: g, view } = plan;
   // The reference needs no element data of the job: the first helper finds it meanwhile, and takes no share.
-  const refKey = JSON.stringify([dataKey(project, index), view, g.left, g.top, g.width, g.height]);
+  const { group } = plan;
+  const how = [group.method, group.envelope, group.angleFrom, group.angleTo, group.angleStep];
+  const refKey = JSON.stringify([dataKey(project, index), view, g.left, g.top, g.width, g.height, how]);
   const all = helpersOf();
   const haveRef = refs.has(refKey);
   const reference = haveRef
@@ -196,8 +207,10 @@ async function picture(project: Project, index: number): Promise<Picture | Mute>
   const there = inSamples(plan.there, data);
   const back = inSamples(plan.back, data);
   send({ what: 'progress', share: 0.75 });
-  gpu ??= gpuOf().catch(() => null);
-  const device = await gpu;
+  // The GPU knows plain TFM only.
+  const plain = plan.sum.method === 'tfm' && plan.sum.envelope;
+  if (plain) gpu ??= gpuOf().catch(() => null);
+  const device = plain ? await gpu : null;
   let image: Float32Array;
   let check: number | null = null;
   if (device && gpuFits(device, data)) {
@@ -212,7 +225,7 @@ async function picture(project: Project, index: number): Promise<Picture | Mute>
     const rows = [Math.floor(at / g.width), Math.floor(g.height / 2)];
     check = 0;
     for (const r of rows) {
-      const cpu = tfmRows(data, there, back, plan.both, g, r, r + 1);
+      const cpu = imageRows(data, there, back, plan.both, g, plan.sum, r, r + 1);
       cpu.forEach((v, x) => {
         check = Math.max(check as number, Math.abs(v - (image[r * g.width + x] as number)));
         // An empty GPU picture must not pass as the same.
@@ -220,7 +233,11 @@ async function picture(project: Project, index: number): Promise<Picture | Mute>
       });
     }
     check = top > 0 ? check / top : 0;
-  } else image = await onProcessor(data, kept?.id ?? 0, there, back, plan);
+  } else {
+    // The phase needs to know first what is too low to have one.
+    const floor = plan.sum.method === 'pci' ? ((await reference)?.floor ?? 0) : 0;
+    image = await onProcessor(data, kept?.id ?? 0, there, back, plan, { ...plan.sum, floor });
+  }
   const summed = performance.now();
   const ref = await reference;
   return {
@@ -233,9 +250,12 @@ async function picture(project: Project, index: number): Promise<Picture | Mute>
     percent: percentOf(
       image,
       { ...plan, group: { ...plan.group, gain: 0 } },
-      ref?.top ?? image.reduce((m, v) => (v > m ? v : m), 1e-30),
+      ref?.top ??
+        (plan.sum.method === 'pci' ? PHASE : null) ??
+        image.reduce((m, v) => (v > m ? v : m), 1e-30),
     ),
     reference: ref?.place ?? null,
+    found: plan.found,
     on: device && gpuFits(device, data) ? (device.soft ? 'soft' : 'gpu') : 'processor',
     check,
     seconds: (performance.now() - start) / 1000,
@@ -262,7 +282,7 @@ addEventListener('message', ({ data: q }: MessageEvent<Ask>) => {
         });
         return;
       case 'data': {
-        const array = arrayOf(q.project, q.index);
+        const array = realArray(q.project, q.index);
         const values =
           typeof array === 'string'
             ? new Float32Array(0)
@@ -281,7 +301,7 @@ addEventListener('message', ({ data: q }: MessageEvent<Ask>) => {
       case 'rows': {
         if (q.data) held = q.data;
         const image = held
-          ? tfmRows(held, q.there, q.back, q.both, q.pixels, q.from, q.to)
+          ? imageRows(held, q.there, q.back, q.both, q.pixels, q.sum, q.from, q.to)
           : new Float32Array(0);
         send({ what: 'rows', image }, [image.buffer]);
       }
