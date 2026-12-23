@@ -119,7 +119,11 @@ export function firstEcho(
   f0: number,
   at: number,
 ): Complex {
-  const sigma = Math.sqrt(share.reduce((s, w, i) => s + w * ((f[i] as number) - f0) ** 2, 0));
+  // A filter or a bad pulse width leaves less than 1 in all (pulser.ts).
+  const whole = share.reduce((s, w) => s + Math.abs(w), 0);
+  const sigma = Math.sqrt(
+    share.reduce((s, w, i) => s + (Math.abs(w) / whole) * ((f[i] as number) - f0) ** 2, 0),
+  );
   // Half the window: three standard widths of the pulse in time.
   const half = 3 / (2 * Math.PI * sigma);
   const steps = 64;

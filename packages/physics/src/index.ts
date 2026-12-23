@@ -26,3 +26,6 @@ export * from './calibrate.ts';
 export * from './wave.ts';
 export * from './waveScene.ts';
 export * from './waveGpu.ts';
+export * from './pulser.ts';
+export * from './setup.ts';
+export * from './missed.ts';

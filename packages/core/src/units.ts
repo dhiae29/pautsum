@@ -11,6 +11,10 @@ export const SCALES = {
   frequency: { MHz: 1e6, kHz: 1e3, Hz: 1 },
   density: { 'kg/m³': 1, 'g/cm³': 1000, 'lb/in³': 0.45359237 / 0.0254 ** 3 },
   loss: { 'dB/m': 1, 'dB/mm': 1000, 'dB/in': 1 / 0.0254 },
+  /** Speed of the scan. */
+  pace: { 'mm/s': 1e-3, 'm/min': 1 / 60, 'in/s': 0.0254, 'ft/min': 0.3048 / 60 },
+  /** Shots in a second. */
+  rate: { Hz: 1, kHz: 1e3 },
 } as const;
 
 /** A quantity whose unit the user can choose. */
@@ -33,10 +37,19 @@ export const METRIC: Units = {
   frequency: 'MHz',
   density: 'kg/m³',
   loss: 'dB/m',
+  pace: 'mm/s',
+  rate: 'Hz',
   decimal: 'auto',
   fractions: false,
 };
-export const US: Units = { ...METRIC, length: 'in', speed: 'in/µs', density: 'lb/in³', loss: 'dB/in' };
+export const US: Units = {
+  ...METRIC,
+  length: 'in',
+  speed: 'in/µs',
+  density: 'lb/in³',
+  loss: 'dB/in',
+  pace: 'in/s',
+};
 
 /** Saved units. Anything that is not known becomes metric. */
 export function readUnits(raw: unknown): Units {

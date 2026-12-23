@@ -4,6 +4,7 @@ import {
   defaultProject,
   findProblem,
   fromTemplate,
+  readElements,
   TEMPLATES,
   type TemplateName,
   groupFields,
@@ -96,4 +97,19 @@ test('every template is a valid project', () => {
     expect(findProblem(p), name).toBeNull();
     expect(p.groups.length).toBeGreaterThan(0);
   }
+});
+
+test('elements that do not work: numbers and rows of numbers of this probe', () => {
+  expect(readElements('17-19, 3 3', 64)).toEqual([3, 17, 18, 19]);
+  expect(readElements('', 64)).toEqual([]);
+  for (const wrong of ['0', '65', '9-3', 'a', '1.5']) expect(readElements(wrong, 64)).toBeNull();
+});
+
+test('a low-pass filter lies above the high-pass filter', () => {
+  const plate = fromTemplate('plate', 'T');
+  const at = (highPass: number, lowPass: number) =>
+    findProblem({ ...plate, groups: plate.groups.map((g) => ({ ...g, highPass, lowPass })) });
+  expect(at(2e6, 8e6)).toBeNull();
+  expect(at(2e6, 0)).toBeNull();
+  expect(at(8e6, 2e6)).toMatchObject({ code: 'filterSwapped' });
 });

@@ -285,3 +285,22 @@ Plane geometry only. Clock position: hours = start + 12 y / (pi x outside diamet
 | Files of version 6 open with empty job data and free access | pass |
 
 Not checked: access on a real part, and the list of suggested flaws by a welding engineer.
+
+## Set-up and warnings (phase 13)
+
+Formulas: highest PRF = 1 / (2 x way in the wedge / its speed + 2 x range / speed). Highest scan speed = PRF x scan step / (beams of all groups x averages); share without data = 1 - highest / chosen speed. Both are our own arithmetic: no public page with the speed formula was found. Sampling: cos(pi f / rate) of a peak is left in the worst case. Dead elements: 40 log10 (sum of the weights with / without). Element directivity: PHYSICS.md 4.1, twice. Square pulse: sin(pi f w) / (pi f). Butterworth: 1 / sqrt(1 + (f / fc)^4). Hann and Hamming: Harris, Proc. IEEE 66, 1978. Tests in `setup.test.ts` and `setup.spec.ts`.
+
+| Check | Result |
+|---|---|
+| 26 beams, 2 averages, 1 mm, 5200 Hz: 100 mm/s; at 200 mm/s half the places have no data | within 1e-9 |
+| Highest PRF for a range of 100 mm, with the wedge | within 1e-6 Hz of the sum by hand |
+| Each of the 11 warnings: a case that gives it, one that does not; the plate and TOFD templates give none | pass |
+| 4 samples a period lose 3.0103 dB; one dead element of 16 loses 1.1211 dB; a filter at its corner takes 3.0103 dB | within 0.001 dB |
+| Hann and Hamming weights of 4 elements by hand | within 0.0001 |
+| A dead element sends and hears nothing in the element data; all other pairs are equal | pass |
+| ACG puts the reference hole of every beam at 80 % at the reference path | within 0.001 % |
+| 6.0206 dB of surface loss halves every echo, the same correction brings it back | pass |
+| The range does not change the reference | within 0.01 dB |
+| Each reason for a place not reached, by a plan made for it (not the reason "one more leg") | pass |
+
+Not checked: a real instrument. Its pulse, filters and dead time differ. The dead time of the instrument between shots is not counted, so a real highest PRF is lower.

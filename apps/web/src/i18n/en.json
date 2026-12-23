@@ -289,7 +289,18 @@
     "access.faces": "Surfaces",
     "access.face": "Surface",
     "access.from": "From, across",
-    "access.to": "To, across"
+    "access.to": "To, across",
+    "group.pulseWidth": "Pulse width",
+    "group.highPass": "High-pass filter",
+    "group.lowPass": "Low-pass filter",
+    "group.range": "Range",
+    "group.apodisation": "Apodisation",
+    "group.rectify": "Rectification",
+    "signal.prf": "PRF, all groups together",
+    "signal.averages": "Averages",
+    "signal.sampling": "Sampling rate",
+    "signal.surfaceLoss": "Part weaker than the block",
+    "signal.transfer": "Transfer correction"
   },
   "short": {
     "part.thickness": "Wall",
@@ -350,7 +361,8 @@
     "tooManyElements": "TFM uses 128 elements at most",
     "frameSwapped": "The frame must be at least 1 mm wide and 1 mm high",
     "tooManyPixels": "More than 1.1 million pixels. Make the pixels larger or the frame smaller",
-    "obstructionSwapped": "The second place must lie further right than the first"
+    "obstructionSwapped": "The second place must lie further right than the first",
+    "filterSwapped": "The low-pass filter must lie above the high-pass filter"
   },
   "read": {
     "tooLarge": "Not opened: the file is too large for a project",
@@ -406,7 +418,33 @@
     "noAccess": "The probe cannot get there",
     "noAccessDo": "Your access limits rule out this side or surface. Its beams are left out. Move the group, or change the access under Job",
     "obstructed": "Something stands in the way of the probe",
-    "obstructedDo": "The places where the probe would touch it are left out. Move the probe, or change the obstruction under Job"
+    "obstructedDo": "The places where the probe would touch it are left out. Move the probe, or change the obstruction under Job",
+    "prfHigh": "The PRF is too high for this sound path",
+    "prfHighDo": "Echoes of one shot arrive after the next one and look like flaws. Use {{most}} or less, or a shorter range",
+    "paceHigh": "Too fast: about {{lost}} % of the places get no data",
+    "paceHighDo": "Scan at {{most}} or slower. Or use a higher PRF, a larger scan step, or fewer beams and averages",
+    "samplingLow": "The sampling rate is low for this probe",
+    "samplingLowDo": "A peak can look up to {{level}} too low. Use a higher rate",
+    "transferLow": "The transfer correction is {{level}} too small",
+    "transferLowDo": "The part is weaker than the block by more than that, so echoes look too small. Measure again, or type the same number",
+    "transferHigh": "The transfer correction is {{level}} too large",
+    "transferHighDo": "Echoes look larger than they are. Measure again, or type the same number",
+    "filterOff": "The filter takes {{level}} from the frequency of the probe",
+    "filterOffDo": "Set the filters so that the probe frequency lies well between them",
+    "pulseOff": "The pulse width does not fit the probe",
+    "pulseOffDo": "The probe sends {{level}} less. Half a period is {{best}}",
+    "deadElements_one": "{{count}} element of {{of}} does not work",
+    "deadElements_other": "{{count}} elements of {{of}} do not work",
+    "deadElementsDo": "The echo is up to {{level}} weaker, and more sound goes to the side. Move the aperture, or change the probe",
+    "wedgeSmall": "The aperture or its sound does not fit on the wedge",
+    "wedgeSmallDo": "Use other elements, a smaller aperture, or a larger wedge",
+    "steerWeak_one": "{{count}} beam is outside the range of this wedge",
+    "steerWeak_other": "{{count}} beams are outside the range of this wedge",
+    "steerWeakDo": "The elements send up to {{level}} less that way, there and back. Use a wedge for this angle, or a smaller pitch",
+    "noFocus": "The focus is too far away: low beam quality",
+    "noFocusDo": "Beyond the near field, about {{near}} here, a beam cannot focus. Focus nearer, or use a larger aperture",
+    "rangeShort": "The range is too short",
+    "rangeShortDo": "A gate or a counted leg ends at {{need}}. Make the range at least that long, or 0"
   },
   "signals": {
     "label": "Signals",
@@ -477,7 +515,14 @@
     "showField": "Sound of the beam",
     "showEchoes": "Echoes",
     "openPanel": "Show the signals",
-    "fieldNone": "The sound of this beam cannot be worked out."
+    "fieldNone": "The sound of this beam cannot be worked out.",
+    "pulser": "Pulser and receiver of group {{name}}",
+    "pulserText": "0 means: pulse width tuned to the probe, filter off, range as long as the beams need. The gates always read the height of the full wave.",
+    "speed": "PRF and speed",
+    "speedText": "All groups fire one after the other. Averaging takes more shots. It makes the noise of the instrument smaller, not the noise of the grain, which is what the pictures show.",
+    "shots": "Shots for one place",
+    "mostPrf": "Highest PRF without ghost echoes",
+    "mostPace": "Highest scan speed"
   },
   "axis": {
     "index": "Index",
@@ -512,7 +557,9 @@
     "auto": "As in the language",
     "point": "Point: 12.5",
     "comma": "Comma: 12,5",
-    "fractions": "Inches as fractions where exact, such as 3 1/8"
+    "fractions": "Inches as fractions where exact, such as 3 1/8",
+    "pace": "Scan speed",
+    "rate": "PRF"
   },
   "projects": {
     "title": "Projects on this device",
@@ -666,7 +713,8 @@
     "signal.correction": {
       "none": "None",
       "dac": "DAC curve",
-      "tcg": "TCG"
+      "tcg": "TCG",
+      "acg": "ACG"
     },
     "job.process": {
       "unknown": "not filled in",
@@ -719,6 +767,17 @@
     "access.face": {
       "top": "Top, outside",
       "bottom": "Bottom, inside"
+    },
+    "group.apodisation": {
+      "none": "None",
+      "hann": "Hann",
+      "hamming": "Hamming"
+    },
+    "group.rectify": {
+      "full": "Full wave",
+      "positive": "Positive half",
+      "negative": "Negative half",
+      "rf": "None (RF)"
     }
   },
   "value": {
@@ -819,7 +878,9 @@
     "flat-before": "from the left",
     "flat-after": "from the right",
     "side-before": "from above",
-    "side-after": "from below"
+    "side-after": "from below",
+    "dead": "Elements that do not work",
+    "notElements": "Type element numbers of this probe, such as 3, 17-19. At most {{most}}"
   },
   "coverage": {
     "title": "Coverage",
@@ -844,7 +905,20 @@
     "skip_tfm": "Group {{name}}: TFM has no beams and is not counted here. Its sensitivity map shows what it sees.",
     "showBeams": "Beams",
     "showCoverage": "Coverage",
-    "faceFlat": "Flat, x {{from}} to {{to}}"
+    "faceFlat": "Flat, x {{from}} to {{to}}",
+    "missed": "What the sound does not reach",
+    "missedNone": "No place larger than a few squares of the grid is left out.",
+    "missedText": "The largest places, with their share of the weld or of the HAZ. The reason is the first change, tried by the app, that would reach them.",
+    "weldPart": "Weld",
+    "hazPart": "HAZ",
+    "depth": "z {{from}} to {{to}}",
+    "across": "x {{from}} to {{to}}",
+    "why_access": "Your access limits. With free access a beam would get there.",
+    "why_leg": "Only a leg that you do not count gets there. Start with an earlier leg, or move the probe.",
+    "why_apart": "The beams are too far apart. Use a smaller step between them.",
+    "why_deadZone": "Hidden near the surface or the back wall, a TOFD dead zone. Add pulse-echo beams there.",
+    "why_moreLegs": "The beams end before it. One more leg would get there.",
+    "why_never": "No beam points there. Move the probe, or change the angles or the side."
   },
   "explain": {
     "open": "Explain: {{name}}",

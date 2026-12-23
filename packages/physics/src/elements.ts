@@ -36,8 +36,11 @@ export interface ElementRow {
   /** Mean over the strips of an element of the earliest arrival of each, at every place. NaN: none comes. */
   earliest: (element: number, path: Path, g: Lattice) => Float32Array;
 }
-export function rowOf(e: Emitter, first: number, count: number): ElementRow {
-  const strips = Array.from({ length: count }, (_, i) => e.strips.filter((s) => s.element === first + i));
+/** `dead`: numbers of elements that neither send nor hear, counted from 1. */
+export function rowOf(e: Emitter, first: number, count: number, dead: readonly number[] = []): ElementRow {
+  const strips = Array.from({ length: count }, (_, i) =>
+    dead.includes(first + i + 1) ? [] : e.strips.filter((s) => s.element === first + i),
+  );
   const fans = new Map<string, Fan[][]>();
   const fansOf = (path: Path) => {
     // A direct way is the first leg of the way that skips.
@@ -617,7 +620,7 @@ export function arrayOf(project: Project, index: number): ElementArray | Mute {
   if (typeof made === 'string') return made;
   const station = made.stations[0];
   if (!plan.stand || !station) return 'noBeams';
-  const row = rowOf(station.tx, group.first - 1, group.active);
+  const row = rowOf(station.tx, group.first - 1, group.active, group.dead);
   const ears: Ears = {
     tx: station.tx,
     rx: station.rx ?? station.tx,

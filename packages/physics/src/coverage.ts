@@ -122,6 +122,14 @@ export interface Coverage {
   skipped: { group: number; why: 'oneBeam' | 'oneZone' | 'noPulse' | 'tfm' }[];
 }
 
+/** Rules that are not applied, to find out why a place was not reached (missed.ts). */
+export interface Loose {
+  allLegs?: true;
+  /** Beams may lie further apart than one beam is wide. */
+  apart?: true;
+  deadZones?: true;
+}
+
 /** Distance between neighbouring rays in the metal, and pieces of a fusion face. */
 const FINE = 1e-3;
 
@@ -129,7 +137,11 @@ const FINE = 1e-3;
  * What the beams sweep. Between two neighbouring beams everything counts, as long as they are not further apart than
  * one beam is wide. Outside the first and the last beam nothing counts. Pairs: what both cones see, less the dead zones.
  */
-export function coverageOf(project: Project, plans: readonly GroupPlan[]): Coverage | null {
+export function coverageOf(
+  project: Project,
+  plans: readonly GroupPlan[],
+  loose: Loose = {},
+): Coverage | null {
   const section = sectionOf(project);
   const grid = gridOf(section);
   if (!grid) return null;
@@ -149,12 +161,13 @@ export function coverageOf(project: Project, plans: readonly GroupPlan[]): Cover
     if (group.kind === 'tfm') return void skipped.push({ group: index, why: 'tfm' });
     if (!beams.length) return;
     if (isPair(group.kind)) {
-      if (!seePair(project, group, plan, grid, see)) skipped.push({ group: index, why: 'noPulse' });
+      if (!seePair(project, group, plan, grid, see, loose.deadZones))
+        skipped.push({ group: index, why: 'noPulse' });
       return;
     }
     if (group.kind === 'tandem') return void skipped.push({ group: index, why: 'oneZone' });
     if (beams.length === 1) skipped.push({ group: index, why: 'oneBeam' });
-    const legs = { from: group.legFrom - 1, to: group.legTo - 1 };
+    const legs = { from: loose.allLegs ? 0 : group.legFrom - 1, to: group.legTo - 1 };
     if (beams.length === 1) return meetFaces([(beams[0] as Beam).legs], () => true, legs, fused, faces);
     for (let i = 0; i + 1 < beams.length; i++) {
       const [a, b] = [beams[i] as Beam, beams[i + 1] as Beam];
@@ -169,7 +182,7 @@ export function coverageOf(project: Project, plans: readonly GroupPlan[]): Cover
           beamWidth(b, s, plan.wavelength) ?? Infinity,
         );
         // Where one beam has ended there is nothing to compare: the rays in between have their own ends.
-        return !p || !q || Math.hypot(p[0] - q[0], p[1] - q[1]) <= wide;
+        return loose.apart || !p || !q || Math.hypot(p[0] - q[0], p[1] - q[1]) <= wide;
       };
       for (let k = 0; k + 1 < rays.length; k++)
         for (let l = legs.from; l <= legs.to; l++)
@@ -311,6 +324,7 @@ function seePair(
   plan: GroupPlan,
   grid: Grid,
   see: (i: number) => void,
+  noZones?: true,
 ): boolean {
   const { cone, beams, c } = plan;
   const [one, two] = beams;
@@ -321,7 +335,7 @@ function seePair(
   const { into } = standAt(surface, (one.s + two.s) / 2);
   const deep = ([x, z]: Point) => (x - middle[0]) * into[0] + (z - middle[1]) * into[1];
   let [low, high] = [0, Infinity];
-  if (group.kind === 'tofd') {
+  if (group.kind === 'tofd' && !noZones) {
     const { frequency, bandwidth } = group.probe ?? {};
     if (!frequency || !bandwidth) return false;
     const other = surfaceOf(section, OPPOSITE[group.face]);

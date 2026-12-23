@@ -2,6 +2,7 @@ import {
   checklistOf,
   clockOf,
   clockText,
+  pulserFields,
   scanTime,
   TECHNIQUE,
   type Project,
@@ -13,7 +14,7 @@ import type { TFunction } from 'i18next';
 import { factsOf } from './facts.ts';
 import { noteText, notesOf } from './notes.ts';
 import { plansOf } from './plan.ts';
-import { fieldsOf, getField, type Section } from './store.ts';
+import { fieldsOf, getField, SPEED_FIELDS, type Section } from './store.ts';
 import { factText, marked, percent, timeText, valueText } from './words.ts';
 
 type Rows = [name: string, value: string][];
@@ -41,11 +42,12 @@ export function reportOf(
   language: string,
 ): ReportData {
   const plans = plansOf(project);
-  const values = (section: Section, index?: number): Rows =>
-    fieldsOf(project, section, index).map((f) => [
+  const rowsOf = (fields: readonly string[], index?: number): Rows =>
+    fields.map((f) => [
       t(`field.${f}` as 'field.weld.haz'),
       valueText(t, f, getField(project, f, index), unit),
     ]);
+  const values = (section: Section, index?: number) => rowsOf(fieldsOf(project, section, index), index);
   const { part, weld, material, groups, flaws, job, access } = project;
   const jobRows = jobOf();
   const blocks: ReportBlock[] = [
@@ -70,6 +72,8 @@ export function reportOf(
       rows: [
         ...values('group', i),
         ...values('probe', i),
+        ...rowsOf([...pulserFields(g), ...SPEED_FIELDS, 'signal.surfaceLoss', 'signal.transfer'], i),
+        ...(g.dead.length ? [[t('group.dead'), g.dead.join(', ')] as Rows[number]] : []),
         ...factsOf(project, g, plans[i] as (typeof plans)[number], 0).map((f): Rows[number] => [
           t(`explain.${f.id}.name`),
           factText(f.value, f.as, unit, language),

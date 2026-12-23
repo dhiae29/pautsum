@@ -27,7 +27,7 @@ test('every refusal has a reason', () => {
   expect(reason('{"a":')).toEqual({ ok: false, reason: 'notProject' });
   expect(reason('[]')).toEqual({ ok: false, reason: 'notProject' });
   expect(reason('{"format":"other","version":1}')).toEqual({ ok: false, reason: 'notProject' });
-  expect(reason(JSON.stringify({ ...plate, version: 8 }))).toEqual({ ok: false, reason: 'newer' });
+  expect(reason(JSON.stringify({ ...plate, version: 9 }))).toEqual({ ok: false, reason: 'newer' });
   expect(reason(' '.repeat(2_000_001))).toEqual({ ok: false, reason: 'tooLarge' });
   expect(reason(JSON.stringify(withWeld({ bevel: 61 })))).toEqual({
     ok: false,
@@ -83,7 +83,7 @@ test('a project of version 1 opens, and nothing in it changes', () => {
   if (!read.ok) throw new Error(JSON.stringify(read));
   expect(read.project).toMatchObject({
     ...old,
-    version: 7,
+    version: 8,
     groups: [],
     plan: { bevelLimit: 10, gridLimit: 2 },
     flaws: [],
@@ -108,6 +108,19 @@ test('a project of version 5 gets a round cap', () => {
   const old = JSON.parse(JSON.stringify(now));
   old.version = 5;
   delete old.weld.capShape;
+  expect(readProject(JSON.stringify(old))).toEqual({ ok: true, project: now });
+});
+
+test('a project of version 7 gets the pulser, the receiver and the PRF', () => {
+  const now = fromTemplate('plate', 'Old');
+  const old = JSON.parse(JSON.stringify(now));
+  old.version = 7;
+  const without = (o: object, names: RegExp) =>
+    Object.fromEntries(Object.entries(o).filter(([k]) => !names.test(k)));
+  old.signal = without(old.signal, /^(prf|averages|sampling|surfaceLoss|transfer)$/);
+  old.groups = old.groups.map((g: object) =>
+    without(g, /^(apodisation|dead|pulseWidth|highPass|lowPass|rectify|range)$/),
+  );
   expect(readProject(JSON.stringify(old))).toEqual({ ok: true, project: now });
 });
 

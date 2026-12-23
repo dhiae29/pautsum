@@ -3,11 +3,13 @@ import {
   clockOf,
   clockText,
   FLAW_SOURCES,
+  formatNumber,
   flawsToSuggest,
   GATE_FIELDS,
   MOST_FLAWS,
   newFlaw,
   placeOfClock,
+  pulserFields,
   readClock,
   type Flaw,
   type FlawKind,
@@ -17,9 +19,11 @@ import { useTranslation } from 'react-i18next';
 import { Explain } from './Explain.tsx';
 import { button, Fields, TextField, ValueField } from './form.tsx';
 import { useField } from './signals.ts';
-import { activeIndex, flawIndex, SIGNAL_FIELDS, useProject, withFlaw } from './store.ts';
+import { activeIndex, flawIndex, SIGNAL_FIELDS, SPEED_FIELDS, useProject, withFlaw } from './store.ts';
 import { say, usePrefs, useUi } from './ui.ts';
-import { problemText } from './words.ts';
+import { mostPace, mostPrf, shotsOf } from '@ultrasim/physics';
+import { plansOf } from './plan.ts';
+import { problemText, valueText } from './words.ts';
 
 const setFlaws = (flaws: Flaw[], flaw: number) => {
   const { project, change } = useProject.getState();
@@ -156,11 +160,15 @@ export function FlawForm({ big }: { big: boolean }) {
 }
 
 export function SignalForm({ big }: { big: boolean }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const project = useProject((s) => s.project);
   const group = project.groups[useProject(activeIndex)];
   const show = useUi((s) => s.show);
   const { field, of } = useField();
+  const plans = plansOf(project);
+  const [prf, pace] = [mostPrf(project, plans), mostPace(project, plans)];
+  const unit = usePrefs((s) => s.unit);
+  const numberOf = (v: number) => formatNumber(v, 0, i18n.language, unit.decimal);
   const grid = big ? 'grid gap-x-10 md:grid-cols-2' : '';
   return (
     <>
@@ -185,6 +193,45 @@ export function SignalForm({ big }: { big: boolean }) {
           </div>
         </section>
       )}
+      {group && (
+        <section className="mt-3 border-t border-line pt-2">
+          <h3 className="font-semibold">{t('signals.pulser', { name: group.name })}</h3>
+          <p className="mt-1 text-xs text-mute">{t('signals.pulserText')}</p>
+          <div className={grid}>
+            {pulserFields(group).map((f) => (
+              <ValueField key={f} field={f} big={big} />
+            ))}
+          </div>
+        </section>
+      )}
+      <section className="mt-3 border-t border-line pt-2">
+        <h3 className="font-semibold">{t('signals.speed')}</h3>
+        <p className="mt-1 text-xs text-mute">{t('signals.speedText')}</p>
+        <div className={grid}>
+          {SPEED_FIELDS.map((f) => (
+            <ValueField key={f} field={f} big={big} />
+          ))}
+        </div>
+        <dl>
+          {(
+            [
+              ['shots', numberOf(shotsOf(project, plans))],
+              ['mostPrf', prf === null ? '–' : valueText(t, 'signal.prf', Math.floor(prf), unit)],
+              [
+                'mostPace',
+                pace === null ? '–' : valueText(t, 'job.pace', Math.floor(pace * 1e4) / 1e4, unit),
+              ],
+            ] as const
+          ).map(([k, v]) => (
+            <div key={k} className="flex items-center gap-2 py-0.5">
+              <dt className="min-w-0 flex-1 text-mute">{t(`signals.${k}`)}</dt>
+              <dd dir="ltr" className="num" data-testid={k}>
+                {v}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </section>
       <fieldset className="mt-3 border-t border-line pt-2">
         <legend className="float-left w-full font-semibold">{t('signals.onDrawing')}</legend>
         {(['beams', 'field', 'echoes', 'coverage'] as const).map((k) => (

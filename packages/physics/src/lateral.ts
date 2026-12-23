@@ -1,6 +1,6 @@
 import type { Point } from '@ultrasim/core';
 import { div, mul, plus, size, sub, times, turn, type Complex } from './complex.ts';
-import { bandOf, put, type Ears, type Shot, type Trace } from './echo.ts';
+import { bandOf, bandsFor, put, type Ears, type Shot, type Trace } from './echo.ts';
 import { speedAt, type Emitter, type Firing } from './field.ts';
 import { atInterface } from './interface.ts';
 
@@ -121,7 +121,7 @@ export function lateralEcho({ tx, rx, pulse }: Ears, shot: Shot, trace: Trace) {
   const K = part.cL / part.cT;
   const half = (e: Emitter) => Math.max(...e.strips.map((s) => s.half));
   const [h1, h2] = [half(tx), half(rx)];
-  const { f, share } = bandOf(pulse);
+  const { f, share } = bandOf(pulse, pulse.tune ? bandsFor(pulse, 0, 28) : 28);
   const re = new Float64Array(f.length);
   const im = new Float64Array(f.length);
   f.forEach((hz, k) => {

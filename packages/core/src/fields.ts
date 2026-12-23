@@ -123,12 +123,24 @@ export const LIMITS = {
   'group.frameTop': [mm(-1000), mm(5000)],
   'group.frameBottom': [mm(-1000), mm(5000)],
   'group.pixel': [mm(0.01), mm(2)],
+  /** Pulser and receiver. 0: matched to the probe, no filter, as long as the beams need. */
+  'group.pulseWidth': [0, 1e-5],
+  'group.highPass': [0, 50e6],
+  'group.lowPass': [0, 50e6],
+  'group.range': [0, mm(2000)],
   'signal.hole': [mm(0.5), mm(10)],
   'signal.path': [mm(1), mm(2000)],
   /** Grain noise this far under the reference hole, dB. */
   'signal.noise': [6, 100],
   'signal.length': [mm(5), mm(5000)],
   'signal.step': [mm(0.1), mm(20)],
+  /** Shots in a second, of all groups together, and shots for one signal. */
+  'signal.prf': [1, 50_000],
+  'signal.averages': [1, 256],
+  'signal.sampling': [1e6, 1e9],
+  /** How much weaker the part is than the block, and the gain added for it, dB. */
+  'signal.surfaceLoss': [-20, 40],
+  'signal.transfer': [-20, 40],
   /** What an instrument is told while it is calibrated. steps: of the encoder, for one metre. */
   'calibration.speed': [500, 15000],
   'calibration.delay': [0, 1e-3],
@@ -157,7 +169,8 @@ export type Quantity =
   | 'share'
   | 'time'
   | 'steps'
-  | 'pace';
+  | 'pace'
+  | 'rate';
 
 /** Everything that is not a length. */
 const OTHER: Partial<Record<Field, Quantity>> = {
@@ -203,6 +216,14 @@ const OTHER: Partial<Record<Field, Quantity>> = {
   'group.gain': 'gain',
   'plan.gridLimit': 'gain',
   'signal.noise': 'gain',
+  'group.pulseWidth': 'time',
+  'group.highPass': 'frequency',
+  'group.lowPass': 'frequency',
+  'signal.prf': 'rate',
+  'signal.averages': 'count',
+  'signal.sampling': 'frequency',
+  'signal.surfaceLoss': 'gain',
+  'signal.transfer': 'gain',
   'calibration.speed': 'speed',
   'calibration.delay': 'time',
   'calibration.gain': 'gain',
@@ -227,6 +248,8 @@ export const UNITS: Record<Quantity, { si: number; sign: string }> = {
   steps: { si: 1000, sign: '/mm' },
   /** Speed of a probe. */
   pace: { si: 1e-3, sign: 'mm/s' },
+  /** Shots in a second. */
+  rate: { si: 1, sign: 'Hz' },
   /** Of the height of the screen. */
   share: { si: 1, sign: '%' },
 };
@@ -307,8 +330,11 @@ export const CHOICES = {
   'flaw.kind': ['crack', 'fusion', 'penetration', 'notch', 'porosity', 'slag', 'hole', 'disc'],
   'flaw.face': ['bottom', 'top'],
   'flaw.side': ['before', 'after'],
-  /** Nothing, a curve on the screen, or more gain with depth. */
-  'signal.correction': ['none', 'dac', 'tcg'],
+  /** Nothing, a curve on the screen, more gain with depth, or one gain for each beam at the reference path. */
+  'signal.correction': ['none', 'dac', 'tcg', 'acg'],
+  /** How the elements share the height of the pulse. */
+  'group.apodisation': ['none', 'hann', 'hamming'],
+  'group.rectify': ['full', 'positive', 'negative', 'rf'],
   'job.process': ['unknown', 'mma', 'tig', 'mig', 'fcaw', 'saw', 'other'],
   'job.position': [
     'unknown',

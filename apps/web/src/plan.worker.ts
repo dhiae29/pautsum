@@ -1,11 +1,16 @@
 import type { Project } from '@ultrasim/core';
-import { coverageOf, planGroup } from '@ultrasim/physics';
+import { coverageOf, missedOf, planGroup, type Coverage } from '@ultrasim/physics';
 
-addEventListener('message', ({ data }: MessageEvent<Project>) =>
+/** With a coverage: why it left places out. Without one: the coverage itself. */
+export type PlanAsk = { project: Project; coverage?: Coverage };
+
+addEventListener('message', ({ data: { project, coverage } }: MessageEvent<PlanAsk>) =>
   postMessage(
-    coverageOf(
-      data,
-      data.groups.map((g) => planGroup(data, g)),
-    ),
+    coverage
+      ? missedOf(project, coverage)
+      : coverageOf(
+          project,
+          project.groups.map((g) => planGroup(project, g)),
+        ),
   ),
 );

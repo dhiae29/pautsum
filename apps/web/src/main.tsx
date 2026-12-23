@@ -6,6 +6,7 @@ import { Landing } from './Landing.tsx';
 import { loadOwn } from './library.ts';
 import { startCompare } from './compare.ts';
 import { startCoverage } from './plan.ts';
+import { startMissed } from './missed.ts';
 import { keepResults, startSignals } from './signals.ts';
 import { startTfm } from './tfm.ts';
 import { openAtStart, startAutosave } from './projects.ts';
@@ -27,6 +28,7 @@ if (new URLSearchParams(location.search).has('about')) {
     startAutosave();
     keepResults();
     startCoverage();
+    startMissed();
     startCompare();
     startSignals();
     startTfm();

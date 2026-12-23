@@ -1,5 +1,15 @@
 # Changelog
 
+## Set-up and warnings (phase 13, 2026-12-23)
+
+- Pulser and receiver of each group, under Signals: pulse width, high-pass and low-pass filter, rectification, range. Apodisation (Hann, Hamming) and elements that do not work, under Groups. They change the signals; dead elements, pulse width and filters also change the TFM picture.
+- Surface loss of the part and transfer correction, and ACG as a fourth distance correction.
+- PRF, averages and sampling rate, with the shots for one place, the highest PRF without ghost echoes and the highest scan speed.
+- New warnings, each with a remedy: PRF too high, scanning too fast (with the share of places without data), sampling rate low, transfer correction not equal to the loss, elements that do not work, aperture or sound beside the wedge, beams outside the range of the wedge, focus beyond the near field, filter or pulse width that does not fit the probe, range too short.
+- Coverage: a list of what the sound does not reach, with place, share and the reason.
+- Units: scan speed in mm/s, m/min, in/s or ft/min, and PRF in Hz or kHz. US now shows the scan speed in in/s.
+- Project files are now version 8. Older files open as before.
+
 ## Job data (phase 12, 2026-12-23)
 
 - New first step "Job": client, job number, revision, reviewer, codes and standards, welding process and position, access, scan time.

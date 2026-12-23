@@ -89,10 +89,9 @@ function windowOf(there: Float32Array, back: Float32Array, g: Pixels, mask: Uint
 
 /** What the element data depend on: not the frame, the pixel, the paths or the gain. */
 export const dataKey = (project: Project, index: number) => {
-  const { frameLeft, frameRight, frameTop, frameBottom, pixel, paths, gain, name, ...rest } = project.groups[
-    index
-  ] as Group;
-  void [frameLeft, frameRight, frameTop, frameBottom, pixel, paths, gain, name];
+  const { frameLeft, frameRight, frameTop, frameBottom, pixel, paths, gain, name, rectify, range, ...rest } =
+    project.groups[index] as Group;
+  void [frameLeft, frameRight, frameTop, frameBottom, pixel, paths, gain, name, rectify, range];
   const { part, weld, access, material, flaws, signal } = project;
   return JSON.stringify([part, weld, access, material, flaws, signal, rest]);
 };

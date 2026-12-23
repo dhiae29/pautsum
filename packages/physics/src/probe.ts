@@ -4,6 +4,7 @@ import type { Pulse, Shot } from './echo.ts';
 import type { Scene, Strip } from './fan.ts';
 import { cut, type Emitter, type Firing } from './field.ts';
 import type { Medium } from './interface.ts';
+import { weightsOf } from './pulser.ts';
 import { standAt, surfaceOf, type Surface } from './surface.ts';
 import { metalOf } from './trace.ts';
 import { DEG } from './waves.ts';
@@ -57,7 +58,9 @@ export function stationsOf(project: Project, group: Group, plan: GroupPlan): Sta
   if (material.density === null) return 'noDensity';
   const filled = new Set<Filled>();
   if (probe.bandwidth === null) filled.add('bandwidth');
+  const { pulseWidth, highPass, lowPass } = group;
   const pulse: Pulse = { f0: probe.frequency, bandwidth: probe.bandwidth ?? BANDWIDTH };
+  if (pulseWidth || highPass || lowPass) pulse.tune = { pulseWidth, highPass, lowPass };
 
   const section = sectionOf(project);
   const surface = surfaceOf(section, group.face) as Surface;
@@ -154,8 +157,9 @@ export function stationsOf(project: Project, group: Group, plan: GroupPlan): Sta
     const weights = new Float64Array(count);
     const [first, last] = beam.elements ?? [1, count];
     const own = isArray(group.kind) ? delaysOf(project, group, beam) : null;
+    const heights = isArray(group.kind) ? weightsOf(group, first, last) : null;
     for (let i = first; i <= last; i++) {
-      weights[i - 1] = 1;
+      weights[i - 1] = heights?.[i - first] ?? 1;
       delays[i - 1] = own?.[i - first] ?? 0;
     }
     const n = last - first;

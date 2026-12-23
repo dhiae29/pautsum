@@ -73,7 +73,7 @@ const MOST_STEPS = 1000;
 export const projectSchema = z
   .object({
     format: z.literal('ultrasim-project'),
-    version: z.literal(7),
+    version: z.literal(8),
     name: z.string().trim().min(1).max(120),
     part: partSchema,
     weld: weldSchema.nullable(),
@@ -102,6 +102,11 @@ export const projectSchema = z
         /** Scan along the weld: its length, with the middle at 0, and the step. */
         length: ranged('signal.length'),
         step: ranged('signal.step'),
+        prf: ranged('signal.prf'),
+        averages: ranged('signal.averages').int(),
+        sampling: ranged('signal.sampling'),
+        surfaceLoss: ranged('signal.surfaceLoss'),
+        transfer: ranged('signal.transfer'),
       })
       .refine((s) => s.length / s.step <= MOST_STEPS, { path: ['step'], message: 'tooManyPlaces' }),
   })
@@ -133,11 +138,16 @@ const SIGNAL: Project['signal'] = {
   noise: 40,
   length: mm(100),
   step: mm(1),
+  prf: 1000,
+  averages: 1,
+  sampling: 100e6,
+  surfaceLoss: 0,
+  transfer: 0,
 };
 
 export const defaultProject = (name: string): Project => ({
   format: 'ultrasim-project',
-  version: 7,
+  version: 8,
   name,
   part: partOf('plate'),
   weld: weldOf('single-v'),
@@ -275,6 +285,14 @@ function upgrade(raw: Record<string, unknown>): unknown {
   }
   // No job data and no limits to where a probe stands.
   if (now.version === 6) now = { ...now, version: 7, job: NEW_JOB, access: OPEN_ACCESS };
+  if (now.version === 7) {
+    // No pulser, receiver and speed.
+    const groups = Array.isArray(now.groups)
+      ? now.groups.map((g: object) => ({ ...START, ...g }))
+      : now.groups;
+    const signal = now.signal && typeof now.signal === 'object' ? { ...SIGNAL, ...now.signal } : now.signal;
+    now = { ...now, version: 8, groups, signal };
+  }
   return now;
 }
 
@@ -289,7 +307,7 @@ export function readProject(text: string): ReadResult {
   }
   const head = z.looseObject({ format: z.literal('ultrasim-project'), version: z.number() }).safeParse(raw);
   if (!head.success) return { ok: false, reason: 'notProject' };
-  if (head.data.version > 7) return { ok: false, reason: 'newer' };
+  if (head.data.version > 8) return { ok: false, reason: 'newer' };
   const full = projectSchema.safeParse(upgrade(head.data));
   return full.success
     ? { ok: true, project: full.data }

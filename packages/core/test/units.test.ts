@@ -129,3 +129,10 @@ test('saved units that are broken or from elsewhere become metric', () => {
   });
   expect(readUnits(US)).toEqual(US);
 });
+
+test('scan speed and PRF, by hand', () => {
+  expect(parseMeasure('6 m/min', 'pace', METRIC)).toBeCloseTo(0.1, 12);
+  expect(parseMeasure('2', 'pace', US)).toBeCloseTo(0.0508, 12);
+  expect(parseMeasure('10 ft/min', 'pace', METRIC)).toBeCloseTo(0.0508, 12);
+  expect(parseMeasure('2.5 kHz', 'rate', METRIC)).toBe(2500);
+});

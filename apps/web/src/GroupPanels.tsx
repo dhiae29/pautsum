@@ -1,4 +1,14 @@
-import { isArray, isPair, MOST_GROUPS, newGroup, type Group, type Project } from '@ultrasim/core';
+import {
+  isArray,
+  isPair,
+  MOST_DEAD,
+  MOST_GROUPS,
+  newGroup,
+  readElements,
+  usesElements,
+  type Group,
+  type Project,
+} from '@ultrasim/core';
 import { keptShare, pcsFor, type FaceResult } from '@ultrasim/physics';
 import { memo, useDeferredValue } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -7,9 +17,10 @@ import { Explain } from './Explain.tsx';
 import { factsOf, wallOf } from './facts.ts';
 import { button, Fields, TextField } from './form.tsx';
 import { NumberField } from './NumberField.tsx';
+import { useMissed } from './missed.ts';
 import { plansOf, useCoverage } from './plan.ts';
 import { activeIndex, setField, useProject, withGroup } from './store.ts';
-import { usePrefs, useUi } from './ui.ts';
+import { say, usePrefs, useUi } from './ui.ts';
 import { factText, numberText, percent } from './words.ts';
 
 const setGroups = (groups: Group[], active: number) => {
@@ -217,10 +228,69 @@ export function GroupForm({ big }: { big: boolean }) {
             }}
           />
           <Fields section="group" big={big} />
+          {usesElements(group.kind) && (
+            <TextField
+              key={`dead ${group.dead.join()}`}
+              id="group-dead"
+              label={t('group.dead')}
+              value={group.dead.join(', ')}
+              most={300}
+              canBeEmpty
+              onChange={(typed) => {
+                const dead = readElements(typed, group.probe?.elements ?? 512);
+                if (!dead) return say(t('group.notElements', { most: MOST_DEAD }), true);
+                const { project, change } = useProject.getState();
+                change(withGroup(project, (g) => ({ ...g, dead })));
+              }}
+            />
+          )}
           {lateGroup && <Beams project={late} group={lateGroup} />}
         </>
       )}
     </>
+  );
+}
+
+/** What the sound never reached, and why. */
+function MissedList({ project }: { project: Project }) {
+  const { t, i18n } = useTranslation();
+  const unit = usePrefs((s) => s.unit);
+  const { missed, of } = useMissed();
+  const known = of === project;
+  const span = (from: number, to: number) => ({
+    // The grid is a quarter of a millimetre: more digits would say nothing.
+    from: numberText('part.thickness', Math.round(from * 1e4) / 1e4, unit, i18n.language),
+    to: factText(to, 'length', unit, i18n.language),
+  });
+  return (
+    <section className="mt-3 border-t border-line pt-2" aria-busy={!known}>
+      <h3 className="font-semibold">{t('coverage.missed')}</h3>
+      {!known ? (
+        <p className="mt-1 text-mute">{t('coverage.busy')}</p>
+      ) : missed === 'failed' ? null : !missed.length ? (
+        <p className="mt-1 text-mute">{t('coverage.missedNone')}</p>
+      ) : (
+        <>
+          <p className="mt-1 text-xs text-mute">{t('coverage.missedText')}</p>
+          <ul className="mt-1" data-testid="missed">
+            {missed.map((m, i) => (
+              <li key={i} className="border-t border-line py-1">
+                <p className="flex gap-2">
+                  <span className="flex-1">
+                    {t(`coverage.${m.zone}Part`)}, {t('coverage.depth', span(m.from[1], m.to[1]))},{' '}
+                    {t('coverage.across', span(m.from[0], m.to[0]))}
+                  </span>
+                  <span dir="ltr" className="num">
+                    {percent(m.share, unit, i18n.language)}
+                  </span>
+                </p>
+                <p className="text-mute">{t(`coverage.why_${m.why}`)}</p>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </section>
   );
 }
 
@@ -279,6 +349,7 @@ export function CoverageForm() {
           </label>
         ))}
       </div>
+      <MissedList project={project} />
       <section className="mt-3 border-t border-line pt-2">
         <h3 className="flex items-center gap-2 font-semibold">
           {t('coverage.bevel')}

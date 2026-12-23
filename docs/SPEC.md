@@ -154,9 +154,9 @@ The owner's document "UltraSim NDT: Full Product Specification" was compared wit
 | Job data | List of codes and standards (number, title, edition, date checked, link; no text or tables); welding process; welding position with flaws to suggest; clock position of a flaw | 12, built |
 | Access | One or two sides, inside or outside, obstructions that limit the probe | 12, built |
 | Reports | Logo, revision, client and job number, reviewed by, checklist and focal laws in the report, inspection time | 12, built |
-| Set-up | Pulse width, filters, PRF, averaging, rectification, range, sampling; dead elements; apodisation; transfer correction; ACG | 13 |
-| Warnings | Scan speed against PRF, aperture larger than the wedge, angle outside the range of the wedge, low beam quality; data lost by speed; scan speed and PRF units | 13 |
-| Coverage | Page that shows what the sound never reached, and why | 13 |
+| Set-up | Pulse width, filters, PRF, averaging, rectification, range, sampling; dead elements; apodisation; transfer correction; ACG | 13, built |
+| Warnings | Scan speed against PRF, aperture larger than the wedge, angle outside the range of the wedge, low beam quality; data lost by speed; scan speed and PRF units | 13, built |
+| Coverage | Page that shows what the sound never reached, and why | 13, built |
 | Library | Missing Evident, Eddyfi and Sonatest records; other makers where public data exists; filter by job and fit; computed wedges; steps to measure a wedge | 14 |
 | Materials | Duplex and more alloys with a source; speed against temperature; high-temperature wedges | 14 |
 | Joints | Edge, flare-V, flare-bevel, compound bevel, backing strip, insert, repair weld, buttering, angular mismatch | 15 |

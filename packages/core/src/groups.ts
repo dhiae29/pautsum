@@ -9,6 +9,8 @@ const number = (field: Field) => {
 };
 const whole = (field: Field) => number(field).int();
 
+export const MOST_DEAD = 64;
+
 /** One set-up: a probe, its wedge, where it stands and what its beams do. Every group holds every number. */
 export const groupSchema = z
   .object({
@@ -54,6 +56,15 @@ export const groupSchema = z
     frameTop: number('group.frameTop'),
     frameBottom: number('group.frameBottom'),
     pixel: number('group.pixel'),
+    apodisation: z.enum(CHOICES['group.apodisation']),
+    /** Numbers of the elements that do not work, in order. */
+    dead: z.array(whole('group.first')).max(MOST_DEAD),
+    pulseWidth: number('group.pulseWidth'),
+    highPass: number('group.highPass'),
+    lowPass: number('group.lowPass'),
+    rectify: z.enum(CHOICES['group.rectify']),
+    /** Sound path on the screen, one way, from the surface. */
+    range: number('group.range'),
   })
   .superRefine((g, ctx) => {
     const refuse = (path: string, message: GroupReason) =>
@@ -63,6 +74,7 @@ export const groupSchema = z
       refuse('active', 'apertureTooLarge');
     if (g.angleFrom > g.angleTo) refuse('angleTo', 'anglesSwapped');
     if ((g.angleTo - g.angleFrom) / g.angleStep > MOST_BEAMS) refuse('angleStep', 'tooManyBeams');
+    if (g.highPass && g.lowPass && g.highPass >= g.lowPass) refuse('lowPass', 'filterSwapped');
     if (g.legFrom > g.legTo) refuse('legTo', 'legsSwapped');
     if (g.kind !== 'tfm') return;
     if (g.active > MOST_TFM) refuse('active', 'tooManyElements');
@@ -82,6 +94,7 @@ export type GroupReason =
   | 'anglesSwapped'
   | 'tooManyBeams'
   | 'legsSwapped'
+  | 'filterSwapped'
   | 'tooManyElements'
   | 'frameSwapped'
   | 'tooManyPixels';
@@ -133,6 +146,13 @@ export const START: Omit<Group, 'name' | 'probe' | 'wedge' | 'kind' | 'wave'> = 
   frameTop: 0,
   frameBottom: mm(20),
   pixel: mm(0.2),
+  apodisation: 'none',
+  dead: [],
+  pulseWidth: 0,
+  highPass: 0,
+  lowPass: 0,
+  rectify: 'full',
+  range: 0,
 };
 
 /** Another probe. The technique and the aperture follow when the old ones are not possible with it. */
@@ -186,6 +206,16 @@ export const GATE_FIELDS: Field[] = [
   'group.gateILevel',
 ];
 
+/** Pulser and receiver of a group. TFM records everything and shows no A-scan of its own. */
+export const pulserFields = (g: Group): (Field | ChoiceField)[] => [
+  'group.pulseWidth',
+  'group.highPass',
+  'group.lowPass',
+  // TOFD is always shown as the wave itself.
+  ...(g.kind === 'tfm' || g.kind === 'tofd' ? [] : (['group.rectify'] as const)),
+  ...(g.kind === 'tfm' ? [] : (['group.range'] as const)),
+];
+
 /** The fields that mean something for this group, in the order of the screen. */
 export function groupFields(g: Group): (Field | ChoiceField)[] {
   const fixed = g.wedge !== null && g.wedge.angle !== null && g.wedge.velocity !== null;
@@ -222,6 +252,7 @@ export function groupFields(g: Group): (Field | ChoiceField)[] {
           'group.focusOn',
           ...(g.focusOn === 'none' ? [] : (['group.focus'] as const)),
           ...(g.focusOn === 'plane' ? (['group.focusTilt'] as const) : []),
+          'group.apodisation',
           'group.skew',
         ] as const)
       : []),
@@ -229,4 +260,16 @@ export function groupFields(g: Group): (Field | ChoiceField)[] {
       ? []
       : (['group.legFrom', 'group.legTo'] as const)),
   ];
+}
+
+/** "3, 17-19" as numbers in order, each once. null: something else, or a number the probe does not have. */
+export function readElements(typed: string, most: number): number[] | null {
+  const found = new Set<number>();
+  for (const part of typed.split(/[\s,;]+/).filter(Boolean)) {
+    const m = /^(\d{1,3})(?:-(\d{1,3}))?$/.exec(part);
+    const [from, to] = [Number(m?.[1]), Number(m?.[2] ?? m?.[1])];
+    if (!m || from < 1 || to < from || to > most) return null;
+    for (let i = from; i <= to; i++) found.add(i);
+  }
+  return found.size > MOST_DEAD ? null : [...found].sort((a, b) => a - b);
 }

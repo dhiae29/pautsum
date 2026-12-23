@@ -64,7 +64,9 @@ export interface GroupSignals {
 const reach = (b: Beam) => b.legs.reduce((sum, l) => sum + l.length, 0);
 
 /** How long to listen, in metres of sound path there and back together. */
-const listen = (group: Group, plan: GroupPlan): number => {
+export const listen = (group: Group, plan: GroupPlan): number => {
+  // Never less than the first moments of the screen; Checks says when the range is too short.
+  if (group.range > 0) return 2 * Math.max(group.range, (isPair(group.kind) ? group.pcs / 2 : 0) + 5e-3);
   if (group.kind === 'tofd' || group.kind === 'pitch-catch') {
     const depth = Math.max(
       ...plan.beams.flatMap((b) => b.legs.map((l) => Math.abs(l.b[1] - b.entry[1]))),
@@ -238,7 +240,8 @@ export function holesOn(
 function holeCurves(project: Project, group: Group, plan: GroupPlan, dt: number, samples: number) {
   const curve = new Float32Array(plan.beams.length * samples);
   const { c } = plan;
-  const far = (samples * dt * c) / 2;
+  // The reference must not change with the range on the screen.
+  const far = Math.max((samples * dt * c) / 2, listen({ ...group, range: 0 }, plan) / 2);
   // A pair looks at its middle: there the path alone gives the depth. Nothing comes before the way straight across.
   const least = isPair(group.kind) ? group.pcs / 2 : 0;
   const deepest = Math.sqrt(Math.max(1e-4, far * far - least * least));
@@ -286,7 +289,9 @@ export interface Ready {
 /** Everything in the project that the walls and the reference depend on. */
 export function readyKey(project: Project, index: number): string {
   const { part, weld, material, signal } = project;
-  const group = Object.entries(project.groups[index] as Group).filter(([k]) => !/^(gain|gate|name)/.test(k));
+  const group = Object.entries(project.groups[index] as Group).filter(
+    ([k]) => !/^(gain|gate|name|rectify)/.test(k),
+  );
   return JSON.stringify([part, weld, material, signal.hole, group]);
 }
 

@@ -2,6 +2,7 @@ import type { Group, Project } from '@ultrasim/core';
 import { planGroup, type Coverage, type GroupPlan } from '@ultrasim/physics';
 import { create } from 'zustand';
 import { runner } from './runner.ts';
+import type { PlanAsk } from './plan.worker.ts';
 import { useProject } from './store.ts';
 
 const known = new WeakMap<Project, GroupPlan[]>();
@@ -31,13 +32,15 @@ interface Result {
 }
 export const useCoverage = create<Result>()(() => ({ coverage: null, of: null }));
 
+export const planWorker = () => new Worker(new URL('./plan.worker.ts', import.meta.url), { type: 'module' });
+
 /** Works out the coverage next to the screen, always for the newest project. */
 export function startCoverage() {
-  const ask = runner<Project, Coverage | null, Project>(
-    () => new Worker(new URL('./plan.worker.ts', import.meta.url), { type: 'module' }),
+  const ask = runner<PlanAsk, Coverage | null, Project>(
+    planWorker,
     () => {
       const { project } = useProject.getState();
-      if (project.weld && project.groups.length) return { ask: project, key: project };
+      if (project.weld && project.groups.length) return { ask: { project }, key: project };
       if (useCoverage.getState().of !== project) useCoverage.setState({ coverage: null, of: project });
       return null;
     },

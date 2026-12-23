@@ -63,7 +63,8 @@ export function AScan(look: Look) {
     (g: CanvasRenderingContext2D, w: number, h: number, color: (name: string) => string) => {
       const { screen, group, project } = shown;
       const { dt, c, samples, f0, hole } = screen.signals;
-      const wave = group.kind === 'tofd';
+      const { rectify } = group;
+      const wave = group.kind === 'tofd' || rectify === 'rf';
       const low = wave ? -100 : 0;
       const f = inside(w, h, 10);
       const X = (path: number) => f.x + ((path - from) / (end - from)) * f.w;
@@ -96,15 +97,24 @@ export function AScan(look: Look) {
       for (let i = 0; i < n; i++) {
         const time = (2 * from) / c + i * each;
         let y = 0;
-        if (wave) y = waveAt(signal, f0, dt, time);
-        else
+        if (wave || rectify !== 'full') {
+          // Several looks at each wave, so that no top falls between two pixels.
+          const looks = Math.ceil(each * f0 * 12);
+          let [least, most] = [Infinity, -Infinity];
+          for (let k = 0; k < looks; k++) {
+            const v = waveAt(signal, f0, dt, time + (k * each) / looks);
+            [least, most] = [Math.min(least, v), Math.max(most, v)];
+          }
+          if (wave && i && looks > 1) g.lineTo(f.x + i / 2, Y(least));
+          y = wave ? most : Math.max(0, rectify === 'positive' ? most : -least);
+        } else
           for (let k = Math.floor(time / dt); k <= Math.floor((time + each) / dt); k++)
             y = Math.max(y, height[k] ?? 0);
         if (i) g.lineTo(f.x + i / 2, Y(y));
         else g.moveTo(f.x, Y(y));
       }
       g.stroke();
-      if (project.signal.correction !== 'none' && !wave) {
+      if (project.signal.correction !== 'none' && group.kind !== 'tofd') {
         // The echo of the reference hole along the path: the DAC curve. With TCG it is a straight line.
         g.strokeStyle = color('mute');
         g.setLineDash([6, 4]);

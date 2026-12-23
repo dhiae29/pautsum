@@ -24,7 +24,7 @@ import type { Value } from './store.ts';
 /** Digits after the point in a box, in the metric unit. */
 const DIGITS = {
   length: 2,
-  time: 2,
+  time: 3,
   angle: 2,
   speed: 0,
   density: 0,
@@ -36,6 +36,7 @@ const DIGITS = {
   share: 0,
   steps: 3,
   pace: 1,
+  rate: 0,
 };
 
 /** A worked-out number with its sign. `small`: a length with three digits, for wavelengths and pitches. */

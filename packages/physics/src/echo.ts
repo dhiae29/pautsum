@@ -1,4 +1,4 @@
-import type { Point } from '@ultrasim/core';
+import type { Group, Point } from '@ultrasim/core';
 import { mul, sub, times, turn, type Complex } from './complex.ts';
 import type { Arrival, Fan } from './fan.ts';
 import {
@@ -13,6 +13,7 @@ import {
   type Emitter,
   type Firing,
 } from './field.ts';
+import { filterAt, squareAt } from './pulser.ts';
 import { faceEcho, holeChanged, holeScatter, tipScatter, type Solid } from './scatter.ts';
 import type { Wave } from './waves.ts';
 
@@ -25,26 +26,34 @@ export interface Pulse {
   /** Centre frequency in Hz, and width at -6 dB as a share of it. */
   f0: number;
   bandwidth: number;
+  /** Pulse width and filters. Without them: a pulse of half a period, and all that comes in. */
+  tune?: Pick<Group, 'pulseWidth' | 'highPass' | 'lowPass'>;
 }
 
 /** Frequencies of one echo and the share of each in the pulse: a bell curve (PHYSICS.md 7). */
-export function bandOf({ f0, bandwidth }: Pulse, n = 28): { f: Float64Array; share: Float64Array } {
+export function bandOf({ f0, bandwidth, tune }: Pulse, n = 28): { f: Float64Array; share: Float64Array } {
   const sigma = (bandwidth * f0) / (2 * Math.sqrt(2 * Math.log(2)));
   const reach = Math.min(3.3 * sigma, 0.95 * f0);
   const f = Float64Array.from({ length: n }, (_, i) => f0 - reach + (2 * reach * (i + 0.5)) / n);
   const raw = f.map((v) => Math.exp(-((v - f0) ** 2) / (2 * sigma * sigma)));
   const sum = raw.reduce((a, b) => a + b, 0);
-  return { f, share: raw.map((v) => v / sum) };
+  // The sum stays that of the bell: a filter or a bad pulse width also makes the echo weaker.
+  const kept = (hz: number) => (tune ? squareAt(tune.pulseWidth, hz, f0) * filterAt(tune, hz) : 1);
+  return { f, share: raw.map((v, i) => (v / sum) * kept(f[i] as number)) };
 }
 
 /**
  * Enough frequencies for echoes that last `late` seconds longer than the pulse. Frequencies df apart repeat every
  * 1 / df seconds, so that must hold the pulse (about 1.2 / sigma), the late part and one period.
  */
-export function bandsFor({ f0, bandwidth }: Pulse, late: number, least: number): number {
+export function bandsFor({ f0, bandwidth, tune }: Pulse, late: number, least: number): number {
   const sigma = (bandwidth * f0) / (2 * Math.sqrt(2 * Math.log(2)));
   const reach = Math.min(3.3 * sigma, 0.95 * f0);
-  return Math.max(least, Math.ceil(2 * reach * (late + 1.2 / sigma + 1 / f0)));
+  // A long pulse and a narrow filter make every echo longer: by the width, and about a period of the corner.
+  const longer = tune
+    ? tune.pulseWidth + (tune.highPass && 1 / tune.highPass) + (tune.lowPass && 1 / tune.lowPass)
+    : 0;
+  return Math.max(least, Math.ceil(2 * reach * (late + longer + 1.2 / sigma + 1 / f0)));
 }
 export const lateOf = (spots: readonly { late?: number }[]) =>
   spots.reduce((m, s) => Math.max(m, s.late ?? 0), 0);

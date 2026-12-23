@@ -49,22 +49,32 @@ function noiseOf(): Float32Array {
 export function screenOf(project: Project, group: Group, signals: GroupSignals): Screen {
   const { hole, reference, samples, beams, dt, c } = signals;
   const scale = REFERENCE / reference;
-  const db = 10 ** (group.gain / 20);
+  const { correction, transfer, surfaceLoss, path } = project.signal;
+  // The part is weaker than the block, and the transfer correction makes up for it.
+  const db = 10 ** ((group.gain + transfer - surfaceLoss) / 20);
   const most = 10 ** (MOST_TCG / 20);
-  const tcg = project.signal.correction === 'tcg';
+  const tcg = correction === 'tcg';
+  // ACG: each beam gets one gain, which brings the reference hole at the reference path to the same height.
+  const there = Math.min(samples - 1, Math.max(0, Math.round((2 * path) / c / dt)));
+  const ofBeam = (b: number) =>
+    correction === 'acg'
+      ? Math.min(most, reference / Math.max(hole[b * samples + there] as number, reference / most))
+      : 1;
   const gain = new Float32Array(hole.length);
   const grain = new Float32Array(hole.length);
   const level = 10 ** (-project.signal.noise / 20);
-  const at = project.signal.path;
-  for (let b = 0; b < beams; b++)
+  const at = path;
+  for (let b = 0; b < beams; b++) {
+    const acg = ofBeam(b);
     for (let k = 0; k < samples; k++) {
       const i = b * samples + k;
       const h = hole[i] as number;
-      gain[i] = scale * db * (tcg ? Math.min(most, reference / Math.max(h, reference / most)) : 1);
+      gain[i] = scale * db * (tcg ? Math.min(most, reference / Math.max(h, reference / most)) : acg);
       // Echoes of a long hole fall by the square root of the path less than those of a grain, and the number of
       // grains in the pulse grows with the width of the beam, with the path.
       grain[i] = level * h * Math.sqrt((k * dt * c) / 2 / at);
     }
+  }
   return { signals, scale, gain, noise: noiseOf(), grain };
 }
 

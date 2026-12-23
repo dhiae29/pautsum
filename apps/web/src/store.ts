@@ -5,6 +5,7 @@ import {
   FLAW_FIELDS,
   GATE_FIELDS,
   groupFields,
+  pulserFields,
   PARTS,
   PROBE_FIELDS,
   WELDS,
@@ -195,7 +196,8 @@ export function fieldsOf(project: Project, section: Section, index?: number): st
     const flaw = flawAt(project, index);
     return flaw ? FLAW_FIELDS[flaw.kind] : [];
   }
-  if (section === 'signals') return [...SIGNAL_FIELDS, ...(group ? GATE_FIELDS : [])];
+  if (section === 'signals')
+    return [...SIGNAL_FIELDS, ...SPEED_FIELDS, ...(group ? [...GATE_FIELDS, ...pulserFields(group)] : [])];
   if (section === 'group') return group ? groupFields(group) : [];
   if (section !== 'probe') return [];
   return [
@@ -208,9 +210,17 @@ export function fieldsOf(project: Project, section: Section, index?: number): st
   ];
 }
 
-export const SIGNAL_FIELDS = ['hole', 'path', 'correction', 'noise', 'length', 'step'].map(
-  (k) => `signal.${k}`,
-);
+export const SPEED_FIELDS = ['prf', 'averages', 'sampling'].map((k) => `signal.${k}`);
+export const SIGNAL_FIELDS = [
+  'hole',
+  'path',
+  'correction',
+  'surfaceLoss',
+  'transfer',
+  'noise',
+  'length',
+  'step',
+].map((k) => `signal.${k}`);
 const MATERIAL_FIELDS = ['group', 'cL', 'cT', 'density', 'coarse', 'attL1', 'attL4', 'attT1', 'attT4'].map(
   (k) => `material.${k}`,
 );
