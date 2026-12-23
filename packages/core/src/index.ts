@@ -16,3 +16,4 @@ export * from './section.ts';
 export * from './templates.ts';
 export * from './units.ts';
 export { threadDepth, type Corner } from './solids.ts';
+export * from './along.ts';

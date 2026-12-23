@@ -51,7 +51,7 @@ export function Calibration({ block }: { block: CalibrationBlock }) {
   const beam = plan?.beams[n];
   if (!group || !plan || !beam) return <p className="text-base">{t('calibrate.noGroup')}</p>;
   const tofd = group.kind === 'tofd';
-  if (['tfm', 'tandem', 'pitch-catch'].includes(group.kind))
+  if (['tfm', 'tandem', 'pitch-catch', 'through', 'surface'].includes(group.kind))
     return <p className="text-base">{t('calibrate.notThis')}</p>;
   const known = tofd ? tofdTargets(block, group.pcs) : targetsOf(block, beam.angle);
   if (!known.length) return <p className="text-base">{t('calibrate.noTarget')}</p>;

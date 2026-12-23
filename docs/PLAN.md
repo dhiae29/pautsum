@@ -131,7 +131,7 @@ From the owner's full product specification ([SPEC.md](SPEC.md), section L) and 
 | 15 Parts and flaws | Missing joints, parts and flaws; cladding when its physics is decided | [x] 20 sets of values each, closed outlines. [x] Each flaw echo has a source or is marked as a simple model. Cladding waits for the owner |
 | 16 Views and analysis | Echo paths, indication table with 3D, 12 dB, DGS, hyperbola, ligament, palettes | [x] Sizes of known flaws within the limits of phase 6. [x] DGS against its formula |
 | 17 Corrosion | 0° mapping, C-scan of the remaining wall, lamination | [x] Known wall loss within 0.1 mm |
-| 18 More techniques | Parallel and offset TOFD, TOFD from phased array, immersion, delay line, through-transmission, surface and creeping waves, transverse scan | [ ] Times by hand for each |
+| 18 More techniques | Parallel and offset TOFD, TOFD from phased array, immersion, delay line, through-transmission, surface and creeping waves, transverse scan | [x] Times by hand for each |
 | 19 Zonal | Zones along the bevel with one beam each, strip chart | [ ] Each beam meets its zone at the angle asked for |
 | 20 Imaging | PWI, PCI, SAFT, adaptive and immersion TFM | [ ] Each finds a point within half a pixel |
 | 21 Help and training | Wizard, automatic offset and angles, exam, questions, trust badge, own readings beside ours | [ ] The wizard gives a plan without gaps for six known jobs. [ ] The exam never shows its answer early |

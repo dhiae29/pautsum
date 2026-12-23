@@ -1,5 +1,17 @@
 # Changelog
 
+## More techniques (phase 18, 2026-12-23)
+
+- Through-transmission: two probes that face each other. A flaw takes sound away.
+- Surface and creeping waves: speed, path along the surface and where the cap ends it. No signals yet, and the app says so.
+- Beam along the weld, for flaws that lie across it. The section, the signals and the 3D view turn with it. The weld is taken as ground flush.
+- Scan the way of the beam: parallel scan for TOFD, and for one beam. The flaw is worked out again at every place.
+- The lateral wave of TOFD can be taken off.
+- TOFD and pitch-catch with two arrays.
+- Water path and delay line as example records, and a warning when that way is too short for the wall.
+- New templates: immersion, through-transmission, scan along the weld.
+- Fixed: a pitch-catch pair at 0° without a wedge sent its sound half a crystal beside the drawn place.
+
 ## Corrosion (phase 17, 2026-12-23)
 
 - Two parts without a weld: plate and pipe.

@@ -1,7 +1,8 @@
-import { isPair, usesElements, type Group, type Project } from '@ultrasim/core';
+import { hasTwo, usesElements, type Group, type Project } from '@ultrasim/core';
 import { elementsOf, type GroupPlan } from './beams.ts';
 import { filterAt, squareAt, weightsOf } from './pulser.ts';
 import { listen } from './signals.ts';
+import { leastLayer } from './techniques.ts';
 import { DEG, nearFieldRect, refract } from './waves.ts';
 
 /** Something a person should know about the pulser, the receiver and the scan. */
@@ -25,6 +26,8 @@ export type SetupNote =
   | { code: 'filterOff'; group: number; level: number }
   /** The pulse sends this much less than one of half a period, dB. `best`: that width, s. */
   | { code: 'pulseOff'; group: number; level: number; best: number }
+  /** The surface echoes again before the back wall does. `least`: way through water or delay line that is enough. */
+  | { code: 'layerShort'; group: number; least: number }
   /** Gate or last leg ends behind the range. `need`: sound path, metres. */
   | { code: 'rangeShort'; group: number; need: number };
 
@@ -38,7 +41,7 @@ export const shotsOf = (project: Project, plans: readonly GroupPlan[]): number =
     if (group.kind === 'tfm') return sum + (plan.stand ? group.active : 0);
     if (!plan.beams.length) return sum;
     // A probe that is moved across the weld fires one beam in each line.
-    return sum + (isPair(group.kind) || group.kind === 'tandem' || plan.moves ? 1 : plan.beams.length);
+    return sum + (hasTwo(group.kind) || group.kind === 'surface' || plan.moves ? 1 : plan.beams.length);
   }, 0);
 
 /**
@@ -95,13 +98,20 @@ export function reviewSetup(project: Project, plans: readonly GroupPlan[]): Setu
 
     if (group.kind !== 'tfm' && group.range > 0) {
       const { legFrom, legTo } = group;
-      const legs = isPair(group.kind) || group.kind === 'tandem' ? 0 : legTo;
+      const legs = hasTwo(group.kind) ? 0 : legTo;
       const need = Math.max(
         group.gateATo,
         group.gateBTo,
         ...plan.beams.map((b) => b.legs.slice(0, Math.max(legFrom, legs)).reduce((s, l) => s + l.length, 0)),
       );
       if (need > group.range + 1e-9) notes.push({ code: 'rangeShort', ...at, need });
+    }
+    // Straight down through a layer: its second surface echo must not hide the wall.
+    const down = plan.beams.find((b) => Math.abs(b.angle) < 1);
+    if (down && wedge?.velocity && wedge.angle === 0 && !hasTwo(group.kind)) {
+      const wall = down.legs[0]?.length ?? 0;
+      const least = leastLayer(wall, wedge.velocity, plan.c);
+      if (down.wedgePath < least) notes.push({ code: 'layerShort', ...at, least });
     }
     if (!usesElements(group.kind)) return;
 

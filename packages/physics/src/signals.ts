@@ -3,7 +3,11 @@ import {
   flawShape,
   halfLength,
   type FlawShape,
+  hasTwo,
+  inSeen,
+  scansBeam,
   isPair,
+  seenBy,
   sectionOf,
   type Edge,
   type Flaw,
@@ -19,9 +23,11 @@ import {
   earsOf,
   emptyTrace,
   flawEchoes,
+  throughEchoes,
   wallEchoes,
   type Ears,
   type Memo,
+  type Patch,
   type Pulse,
   type Reflector,
   type Shot,
@@ -53,6 +59,8 @@ export interface GroupSignals {
     sheet: Sheet;
     /** Height when the probe stands beside the middle of the flaw, for each place of the scan: pairs re, im. */
     along: Float32Array;
+    /** Scan the way of the beam: the echoes are others at each place. */
+    each?: Sheet[];
   }[];
   /** Height of the reference hole along the path of each beam. */
   hole: Float32Array;
@@ -78,6 +86,7 @@ export const listen = (group: Group, plan: GroupPlan): number => {
     );
     return 2 * Math.hypot(group.pcs / 2, depth) * 1.35 + 5e-3;
   }
+  if (group.kind === 'through') return reach(plan.beams[0] as Beam) * 1.5 + 5e-3;
   if (group.kind === 'tandem') return plan.beams.reduce((sum, b) => sum + reach(b), 0) * 1.15;
   return 2 * Math.min(2, Math.max(...plan.beams.map(reach)) * 1.1 + 5e-3);
 };
@@ -199,8 +208,7 @@ export interface HoleAt {
   flat?: boolean;
 }
 /** Is the reference of this group a flat round reflector? Pairs of probes do not look at one straight on. */
-export const isDgs = ({ signal }: Project, { kind }: Group) =>
-  signal.correction === 'dgs' && !isPair(kind) && kind !== 'tandem';
+export const isDgs = ({ signal }: Project, { kind }: Group) => signal.correction === 'dgs' && !hasTwo(kind);
 
 /**
  * Highest echo of each hole, lying in the middle of each beam: heights[beam][hole]. For pairs the hole lies half way
@@ -215,7 +223,7 @@ export function holesOn(
 ): number[][] | Mute {
   const block = blockOf(project);
   // The same probe on the block. One place is enough for a probe that moves.
-  const still: Group = { ...group, face: 'top', skew: 0, travel: 0, side: 'before', offset: 0 };
+  const still: Group = { ...inSeen(group), face: 'top', skew: 0, travel: 0, side: 'before', offset: 0 };
   // Tandem: the reference is what one of its probes hears alone.
   if (still.kind === 'tandem') still.kind = 'conventional';
   const blockPlan = planGroup(block, still);
@@ -308,14 +316,14 @@ export interface Ready {
   stations: { ears: Ears; station: Station }[];
   memo: Memo;
   /** Flaws worked out before. */
-  known: Map<string, Sheet>;
+  known: Map<string, Sheet[]>;
 }
 
 /** Everything in the project that the walls and the reference depend on. */
 export function readyKey(project: Project, index: number): string {
   const { part, weld, material, signal } = project;
   const group = Object.entries(project.groups[index] as Group).filter(
-    ([k]) => !/^(gain|gate|name|rectify)/.test(k),
+    ([k]) => !/^(gain|gate|name|rectify|lateral)/.test(k),
   );
   const disc = signal.correction === 'dgs' && signal.disc;
   return JSON.stringify([part, weld, material, signal.hole, disc, group]);
@@ -323,11 +331,11 @@ export function readyKey(project: Project, index: number): string {
 
 /** Walls, lateral wave and reference hole of one group. A word instead: there are no signals, and this is why. */
 export function prepareGroup(
-  project: Project,
+  whole: Project,
   index: number,
   progress: (share: number) => void = () => {},
 ): Ready | Mute {
-  const group = project.groups[index] as Group;
+  const [project, group] = lookOf(whole, index);
   const plan = planGroup(project, group);
   const made = stationsOf(project, group, plan);
   if (typeof made === 'string') return made;
@@ -338,8 +346,9 @@ export function prepareGroup(
   const samples = first.re.length;
   const { dt } = first;
   const oneWay = group.kind === 'tofd' || group.kind === 'pitch-catch';
-  const beams = oneWay || group.kind === 'tandem' ? 1 : plan.beams.length;
-  const legs = oneWay ? 1 : group.kind === 'tandem' ? 2 : group.legTo;
+  const through = group.kind === 'through';
+  const beams = oneWay || through || group.kind === 'tandem' ? 1 : plan.beams.length;
+  const legs = oneWay || through ? 1 : group.kind === 'tandem' ? 2 : group.legTo;
   const walls = none(beams * samples);
   const memo: Memo = new Map();
   let lateral: GroupSignals['lateral'] = 'none';
@@ -350,7 +359,10 @@ export function prepareGroup(
     if (rx && plan.beams[1]) entries.push(plan.beams[1].entry);
     const traces = tracesOf(station, pulse, samples, dt);
     const far = ((samples * dt * c) / 2) * 1.1;
-    wallEchoes(ears, shots, traces, wallsOf(section, entries, far, c / pulse.f0 / 3), memo);
+    if (through) {
+      const { patches, n } = planeOf(plan, c / pulse.f0 / 3);
+      throughEchoes(ears, shots, traces, patches, n, memo);
+    } else wallEchoes(ears, shots, traces, wallsOf(section, entries, far, c / pulse.f0 / 3), memo);
     if (group.kind === 'tofd') {
       const surface = surfaceOf(section, group.face);
       const [a, b] = plan.beams as [Beam, Beam];
@@ -361,9 +373,9 @@ export function prepareGroup(
     progress((n + 1) / (stations.length + 1));
     return { ears, station };
   });
-  const { curve, at } = holeCurves(project, group, plan, dt, samples);
+  const { curve, at } = through ? level(walls, samples) : holeCurves(project, group, plan, dt, samples);
   return {
-    key: readyKey(project, index),
+    key: readyKey(whole, index),
     plan,
     pulse,
     base: {
@@ -385,44 +397,167 @@ export function prepareGroup(
   };
 }
 
+/** A group and the section it looks at: across the weld, or along it. */
+export const lookOf = (project: Project, index: number): [Project, Group] => {
+  const group = project.groups[index] as Group;
+  return [seenBy(project, group), inSeen(group)];
+};
+
+/** Through-transmission: without a flaw the signal stands at the reference height, wherever it is read. */
+function level(walls: Sheet, samples: number) {
+  const h = peakOf(walls, samples)?.h ?? 1;
+  return { curve: new Float32Array(walls.re.length).fill(h), at: () => h };
+}
+
+/** Pieces of the plane half way between two probes, square to the beam, wide enough for all of it. */
+function planeOf(plan: GroupPlan, step: number): { patches: Patch[]; n: Point } {
+  const beam = plan.beams[0] as Beam;
+  const { a, b, length } = beam.legs[0] as Beam['legs'][number];
+  const n: Point = [(b[0] - a[0]) / length, (b[1] - a[1]) / length];
+  const middle: Point = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+  const wide = 1.5 * (beam.size ?? 0.01) + 4 * Math.sqrt(length * plan.wavelength);
+  const count = 2 * Math.ceil(wide / step);
+  const patches = Array.from({ length: count }, (_, i): Patch => {
+    const t = ((i + 0.5) / count - 0.5) * 2 * wide;
+    // The rim fades out, so that it sends no edge wave of its own.
+    const soft = Math.min(1, (1 - Math.abs(t) / wide) / 0.4);
+    return {
+      p: [middle[0] - n[1] * t, middle[1] + n[0] * t],
+      size: ((2 * wide) / count) * (0.5 - 0.5 * Math.cos(Math.PI * soft)),
+      half: Infinity,
+      y: 0,
+    };
+  });
+  return { patches, n };
+}
+
+/** What a flaw covers of the beam, as pieces that take sound away. Parts behind each other cover once. */
+function shadowsOf(
+  plan: GroupPlan,
+  { parts, half }: { parts: Reflector[]; half: number },
+  step: number,
+): [Patch[], Point] {
+  const { a, b, length } = (plan.beams[0] as Beam).legs[0] as Beam['legs'][number];
+  const n: Point = [(b[0] - a[0]) / length, (b[1] - a[1]) / length];
+  /** Along the plane, and along the beam. */
+  const on = ([x, z]: Point) =>
+    [(z - a[1]) * n[0] - (x - a[0]) * n[1], (x - a[0]) * n[0] + (z - a[1]) * n[1]] as const;
+  const covers = parts.map((r) => {
+    if (r.kind === 'hole' || r.kind === 'pore') {
+      const [t, d] = on(r.at);
+      // A ball covers as much as a square of the same area.
+      const own = r.kind === 'pore' ? (Math.sqrt(Math.PI) / 2) * r.radius : r.radius;
+      return {
+        from: t - own,
+        to: t + own,
+        deep: d,
+        half: r.kind === 'pore' ? own : half,
+        y: r.kind === 'pore' ? r.y : 0,
+      };
+    }
+    const [[t1, d1], [t2, d2]] = [on(r.a), on(r.b)];
+    return {
+      from: Math.min(t1, t2),
+      to: Math.max(t1, t2),
+      deep: (d1 + d2) / 2,
+      half: r.kind === 'disc' ? (Math.PI / 8) * Math.hypot(r.b[0] - r.a[0], r.b[1] - r.a[1]) : half,
+      y: 0,
+    };
+  });
+  const merged: typeof covers = [];
+  for (const c of covers.sort((p, q) => p.y - q.y || p.from - q.from)) {
+    const last = merged.at(-1);
+    if (last && last.y === c.y && c.from <= last.to) last.to = Math.max(last.to, c.to);
+    else merged.push(c);
+  }
+  const patches = merged.flatMap((m) => {
+    const count = Math.max(1, Math.ceil((m.to - m.from) / step));
+    const size = (m.to - m.from) / count;
+    if (size < 1e-9) return [];
+    return Array.from({ length: count }, (_, i): Patch => {
+      const t = m.from + (i + 0.5) * size;
+      return {
+        p: [a[0] - n[1] * t + n[0] * m.deep, a[1] + n[0] * t + n[1] * m.deep],
+        size: -size,
+        half: m.half,
+        y: m.y,
+      };
+    });
+  });
+  return [patches, n];
+}
+
+/** A reflector moved across the part. */
+const shifted = (r: Reflector, by: number): Reflector => {
+  const to = ([x, z]: Point): Point => [x + by, z];
+  return 'at' in r ? { ...r, at: to(r.at) } : { ...r, a: to(r.a), b: to(r.b) };
+};
+
 /** Empty traces, one for each beam. Each beam has its own moment when the sound enters the part. */
 const tracesOf = ({ zero }: Station, pulse: Pulse, samples: number, dt: number) =>
   zero.map((z) => emptyTrace(pulse, z, (samples - 1) * dt));
 
 /** Works out all echoes of one group. A word instead: there are none, and this is why. */
 export function groupSignals(
-  project: Project,
+  whole: Project,
   index: number,
-  ready: Ready | Mute = prepareGroup(project, index),
+  ready: Ready | Mute = prepareGroup(whole, index),
 ): GroupSignals | Mute {
   if (typeof ready === 'string') return ready;
   const { plan, pulse, base, stations, memo, known } = ready;
   const { dt, samples, beams, c } = base;
-  const group = project.groups[index] as Group;
+  const [project, group] = lookOf(whole, index);
   const section = sectionOf(project);
   const { length, step } = project.signal;
   const places = placesOf(project);
   if (known.size > 60) known.clear();
 
+  /** Echoes of a flaw for all beams, with the probe moved by this much the way its beam points. */
+  const sheetOf = (shape: { parts: Reflector[]; half: number } | null, by: number): Sheet => {
+    const sheet = none(beams * samples);
+    if (shape)
+      for (const { ears, station } of stations) {
+        const traces = tracesOf(station, pulse, samples, dt);
+        const parts = by ? shape.parts.map((r) => shifted(r, -by)) : shape.parts;
+        if (group.kind === 'through')
+          throughEchoes(ears, station.shots, traces, ...shadowsOf(plan, shape, c / pulse.f0 / 3), memo);
+        else flawEchoes(ears, station.shots, traces, parts, shape.half, memo);
+        for (const [i, trace] of traces.entries()) keep(sheet, station.beams[i] as number, samples, trace);
+      }
+    return sheet;
+  };
+  const moving = scansBeam(whole.groups[index] as Group);
+  const placeAt = (k: number) => -length / 2 + k * step;
   const flaws = project.flaws.map((flaw) => {
-    const key = JSON.stringify({ ...flaw, name: '', y: 0 });
-    let sheet = known.get(key);
-    if (!sheet) {
-      sheet = none(beams * samples);
+    const key = JSON.stringify([{ ...flaw, name: '', y: 0 }, moving && [length, step]]);
+    let sheets = known.get(key);
+    if (!sheets) {
       const shape = reflectorsOf(section, flaw);
-      if (shape)
-        for (const { ears, station } of stations) {
-          const traces = tracesOf(station, pulse, samples, dt);
-          flawEchoes(ears, station.shots, traces, shape.parts, shape.half, memo);
-          for (const [i, trace] of traces.entries()) keep(sheet, station.beams[i] as number, samples, trace);
-        }
-      known.set(key, sheet);
+      sheets = moving
+        ? Array.from({ length: places }, (_, k) => sheetOf(shape, placeAt(k)))
+        : [sheetOf(shape, 0)];
+      known.set(key, sheets);
     }
-    return { sheet, along: besideOf(flaw, sheet) };
+    const sheet = sheets[moving ? (places - 1) >> 1 : 0] as Sheet;
+    return moving
+      ? { sheet, along: passing(flaw, sheets), each: sheets }
+      : { sheet, along: besideOf(flaw, sheet, (k) => flaw.y - placeAt(k)) };
   });
 
+  /** The scan line lies over the middle of the part: a flaw beside it is weaker at every place of the scan. */
+  function passing(flaw: Flaw, sheets: readonly Sheet[]) {
+    const best = sheets.reduce(
+      (top, sheet) => {
+        const h = peakOf(sheet, samples)?.h ?? 0;
+        return h > top.h ? { h, sheet } : top;
+      },
+      { h: 0, sheet: sheets[0] as Sheet },
+    );
+    return besideOf(flaw, best.sheet, () => flaw.y);
+  }
+
   /** Beside the flaw its echo gets weaker in the same way for every beam that looks at it from the same range. */
-  function besideOf(flaw: Flaw, sheet: Sheet) {
+  function besideOf(flaw: Flaw, sheet: Sheet, beside: (place: number) => number) {
     const along = new Float32Array(2 * places);
     const peak = peakOf(sheet, samples);
     const { ears } = (ready as Ready).stations[0] as Ready['stations'][number];
@@ -437,7 +572,7 @@ export function groupSignals(
     const [x, z] = at(0);
     const d = x * x + z * z || 1;
     for (let k = 0; k < places; k++) {
-      const [u, v] = at(flaw.y - (-length / 2 + k * step));
+      const [u, v] = at(beside(k));
       along[2 * k] = (u * x + v * z) / d;
       along[2 * k + 1] = (v * x - u * z) / d;
     }

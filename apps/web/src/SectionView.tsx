@@ -20,10 +20,18 @@ import {
   zoomView,
   type View,
 } from '@ultrasim/render';
-import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
+import {
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type PointerEvent,
+} from 'react';
 import { useTranslation } from 'react-i18next';
 import { NumberField } from './NumberField.tsx';
-import { plansOf, useCoverage } from './plan.ts';
+import { drawnOf, useCoverage } from './plan.ts';
 import { drawEchoes, echoesAt, placeNow, shownOf, useField, useSignals, wantSignals } from './signals.ts';
 import { activeIndex, flawIndex, getField, useProject, withFlaw, withGroup } from './store.ts';
 import { usePrefs, useUi } from './ui.ts';
@@ -96,7 +104,9 @@ export function SectionView({ readOnly = false, fixed = false }: { readOnly?: bo
   const sound = useField();
   const signals = useSignals();
   useEffect(() => (show.echoes ? wantSignals() : undefined), [show.echoes]);
-  const plans = show.beams ? plansOf(project) : [];
+  /** The section of the active group: across the weld, or along it. */
+  const { seen, along: turned, plans: lying } = useMemo(() => drawnOf(project, active), [project, active]);
+  const plans = show.beams ? lying : [];
   const holder = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const readout = useRef<HTMLSpanElement>(null);
@@ -117,8 +127,9 @@ export function SectionView({ readOnly = false, fixed = false }: { readOnly?: bo
     setOwn(null);
   }
   const label = readOnly ? LABEL.text : LABEL.field;
-  const view = own ?? fitView(project, size.w, size.h, label, plansOf(project));
-  const drawn = dimensions(project, view, label);
+  const view = own ?? fitView(seen, size.w, size.h, label, lying);
+  // Along the weld only the wall is a size of the part.
+  const drawn = dimensions(seen, view, label).filter((d) => !turned || d.field === 'part.thickness');
 
   useEffect(() => {
     const el = holder.current;
@@ -141,23 +152,23 @@ export function SectionView({ readOnly = false, fixed = false }: { readOnly?: bo
     g.setTransform(size.dpr, 0, 0, size.dpr, 0, 0);
     g.clearRect(0, 0, size.w, size.h);
     const color = colorsOf(document.documentElement);
-    drawSection(g, project, view, color, selected);
-    if (coverage && show.coverage) drawCoverage(g, coverage, view, color);
+    drawSection(g, seen, view, color, selected);
+    if (coverage && show.coverage && !turned) drawCoverage(g, coverage, view, color);
     // An old picture would lie beside the new beams, so only what belongs to this project is drawn.
     const shown = show.echoes && signals.of === project ? shownOf(signals, active) : null;
     if (shown) {
       g.save();
-      g.clip(metalPath(project, view), 'evenodd');
+      g.clip(metalPath(seen, view), 'evenodd');
       drawEchoes(g, echoesAt([shown], placeNow(shown, along)), view);
       g.restore();
     }
     const { field } = sound;
     if (show.field && sound.of === project && sound.index === active && field && typeof field !== 'string')
-      drawField(g, field, view, color, metalPath(project, view));
-    if (show.beams) drawBeams(g, plansOf(project), view, color, active, beam);
+      drawField(g, field, view, color, metalPath(seen, view));
+    if (show.beams) drawBeams(g, lying, view, color, active, beam);
     // The frame of each TFM group: where its picture is worked out.
     project.groups.forEach((t, i) => {
-      if (t.kind !== 'tfm' || !show.beams) return;
+      if (t.kind !== 'tfm' || !show.beams || turned) return;
       const [x1, y1] = toScreen(view, [t.frameLeft, t.frameTop]);
       const [x2, y2] = toScreen(view, [t.frameRight, t.frameBottom]);
       g.save();
@@ -168,12 +179,20 @@ export function SectionView({ readOnly = false, fixed = false }: { readOnly?: bo
       g.strokeRect(x1, y1, x2 - x1, y2 - y1);
       g.restore();
     });
-    drawObstructions(g, project, view, color);
-    drawFlaws(g, project, view, color, selected === 'flaws' ? flaw : -1, !!shown);
-    drawDimensions(g, dimensions(project, view, label), color);
+    drawObstructions(g, seen, view, color);
+    // Along the weld the list is another one: a flaw can be left out there.
+    drawFlaws(g, seen, view, color, selected === 'flaws' && !turned ? flaw : -1, !!shown);
+    drawDimensions(
+      g,
+      dimensions(seen, view, label).filter((d) => !turned || d.field === 'part.thickness'),
+      color,
+    );
     // `theme` is read through the CSS variables.
   }, [
     project,
+    seen,
+    turned,
+    lying,
     view,
     label,
     size,
@@ -231,7 +250,8 @@ export function SectionView({ readOnly = false, fixed = false }: { readOnly?: bo
     return [e.clientX - r.left, e.clientY - r.top] as const;
   };
   const holdFlaw = (at: readonly [number, number]): HeldFlaw | null => {
-    const i = pickFlaw(project, at, 6 / view.scale);
+    if (turned) return null;
+    const i = pickFlaw(seen, at, 6 / view.scale);
     if (i === null) return null;
     useProject.setState({ flaw: i });
     return { flaw: project.flaws[i] as Flaw, at };
@@ -240,7 +260,7 @@ export function SectionView({ readOnly = false, fixed = false }: { readOnly?: bo
   const hold = (at: readonly [number, number]): Held | null => {
     const found = pickShape(plans, at, active, 4 / view.scale);
     const group = found && project.groups[found.group];
-    const surface = group && surfaceOf(sectionOf(project), group.face);
+    const surface = group && surfaceOf(sectionOf(seen), group.face);
     if (!found || !group || !surface) return null;
     if (found.group !== active) {
       useProject.setState({ active: found.group });
@@ -317,7 +337,7 @@ export function SectionView({ readOnly = false, fixed = false }: { readOnly?: bo
               if (!d.moved) useUi.setState({ selected: 'flaw' in d.held ? 'flaws' : 'group' });
               return;
             }
-            const hit = d && !d.moved && pick(project, toPart(view, ...place(e)));
+            const hit = d && !d.moved && !turned && pick(project, toPart(view, ...place(e)));
             if (hit) useUi.setState({ selected: hit });
           }}
           onPointerCancel={() => {
@@ -326,7 +346,7 @@ export function SectionView({ readOnly = false, fixed = false }: { readOnly?: bo
           }}
         />
         <div aria-hidden className="pointer-events-none absolute top-2 left-2 text-xs text-mute">
-          <div>{t('axis.index')} →</div>
+          <div>{t(turned ? 'axis.scan' : 'axis.index')} →</div>
           <div>{t('axis.depth')} ↓</div>
         </div>
         {size.w > 0 &&

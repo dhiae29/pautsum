@@ -1,4 +1,4 @@
-import { tfmOnly } from './notes.ts';
+import { noneCounted, tfmOnly } from './notes.ts';
 import type { Flaw, Group } from '@ultrasim/core';
 import { Tabs } from 'radix-ui';
 import { useTranslation } from 'react-i18next';
@@ -71,9 +71,11 @@ export function Phone() {
       group: groups.length ? '' : t('step.none'),
       coverage: tfmOnly(groups)
         ? t('step.tfmCoverage')
-        : coverage
-          ? `${t('coverage.weld')} ${percent(coverage.weld, unit)}${coverage.haz === null ? '' : `, ${t('coverage.haz')} ${percent(coverage.haz, unit)}`}`
-          : t('step.noCoverage'),
+        : noneCounted(groups)
+          ? t('step.notCounted')
+          : coverage
+            ? `${t('coverage.weld')} ${percent(coverage.weld, unit)}${coverage.haz === null ? '' : `, ${t('coverage.haz')} ${percent(coverage.haz, unit)}`}`
+            : t('step.noCoverage'),
       flaws: flaws.length ? '' : t('step.none'),
       signals: '',
       report: '',

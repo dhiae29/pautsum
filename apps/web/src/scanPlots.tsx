@@ -1,8 +1,9 @@
-import { focusOf, sectionOf, sizeOf, type Point } from '@ultrasim/core';
+import { focusOf, runsAcross, scansBeam, sectionOf, sizeOf, type Point } from '@ultrasim/core';
 import {
   gatesOf,
   heights,
   placeOn,
+  passCurve,
   pointCurve,
   readGate,
   signalAt,
@@ -59,7 +60,7 @@ const spanOf = ({ shown, pair, zoom }: Pick<Look, 'shown' | 'pair' | 'zoom'>): [
 /** Depth and place of an echo after this sound path. Pairs: for something in the middle between the probes. */
 export function whereIs({ shown, beam, pair }: Look, path: number): { x: number | null; z: number } | null {
   const b = shown.plan.beams[beam] as Beam;
-  if (shown.group.kind === 'tandem') return null;
+  if (shown.group.kind === 'tandem' || shown.group.kind === 'through') return null;
   if (!pair) return placeOn(b, path);
   const half = shown.group.pcs / 2;
   const first = b.legs[0];
@@ -84,7 +85,7 @@ function useAlong(look: Look): (room: number) => Axis {
   const { shown, per, unit } = look;
   const [from, to] = spanOf(look);
   return (room) => {
-    if (axis === 'time' || (axis === 'depth' && shown.group.kind === 'tandem')) {
+    if (axis === 'time' || (axis === 'depth' && ['tandem', 'through'].includes(shown.group.kind))) {
       const each = 2 / shown.screen.signals.c / sizeOf('time', units);
       return { from: from * each, to: to * each, title: `${t('signals.time')}, ${units.time}` };
     }
@@ -427,7 +428,11 @@ export function ScanPlot(props: Look & { scan: Scan }) {
           g,
           f,
           color,
-          { from: size(x1), to: size(x2), title: `${t('axis.index')}, ${unit}` },
+          {
+            from: size(x1),
+            to: size(x2),
+            title: `${t(shown.group.look === 'along' ? 'axis.scan' : 'axis.index')}, ${unit}`,
+          },
           { from: size(z1), to: size(z2), title: `${t('axis.depth')}, ${unit}` },
           false,
         );
@@ -454,7 +459,11 @@ export function ScanPlot(props: Look & { scan: Scan }) {
         g,
         f,
         color,
-        { from: -half, to: half, title: `${t('axis.scan')}, ${unit}` },
+        {
+          from: -half,
+          to: half,
+          title: `${t(runsAcross(shown.group) ? 'axis.index' : 'axis.scan')}, ${unit}`,
+        },
         scan === 'wall'
           ? { from: size(across(0)), to: size(across(beams - 1)), title: `${t('axis.index')}, ${unit}` }
           : scan === 'top'
@@ -482,7 +491,7 @@ export function ScanPlot(props: Look & { scan: Scan }) {
         for (let i = 0; i <= 120; i++) {
           const share = i / 120;
           const y = (share * places - place - 0.5) * project.signal.step;
-          const path = pointCurve(shown.group.pcs / 2, deepest, y);
+          const path = (scansBeam(shown.group) ? passCurve : pointCurve)(shown.group.pcs / 2, deepest, y);
           const at = [f.x + share * f.w, f.y + ((path - from) / (end - from)) * f.h] as const;
           if (at[1] > f.y + f.h || !i) g.moveTo(at[0], Math.min(at[1], f.y + f.h));
           else g.lineTo(...at);

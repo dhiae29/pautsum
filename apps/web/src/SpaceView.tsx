@@ -1,4 +1,4 @@
-import { pointsOf, sectionOf, type Group, type Point, type Project } from '@ultrasim/core';
+import { looksAlong, pointsOf, sectionOf, type Group, type Point, type Project } from '@ultrasim/core';
 import { skewOf, type GroupPlan } from '@ultrasim/physics';
 import { useEffect, useRef, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -144,17 +144,27 @@ function bodyOf(outlines: Point[][], sweep: Sweep, steps: number): BufferGeometr
   return body;
 }
 
-function linesOf(plans: GroupPlan[], groups: Group[], leg: number): BufferGeometry {
+/** A place in the section of a group, in space. Along the weld the place across is a way along the part. */
+function placeIn(project: Project, group: Group, sweep: Sweep) {
+  if (!looksAlong(project, group)) return null;
+  const from = new Vector3(...sweep([0, 0], 0));
+  const pace = from.distanceTo(new Vector3(...sweep([0, 0], 1e-3))) / 1e-3 || 1;
+  return ([x, z]: Point): [number, number, number] => sweep([0, z], x / pace);
+}
+
+function linesOf(project: Project, plans: GroupPlan[], sweep: Sweep, leg: number): BufferGeometry {
   const at: number[] = [];
   plans.forEach((plan, i) => {
-    const group = groups[i] as Group;
+    const group = project.groups[i] as Group;
+    const along = placeIn(project, group, sweep);
     const tan = Math.tan((skewOf(group) * Math.PI) / 180);
     for (const { legs } of plan.beams) {
       // Off the section a skewed beam goes as far as it goes forwards, times tan(skew).
       const first = legs[0]?.a[0] ?? 0;
       const l = legs[leg];
       if (!l) continue;
-      for (const [x, z] of [l.a, l.b]) at.push(x, -z, Math.abs(x - first) * tan);
+      for (const p of [l.a, l.b])
+        at.push(...(along ? along(p) : ([p[0], -p[1], Math.abs(p[0] - first) * tan] as const)));
     }
   });
   const lines = new BufferGeometry();
@@ -187,7 +197,9 @@ function sceneOf(project: Project, color: (name: string) => Color): Scene {
   const words = [i18n.t('axis.index'), i18n.t('axis.depth'), i18n.t('axis.scan')] as const;
   const plans = plansOf(project);
   plans.forEach((plan, i) => {
-    const { probe, wedge } = project.groups[i] as Group;
+    const group = project.groups[i] as Group;
+    const { probe, wedge } = group;
+    const along = placeIn(project, group, sweep);
     const wide = wedge?.width ?? probe?.elevation ?? probe?.diameter ?? probe?.width ?? 0.01;
     const paint = new MeshLambertMaterial({
       color: color('accent'),
@@ -198,14 +210,23 @@ function sceneOf(project: Project, color: (name: string) => Color): Scene {
     for (const { body } of plan.shapes)
       scene.add(
         new Mesh(
-          bodyOf([body], ([x, z], t) => [x, -z, (0.5 - t) * wide], 1),
+          bodyOf(
+            [body],
+            (p, t) => {
+              const off = (0.5 - t) * wide;
+              if (!along) return [p[0], -p[1], off];
+              const [x, y, z] = along(p);
+              return [x + off, y, z];
+            },
+            1,
+          ),
           paint,
         ),
       );
   });
   ['leg1', 'leg2', 'leg3', 'leg1', 'leg2', 'leg3', 'leg1', 'leg2'].forEach((name, leg) => {
     const paint = new LineBasicMaterial({ color: color(name), transparent: true, opacity: 0.8 });
-    const lines = new LineSegments(linesOf(plans, project.groups, leg), paint);
+    const lines = new LineSegments(linesOf(project, plans, sweep, leg), paint);
     lines.renderOrder = 1;
     scene.add(lines);
   });

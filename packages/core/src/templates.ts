@@ -86,6 +86,54 @@ export const TEMPLATES = {
     const pit = { ...newFlaw(next, 'corrosion', 'A'), x: 0, width: mm(24), height: mm(3), length: mm(30) };
     return { ...next, groups: [group], flaws: [pit] };
   },
+  immersion: (p) => {
+    const next = part(p, 'plain-plate', { thickness: mm(20) });
+    const water = record<Wedge>('wedge', 'Example water path 25 mm for a 13 mm probe');
+    const group: Group = {
+      ...withKind(newGroup('1', round(), water), 'conventional'),
+      wave: 'L',
+      angle: 0,
+      legTo: 1,
+      offset: mm(-8),
+      scan: 'beam',
+      gateAFrom: mm(3),
+      gateATo: mm(18),
+    };
+    const flat = { ...newFlaw(next, 'lamination', 'A'), x: mm(10), z: mm(10), width: mm(20), length: mm(40) };
+    return { ...next, groups: [group], flaws: [flat] };
+  },
+  through: (p) => {
+    const next = part(p, 'plain-plate', { thickness: mm(40) });
+    const group: Group = {
+      ...withWedge(withKind(newGroup('1', round()), 'through'), null),
+      wave: 'L',
+      angle: 0,
+      offset: mm(-6.5),
+    };
+    const flat = { ...newFlaw(next, 'lamination', 'A'), x: 0, z: mm(20), width: mm(20), length: mm(40) };
+    return { ...next, groups: [group], flaws: [flat] };
+  },
+  along: (p) => {
+    const next = weld(part(p, 'plate'), 'single-v');
+    const group: Group = {
+      ...newGroup('1', array(), arrayWedge()),
+      look: 'along',
+      angleFrom: 40,
+      offset: mm(-27),
+      first: 20,
+      // The corner echo needs the bounce at the far wall. The 45° beam meets the corner.
+      legTo: 2,
+    };
+    const across = {
+      ...newFlaw(next, 'transverse', 'A'),
+      x: 0,
+      y: 0,
+      z: mm(17),
+      height: mm(6),
+      width: mm(8),
+    };
+    return { ...next, groups: [group], flaws: [across] };
+  },
   bolt: (p) => ({
     ...part(p, 'bolt'),
     groups: [end({ ...newGroup('1', round()), travel: mm(15), offset: mm(-14) })],

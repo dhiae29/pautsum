@@ -21,6 +21,7 @@ export default defineConfig({
       testMatch: [
         'analysis.spec.ts',
         'corrosion.spec.ts',
+        'techniques.spec.ts',
         'app.spec.ts',
         'shapes.spec.ts',
         'library.spec.ts',

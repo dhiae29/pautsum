@@ -363,3 +363,23 @@ Known limit: the height in the wall comes from the beams that see the echo over 
 | Smallest wall, share under the limit and share without an echo, by hand | exact |
 
 Compared with the shape that was drawn, not with real steel. The corroded area is a smooth hollow: real pits are rough, and small ones give a weaker echo or none. The pipe is drawn along its axis; an array laid round the pipe is not modelled.
+
+## More techniques (phase 18)
+
+| What | Result |
+|---|---|
+| Speed of water at 20 °C: 1482.38 m/s; highest near 74 °C | within 0.01 m/s |
+| Surface wave: exact roots for Poisson 0 and 1/4 | within 1e-6 m/s |
+| Immersion, 20 mm of water, wall of 10 mm on the wall map | within 0.1 mm |
+| Least water for a wall: wall times speed of water over speed of the part | exact |
+| Through a wall of 40 mm: arrival | within 0.2 mm of the way |
+| Through-transmission: flaw far wider than the beam; edge of the flaw in the middle of the beam | under 5 % left; half left, within 0.05 |
+| TOFD with two arrays: both tips of a 10 mm crack against the times by hand | within 0.3 mm |
+| Parallel TOFD: upper tip at five places against the curve by hand | within 0.3 mm |
+| Lateral wave taken off: far from the flaw; upper tip of a short crack; back wall | under 10 % left; over 80 % left; the same |
+| Along the weld: a transverse crack against the same crack upright in a plate | the same echo |
+| Scan along the weld: corner echo is highest where the 60° beam meets the corner; its path | within 4 mm; within 0.5 mm |
+
+Sources: water: Marczak 1997, coefficients as printed at https://gorbatschow.github.io/SonarDocs/sound_speed_water_marczak.en and in the R package sonar, https://rdrr.io/cran/sonar/man/SpeedOfSoundPureWaterMarczak.html (looked at on 2026-12-23). Surface wave: Rayleigh 1885, the equation in PHYSICS.md W01. Shadow of a flaw: Kirchhoff and the rule of Babinet. TOFD curves: geometry.
+
+Not compared with real steel. Echoes that go back and forth in the water or in the delay line are not in the signals: only the warning speaks of them. The curve of a pipe is left out along the weld.

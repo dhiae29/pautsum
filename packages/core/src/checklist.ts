@@ -9,6 +9,8 @@ export const TECHNIQUE: Record<GroupKind, Technique> = {
   single: 'ut',
   'pitch-catch': 'ut',
   tandem: 'ut',
+  through: 'ut',
+  surface: 'ut',
   sector: 'pa',
   linear: 'pa',
   compound: 'pa',

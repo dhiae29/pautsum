@@ -642,3 +642,39 @@ export const wiggle = ({ re, im, start, dt }: Trace, f0: number): Float64Array =
     const a = 2 * Math.PI * f0 * (start + i * dt);
     return v * Math.cos(a) + (im[i] as number) * Math.sin(a);
   });
+
+/** A piece of a flat plane square to the beam: its middle, size and half its length along the part. */
+export interface Patch {
+  p: Point;
+  size: number;
+  half: number;
+  y: number;
+}
+/**
+ * Sound that goes through a plane between two probes that face each other. By reciprocity what arrives is a sum over
+ * any plane between them, the same sum as for a mirror there and a receiver on the near side. So each piece of a flaw
+ * takes away what it covers of it (Kirchhoff shadow, the rule of Babinet). n: square to the plane.
+ */
+export function throughEchoes(
+  ears: Ears,
+  shots: readonly Shot[],
+  traces: readonly Trace[],
+  patches: readonly Patch[],
+  n: Point,
+  memo: Memo,
+) {
+  const solid = ears.tx.scene.part;
+  const heard = patches.map(({ p, size, half, y }) => {
+    const mirror = faceSpot(solid, [ears.wave, ears.wave], p, n, size, half);
+    return hear(ears, {
+      p,
+      half,
+      y,
+      back(a, b, f) {
+        const s = 2 * (b.dx * n[0] + b.dz * n[1]);
+        return mirror.back(a, { dx: b.dx - s * n[0], dz: b.dz - s * n[1] }, f);
+      },
+    });
+  });
+  addEchoes(ears, shots, traces, heard, anyPair, memo);
+}

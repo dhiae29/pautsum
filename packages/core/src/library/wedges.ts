@@ -14,6 +14,16 @@ const REXOLITE = {
   note: 'The maker prints the cut angle and the outside heights, not the height of the elements or their distance to the front',
 };
 
+/** Pure water at 20 °C: Marczak 1997, the formula in packages/physics/src/techniques.ts. */
+const WATER = {
+  maker: null,
+  source: 'https://gorbatschow.github.io/SonarDocs/sound_speed_water_marczak.en',
+  date: '2026-12-23',
+  reference: 'first',
+  temperature: 20,
+  note: 'Example, not a real product. The speed is that of pure water at 20 °C',
+};
+
 export const WEDGES = [
   ...read(
     null,
@@ -24,8 +34,15 @@ Example wedge 60° shear for 16 elements,EX16,T,60,39,2337,5,25,0,0,30,40,16
 Example wedge 45° shear for a 13 mm probe,EX13,T,45,30.6,2337,10,16,0,0,28,20,20
 Example wedge 60° shear for a 13 mm probe,EX13,T,60,38.6,2337,12,18,0,0,30,20,22
 Example wedge 70° shear for a 13 mm probe,EX13,T,70,42.7,2337,13,19,0,0,32,20,24
-Example TOFD wedge 60° for a 6 mm probe,EX6,L,60,20,2337,8,12,0,0,24,24,16`,
+Example TOFD wedge 60° for a 6 mm probe,EX6,L,60,20,2337,8,12,0,0,24,24,16
+Example delay line 15 mm for a 13 mm probe,EX13,L,0,0,2337,15,8,0,0,16,16,20`,
     { date: null, reference: 'first', note: 'Example, not a real product' },
+  ),
+  ...table(
+    'wedge',
+    `name,fits,wave,nominal_deg,angle_deg,velocity_m/s,height_mm,front_mm,side_mm,roof_deg,length_mm,width_mm,tall_mm
+Example water path 25 mm for a 13 mm probe,EX13,L,0,0,1482,25,8,0,0,16,16,30`,
+    WATER,
   ),
   ...read(
     'Evident (Olympus)',

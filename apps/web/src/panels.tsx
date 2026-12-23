@@ -1,4 +1,4 @@
-import { tfmOnly } from './notes.ts';
+import { noneCounted, tfmOnly } from './notes.ts';
 import {
   emptyRecord,
   PARTS,
@@ -73,9 +73,11 @@ export function StepsPanel() {
     group: groups.length ? t('step.groupCount', { count: groups.length }) : t('step.none'),
     coverage: tfmOnly(groups)
       ? t('step.tfmCoverage')
-      : coverage
-        ? percent(coverage.weld, unit, i18n.language)
-        : t('step.noCoverage'),
+      : noneCounted(groups)
+        ? t('step.notCounted')
+        : coverage
+          ? percent(coverage.weld, unit, i18n.language)
+          : t('step.noCoverage'),
     flaws: flaws.length ? t('step.flawCount', { count: flaws.length }) : t('step.none'),
     signals: t(`choice.signal.correction.${signal.correction}`),
     report: t('step.print'),

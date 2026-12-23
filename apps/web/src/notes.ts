@@ -1,4 +1,12 @@
-import { checkProject, type Check, type Field, type Project, type Units } from '@ultrasim/core';
+import {
+  checkProject,
+  needsFlat,
+  type Check,
+  type Field,
+  type Group,
+  type Project,
+  type Units,
+} from '@ultrasim/core';
 import {
   review,
   reviewSetup,
@@ -15,6 +23,10 @@ import { factText, marked, valueText } from './words.ts';
 
 export type AnyNote = Check | Note | FlawNote | SetupNote | { code: 'gap'; share: number };
 
+/** Does no group count for the coverage? Such as a scan along the weld alone. */
+export const noneCounted = (groups: readonly Group[]) =>
+  groups.length > 0 && groups.every((g) => ['tfm', 'through', 'surface'].includes(g.kind) || needsFlat(g));
+
 /** Only TFM groups: nothing counts as coverage, the sensitivity map shows what they see. */
 export const tfmOnly = (groups: readonly { kind: string }[]) =>
   groups.length > 0 && groups.every((g) => g.kind === 'tfm');
@@ -29,8 +41,8 @@ export const notesOf = (
   ...review(project, plans),
   ...reviewSetup(project, plans),
   ...reviewFlaws(project),
-  // Only TFM groups: nothing is counted, so there is no gap to name either.
-  ...(coverage && coverage.weld < 1 && !tfmOnly(project.groups)
+  // Nothing is counted, so there is no gap to name either.
+  ...(coverage && coverage.weld < 1 && !noneCounted(project.groups)
     ? [{ code: 'gap' as const, share: 1 - coverage.weld }]
     : []),
 ];
@@ -114,6 +126,11 @@ export function noteText(t: TFunction, n: AnyNote, project: Project, unit: Units
         return [
           t('check.rangeShort'),
           t('check.rangeShortDo', { need: factText(n.need, 'length', unit, language) }),
+        ];
+      case 'layerShort':
+        return [
+          t('check.layerShort'),
+          t('check.layerShortDo', { least: factText(n.least, 'length', unit, language) }),
         ];
       case 'flawSmall':
         return [

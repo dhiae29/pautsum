@@ -372,9 +372,17 @@ export const CHOICES = {
     'conventional',
     'pitch-catch',
     'tandem',
+    'through',
+    'surface',
     'tofd',
     'tfm',
   ],
+  /** Across the weld, or along it: for flaws that lie across. */
+  'group.look': ['across', 'along'],
+  /** Where the scan goes: square to the beam, or the way the beam points (parallel scan of TOFD). */
+  'group.scan': ['square', 'beam'],
+  /** The lateral wave of TOFD: left in, or the mean of all signals taken off. */
+  'group.lateral': ['shown', 'removed'],
   'group.wave': ['T', 'L'],
   /** The surface the probe stands on. left and right: an end, or the side of a branch. */
   'group.face': ['top', 'bottom', 'left', 'right'],

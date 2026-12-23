@@ -66,7 +66,8 @@ export function indicationsOf(
   const surfaces = loops.filter((e) => e.role !== 'fusion' && e.role !== 'side');
   const fusion = loops.filter((e) => e.role === 'fusion');
   const pair = isPair(group.kind);
-  if (group.kind === 'tandem' || !(group.gateATo > group.gateAFrom)) return [];
+  // Through-transmission: a flaw is a loss there, not an echo.
+  if (group.kind === 'tandem' || group.kind === 'through' || !(group.gateATo > group.gateAFrom)) return [];
 
   const seen = new Uint8Array(top.length);
   const found: Found[] = [];
@@ -168,3 +169,6 @@ export const equalDisc = (against: number, known: number) => known * 10 ** (agai
  * side of it, and `along` before or behind it.
  */
 export const pointCurve = (half: number, depth: number, along: number) => Math.hypot(half, depth, along);
+/** The same for a parallel scan, across the weld: both probes stand `across` beside the point. */
+export const passCurve = (half: number, depth: number, across: number) =>
+  (Math.hypot(half + across, depth) + Math.hypot(half - across, depth)) / 2;

@@ -1,8 +1,9 @@
-import type { Group, Point, Project } from '@ultrasim/core';
+import type { Point, Project } from '@ultrasim/core';
 import { planGroup, type Beam } from './beams.ts';
 import { size as sizeOf } from './complex.ts';
 import { acrossAt, arriving, fansOf, fieldAt } from './field.ts';
 import { stationsOf, type Mute } from './probe.ts';
+import { lookOf } from './signals.ts';
 
 /** The sound of one beam, on lines across its path (PHYSICS.md 5.2). One frequency: the middle of the pulse. */
 export interface BeamField {
@@ -28,8 +29,8 @@ const LINES = 56;
 const ACROSS = 49;
 
 /** Sound of one beam of a group. A word instead: there is none, and this is why. */
-export function beamField(project: Project, index: number, beamIndex: number): BeamField | Mute {
-  const group = project.groups[index] as Group;
+export function beamField(given: Project, index: number, beamIndex: number): BeamField | Mute {
+  const [project, group] = lookOf(given, index);
   const plan = planGroup(project, group);
   const made = stationsOf(project, group, plan);
   if (typeof made === 'string') return made;

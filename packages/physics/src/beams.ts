@@ -1,6 +1,12 @@
 import {
+  canLookAlong,
+  firesElements,
+  hasTwo,
+  inSeen,
   isArray,
   isPair,
+  needsFlat,
+  seenBy,
   sectionOf,
   usesElements,
   type Edge,
@@ -13,7 +19,16 @@ import {
 } from '@ultrasim/core';
 import { delaysFrom, flatDelays, throughSurface, type Aim, type Element } from './law.ts';
 import { root } from './paths.ts';
-import { flatBetween, nearestTo, standAt, surfaceOf, type Stand, type Surface } from './surface.ts';
+import {
+  flatBetween,
+  levelBetween,
+  nearestTo,
+  standAt,
+  surfaceOf,
+  type Stand,
+  type Surface,
+} from './surface.ts';
+import { surfaceSpeed } from './scatter.ts';
 import { metalOf, trace, type Leg } from './trace.ts';
 import { DEG, ONE_WAY_SPREAD, refract, spread, type Wave } from './waves.ts';
 
@@ -37,6 +52,8 @@ export interface Beam {
   /** Distance of the focus along the beam from the entry, metres. null: not focused. */
   focus: number | null;
   legs: Leg[];
+  /** The surface it stands on, when that is not the one of the group. */
+  face?: Group['face'];
   /** The probe cannot stand between the beam before this one and here: what lies between them is not scanned. */
   afterGap?: true;
 }
@@ -61,7 +78,9 @@ export type Trouble =
   | { code: 'needs'; fields: Field[] }
   /** Angles that this wedge cannot make. */
   | { code: 'noWave'; count: number }
-  | { code: 'zoneOutside' };
+  | { code: 'zoneOutside' }
+  /** This part cannot be looked at along its weld, or scanned the way of the beam. */
+  | { code: 'notAlong' };
 
 export interface GroupPlan {
   wave: Wave;
@@ -261,7 +280,7 @@ function legsFrom(
     cL,
     cT,
     across: (sin * Math.sin(skew * DEG)) / c,
-    legs: isPair(group.kind) ? 1 : group.legTo,
+    legs: isPair(group.kind) || group.kind === 'through' ? 1 : group.legTo,
   });
 }
 
@@ -344,6 +363,8 @@ export function angles({ angleFrom, angleTo, angleStep }: Group): number[] {
 /** The fixed angle of a single probe: worked out from its wedge when that is known, else the typed one. */
 export function fixedAngle(g: Group, c: number): number | null {
   const { wedge } = g;
+  // An array is steered to its angle.
+  if (firesElements(g)) return g.angle;
   return wedge?.angle != null && wedge.velocity != null ? refract(wedge.angle, wedge.velocity, c) : g.angle;
 }
 
@@ -351,7 +372,7 @@ export function fixedAngle(g: Group, c: number): number | null {
 const MOVE = 2e-3;
 
 /** Pairs and tandems stand square to the weld. */
-export const skewOf = (g: Group) => (isPair(g.kind) || g.kind === 'tandem' || g.kind === 'tfm' ? 0 : g.skew);
+export const skewOf = (g: Group) => (hasTwo(g.kind) || g.kind === 'tfm' ? 0 : g.skew);
 
 function settingOf(project: Project, group: Group): Setting | null {
   const both = speeds(project.material, group.wave);
@@ -377,6 +398,17 @@ export function raysBetween(project: Project, group: Group, a: Beam, b: Beam, n:
 
 /** The beams of a group from every place where its probe can stand. */
 export function planGroup(project: Project, group: Group): GroupPlan {
+  if (needsFlat(group)) {
+    const across = inSeen(group);
+    if (canLookAlong(project)) return planGroup(seenBy(project, group), across);
+    return {
+      ...planFree(project, across),
+      shapes: [],
+      beams: [],
+      stand: null,
+      trouble: [{ code: 'notAlong' }],
+    };
+  }
   const plan = planFree(project, group);
   const { sides, faces, obstructions } = project.access;
   const inWay = obstructions.filter((o) => o.face === group.face);
@@ -407,7 +439,7 @@ export function planGroup(project: Project, group: Group): GroupPlan {
   if (plan.stand && !free(plan.stand)) plan.stand = null;
   const all = plan.beams;
   const good = all.map(free);
-  if (isPair(group.kind) || group.kind === 'tandem') {
+  if (hasTwo(group.kind)) {
     // One probe alone hears nothing.
     if (good.includes(false)) [plan.beams, plan.cone] = [[], null];
   } else
@@ -421,7 +453,12 @@ export function planGroup(project: Project, group: Group): GroupPlan {
 function planFree(project: Project, group: Group): GroupPlan {
   const { wave, probe, wedge } = group;
   const { material } = project;
-  const c = (wave === 'L' ? material.cL : material.cT) ?? 0;
+  const bulk = (wave === 'L' ? material.cL : material.cT) ?? 0;
+  // Along a surface: the creeping wave at the speed of L, the surface wave a little slower than shear.
+  const c =
+    group.kind === 'surface' && wave === 'T' && material.cL && material.cT
+      ? surfaceSpeed({ cL: material.cL, cT: material.cT })
+      : bulk;
   const plan: GroupPlan = {
     wave,
     c,
@@ -447,6 +484,7 @@ function planFree(project: Project, group: Group): GroupPlan {
   const set = settingOf(project, group) as Setting;
   const skew = skewOf(group);
   const steered = usesElements(group.kind);
+  const chosen = firesElements(group);
   const row = elementsOf(group);
   const known = row.needs.length === 0;
   if (steered && !known) return stop({ code: 'needs', fields: row.needs });
@@ -458,8 +496,10 @@ function planFree(project: Project, group: Group): GroupPlan {
   };
   const way = group.side === 'before' ? 1 : -1;
   const count = known ? row.at.length : 0;
-  const first = steered ? Math.min(group.first, count) : 1;
-  const active = steered ? Math.min(group.active, count - first + 1) : count;
+  const first = chosen ? Math.min(group.first, count) : 1;
+  const active = chosen ? Math.min(group.active, count - first + 1) : count;
+  /** Is the place of the crystal known? Bare probes with an angle have only an exit point (probe.ts does the same). */
+  const placed = known && (wedge !== null || chosen || group.angle === 0);
   /** The active elements when the first one is `from`. */
   const aperture = (frame: Frame, from: number): Source => {
     const { at, pitch, size } = row;
@@ -504,6 +544,7 @@ function planFree(project: Project, group: Group): GroupPlan {
     } else
       moving((back) => beamOf(set, aperture(frameAt(-way * (group.offset + back), way), first), group.angle));
   } else {
+    if (group.kind === 'surface') return alongSurface();
     const angle = fixedAngle(group, c);
     if (angle === null) return stop({ code: 'noWave', count: 1 });
     const size = known
@@ -514,22 +555,21 @@ function planFree(project: Project, group: Group): GroupPlan {
     /** A beam that enters the part at s. The wedge is put so that it does. */
     const entering = (s: number, towards: 1 | -1, shown: boolean): Beam | null => {
       let frame = frameAt(s, towards);
-      if (known && wedge) {
-        const { middle } = aperture(frame, 1);
+      if (placed) {
+        const { middle } = aperture(frame, first);
         const tan = Math.tan((refract(angle, c, set.c1) ?? 0) * DEG);
         frame = { ...frame, s: s - towards * (middle[0] + middle[1] * tan) };
         frame.stand = standAt(surface, frame.s);
       }
       if (shown && known) addShape(frame);
-      const src: Source =
-        known && wedge
-          ? aperture(frame, 1)
-          : {
-              frame: { ...frame, s, stand: standAt(surface, s) },
-              middle: [0, 0],
-              elements: null,
-              aperture: size,
-            };
+      const src: Source = placed
+        ? aperture(frame, first)
+        : {
+            frame: { ...frame, s, stand: standAt(surface, s) },
+            middle: [0, 0],
+            elements: null,
+            aperture: size,
+          };
       return beamOf(set, src, angle);
     };
     if (group.kind === 'conventional') {
@@ -544,6 +584,13 @@ function planFree(project: Project, group: Group): GroupPlan {
         plan.trouble.push({ code: 'exitPoint' });
         moving((back) => entering(-way * (group.offset + back), way, false));
       }
+    } else if (group.kind === 'through') {
+      if (known && wedge) push(entering(entryOf(frameAt(-way * group.offset, way)), way, true));
+      else push(entering(-way * (group.offset + (size ?? 0) / 2), way, true));
+      const sent = plan.beams[0];
+      const heard = sent && opposite(sent);
+      if (sent && !heard) return stop({ code: 'zoneOutside' });
+      if (heard) plan.beams.push(heard);
     } else if (isPair(group.kind)) {
       const middle = -way * group.offset;
       push(entering(middle - group.pcs / 2, 1, true));
@@ -570,6 +617,76 @@ function planFree(project: Project, group: Group): GroupPlan {
   )
     plan.trouble.push({ code: 'exitOutside' });
   return plan;
+
+  /** Place where the beam of this probe enters the part. */
+  function entryOf(frame: Frame): number {
+    const { middle } = aperture(frame, 1);
+    const tan = Math.tan((refract(fixedAngle(group, c) ?? 0, c, set.c1) ?? 0) * DEG);
+    return frame.s + frame.way * (middle[0] + middle[1] * tan);
+  }
+
+  /** Through-transmission: the same probe on the other side, where the first beam comes out. */
+  function opposite(sent: Beam): Beam | null {
+    const face = { top: 'bottom', bottom: 'top', left: 'right', right: 'left' } as const;
+    const other = face[group.face];
+    const there = surfaceOf(set.section, other);
+    const leg = sent.legs[0];
+    if (!there || !leg) return null;
+    const s = nearestTo(there, leg.b);
+    const at = standAt(there, s);
+    if (!at.on || Math.hypot(at.p[0] - leg.b[0], at.p[1] - leg.b[1]) > 1e-4) return null;
+    const l = Math.hypot(leg.b[0] - leg.a[0], leg.b[1] - leg.a[1]);
+    const back: Point = [(leg.a[0] - leg.b[0]) / l, (leg.a[1] - leg.b[1]) / l];
+    const along = back[0] * at.ahead[0] + back[1] * at.ahead[1];
+    const towards = along < -1e-9 ? -1 : 1;
+    const angle = Math.asin(Math.min(1, Math.abs(along))) / DEG;
+    const ground: Setting = { ...set, surface: there };
+    let frame: Frame = { surface: there, s, way: towards, skew: 0, stand: at };
+    if (placed) {
+      const { middle } = aperture(frame, 1);
+      const tan = Math.tan((refract(angle, c, set.c1) ?? 0) * DEG);
+      const own = s - towards * (middle[0] + middle[1] * tan);
+      frame = { ...frame, s: own, stand: standAt(there, own) };
+    }
+    if (known) addShape(frame);
+    const src: Source = placed
+      ? aperture(frame, 1)
+      : { frame, middle: [0, 0], elements: null, aperture: sent.size };
+    const beam = beamOf(ground, src, angle);
+    return beam && { ...beam, face: other, legs: [{ ...leg, a: leg.b, b: leg.a }] };
+  }
+
+  /** One beam along the surface, up to where it stops being level, half a metre at most. */
+  function alongSurface(): GroupPlan {
+    if (refract(90, c, set.c1) === null && wedge) return stop({ code: 'noWave', count: 1 });
+    const front = -way * group.offset;
+    if (known) addShape(frameAt(front, way));
+    const on = surface as Surface;
+    const start = standAt(on, front);
+    let far = 0;
+    while (
+      far < 0.5 &&
+      standAt(on, front + way * (far + 1e-3)).on &&
+      levelBetween(on, front, front + way * (far + 1e-3))
+    )
+      far += 1e-3;
+    if (!start.on || far === 0) return stop({ code: 'overCap' });
+    const end = standAt(on, front + way * far);
+    plan.beams.push({
+      angle: 90,
+      elements: null,
+      from: start.p,
+      entry: start.p,
+      s: front,
+      wedgePath: 0,
+      stand: front,
+      way,
+      size: null,
+      focus: null,
+      legs: [{ a: start.p, b: end.p, wave, length: far, angle: 90, end: 'scan' } as Leg],
+    });
+    return plan;
+  }
 
   function moving(at: (back: number) => Beam | null) {
     const n = group.travel > 0 ? Math.min(200, Math.max(1, Math.ceil(group.travel / MOVE))) : 0;
@@ -642,7 +759,7 @@ function tandem(set: Setting, way: 1 | -1, angle: number, depth: number) {
 
 /** Firing delays of a steered beam, seconds, one for each active element. null: this beam has none. */
 export function delaysOf(project: Project, group: Group, beam: Beam): number[] | null {
-  if (!isArray(group.kind) || !beam.elements) return null;
+  if ((!isArray(group.kind) && !isPair(group.kind)) || !beam.elements) return null;
   const row = elementsOf(group);
   if (row.needs.length) return null;
   const { material } = project;
@@ -665,8 +782,7 @@ export function delaysOf(project: Project, group: Group, beam: Beam): number[] |
       : null;
     return flatDelays(used, beam.angle, focus, c1, c);
   }
-  const way = group.side === 'before' ? 1 : -1;
-  const s0 = -way * (group.offset + (group.wedge?.front ?? 0));
+  const { stand: s0, way } = beam;
   const frame: Frame = { surface, s: s0, way, skew: 0, stand: standAt(surface, s0) };
   const leg = beam.legs[0] as Leg;
   const l = Math.hypot(leg.b[0] - leg.a[0], leg.b[1] - leg.a[1]);

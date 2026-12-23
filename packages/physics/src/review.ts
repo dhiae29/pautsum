@@ -1,4 +1,12 @@
-import { flawShape, flawSize, isArray, sectionOf, type Group, type Project } from '@ultrasim/core';
+import {
+  looksAlong,
+  flawShape,
+  flawSize,
+  isArray,
+  sectionOf,
+  type Group,
+  type Project,
+} from '@ultrasim/core';
 import type { Beam, GroupPlan, Trouble } from './beams.ts';
 import { keptShare } from './trace.ts';
 import { DEG, gratingLobe, refract } from './waves.ts';
@@ -91,7 +99,8 @@ export function reviewFlaws(project: Project): FlawNote[] {
   );
   return project.flaws.flatMap((flaw, i): FlawNote[] => {
     if (!flawShape(section, flaw)) return [{ flaw: i, code: 'flawOutside' }];
-    if (flaw.kind === 'transverse') return [{ flaw: i, code: 'flawFlatOn' }];
+    if (flaw.kind === 'transverse' && !project.groups.some((g) => looksAlong(project, g)))
+      return [{ flaw: i, code: 'flawFlatOn' }];
     // The hole has an exact answer for every size.
     return !['hole', 'porosity', 'poreLine'].includes(flaw.kind) && flawSize(flaw) < least
       ? [{ flaw: i, code: 'flawSmall', least }]

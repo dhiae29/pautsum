@@ -1,4 +1,5 @@
 import {
+  needsFlat,
   isPair,
   arcOf,
   fusedOf,
@@ -121,7 +122,10 @@ export interface Coverage {
   haz: number | null;
   faces: FaceResult[];
   /** Groups that were not counted, and why. */
-  skipped: { group: number; why: 'oneBeam' | 'oneZone' | 'noPulse' | 'tfm' }[];
+  skipped: {
+    group: number;
+    why: 'oneBeam' | 'oneZone' | 'noPulse' | 'tfm' | 'along' | 'through' | 'surface';
+  }[];
 }
 
 /** Rules that are not applied, to find out why a place was not reached (missed.ts). */
@@ -162,6 +166,9 @@ export function coverageOf(
     // TFM has no beams: its sensitivity map shows what it sees.
     if (group.kind === 'tfm') return void skipped.push({ group: index, why: 'tfm' });
     if (!beams.length) return;
+    if (needsFlat(group)) return void skipped.push({ group: index, why: 'along' });
+    if (group.kind === 'through') return void skipped.push({ group: index, why: 'through' });
+    if (group.kind === 'surface') return void skipped.push({ group: index, why: 'surface' });
     if (isPair(group.kind)) {
       if (!seePair(project, group, plan, grid, see, loose.deadZones))
         skipped.push({ group: index, why: 'noPulse' });

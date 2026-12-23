@@ -1,4 +1,4 @@
-import { isArray, isPair, sectionOf, type Group, type Project } from '@ultrasim/core';
+import { firesElements, hasTwo, sectionOf, type Group, type Project } from '@ultrasim/core';
 import { delaysOf, elementsOf, place, type Beam, type Frame, type GroupPlan, type Row } from './beams.ts';
 import type { Pulse, Shot } from './echo.ts';
 import type { Scene, Strip } from './fan.ts';
@@ -52,7 +52,8 @@ export function stationsOf(project: Project, group: Group, plan: GroupPlan): Sta
   const { probe, wedge } = group;
   const { material } = project;
   if (!probe?.frequency || (!plan.beams.length && !plan.stand)) return 'noBeams';
-  if (group.skew !== 0 && !isPair(group.kind) && group.kind !== 'tandem') return 'skew';
+  if (group.skew !== 0 && !hasTwo(group.kind)) return 'skew';
+  if (group.kind === 'surface') return 'kind';
   if (probe.kind === 'curved' || probe.kind === 'annular') return 'kind';
   if (!material.cL || material.cT === null) return 'noBeams';
   if (material.density === null) return 'noDensity';
@@ -99,9 +100,10 @@ export function stationsOf(project: Project, group: Group, plan: GroupPlan): Sta
   if (dual && !leaning) filled.add('dual');
 
   /** The probe with its reference point at a place. */
-  const emitter = (beam: Pick<Beam, 'stand' | 'way'>): Emitter => {
-    const stand = standAt(surface, beam.stand);
-    const frame: Frame = { surface, s: beam.stand, way: beam.way, skew: 0, stand };
+  const emitter = (beam: Pick<Beam, 'stand' | 'way' | 'face'>): Emitter => {
+    const on = beam.face ? (surfaceOf(section, beam.face) as Surface) : surface;
+    const stand = standAt(on, beam.stand);
+    const frame: Frame = { surface: on, s: beam.stand, way: beam.way, skew: 0, stand };
     const { wedge: w } = group;
     const scene: Scene = {
       metal: metalOf(section),
@@ -122,7 +124,7 @@ export function stationsOf(project: Project, group: Group, plan: GroupPlan): Sta
       scene,
       strips: known
         ? stripsOf(frame, row, along, half, round, pulse, plastic, part, group)
-        : exitStrips(surface, beam as Beam, along, half, round, pulse, plan.c),
+        : exitStrips(on, beam as Beam, along, half, round, pulse, plan.c),
       round,
       side: 0,
       slant: 0,
@@ -147,7 +149,7 @@ export function stationsOf(project: Project, group: Group, plan: GroupPlan): Sta
       // The strips lie along the surface. A flat front leaves them when each fires as the front passes.
       const sin = Math.sin(beam.angle * DEG) / plan.c;
       const delays = Float64Array.from(e.strips, (s) => {
-        const stand = standAt(surface, beam.s);
+        const stand = standAt(beam.face ? (surfaceOf(section, beam.face) as Surface) : surface, beam.s);
         const x = (s.p[0] - stand.p[0]) * stand.ahead[0] + (s.p[1] - stand.p[1]) * stand.ahead[1];
         return beam.way * x * sin;
       });
@@ -156,8 +158,8 @@ export function stationsOf(project: Project, group: Group, plan: GroupPlan): Sta
     const delays = new Float64Array(count);
     const weights = new Float64Array(count);
     const [first, last] = beam.elements ?? [1, count];
-    const own = isArray(group.kind) ? delaysOf(project, group, beam) : null;
-    const heights = isArray(group.kind) ? weightsOf(group, first, last) : null;
+    const own = firesElements(group) ? delaysOf(project, group, beam) : null;
+    const heights = firesElements(group) ? weightsOf(group, first, last) : null;
     for (let i = first; i <= last; i++) {
       weights[i - 1] = heights?.[i - first] ?? 1;
       delays[i - 1] = own?.[i - first] ?? 0;
@@ -173,7 +175,7 @@ export function stationsOf(project: Project, group: Group, plan: GroupPlan): Sta
   if (plan.stand) {
     const [tx, rx] = sides(emitter(plan.stand));
     stations.push({ tx, rx, shots: [], beams: [], zero: [] });
-  } else if (isPair(group.kind) || group.kind === 'tandem') {
+  } else if (hasTwo(group.kind)) {
     const [a, b] = plan.beams;
     if (!a || !b) return 'noBeams';
     const [tx, rx] = [emitter(a), emitter(b)];

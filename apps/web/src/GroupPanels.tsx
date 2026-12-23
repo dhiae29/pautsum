@@ -1,4 +1,5 @@
 import {
+  hasTwo,
   isArray,
   isPair,
   MOST_DEAD,
@@ -77,10 +78,10 @@ function GroupList() {
               className={button}
               disabled={full}
               onClick={() =>
-                add(isPair(now.kind) ? now : { ...now, side: now.side === 'before' ? 'after' : 'before' })
+                add(hasTwo(now.kind) ? now : { ...now, side: now.side === 'before' ? 'after' : 'before' })
               }
             >
-              {t(isPair(now.kind) ? 'group.copySame' : 'group.copy')}
+              {t(hasTwo(now.kind) ? 'group.copySame' : 'group.copy')}
             </button>
             <button
               className={button}

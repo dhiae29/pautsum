@@ -96,6 +96,7 @@
     "noWeldText": "This component has no weld. Choose a plate, pipe, joint or nozzle to draw one.",
     "noCoverage": "no beams yet",
     "tfmCoverage": "TFM: see its sensitivity map",
+    "notCounted": "not counted",
     "print": "print, PDF or Word",
     "groupCount_one": "{{count}} group",
     "groupCount_other": "{{count}} groups",
@@ -266,6 +267,9 @@
     "group.wave": "Wave",
     "group.face": "Probe stands on",
     "group.side": "Probe is",
+    "group.look": "Beam looks",
+    "group.scan": "Scan goes",
+    "group.lateral": "Lateral wave",
     "group.offset": "Centre to probe front",
     "group.travel": "Moves back by",
     "group.skew": "Skew",
@@ -506,7 +510,11 @@
     "noFocus": "The focus is too far away: low beam quality",
     "noFocusDo": "Beyond the near field, about {{near}} here, a beam cannot focus. Focus nearer, or use a larger aperture",
     "rangeShort": "The range is too short",
-    "rangeShortDo": "A gate or a counted leg ends at {{need}}. Make the range at least that long, or 0"
+    "rangeShortDo": "A gate or a counted leg ends at {{need}}. Make the range at least that long, or 0",
+    "notAlong": "This part cannot be scanned like this",
+    "notAlongDo": "A beam along the weld, or a scan the way of the beam, needs a butt weld or a wall without a weld",
+    "layerShort": "The way through water or delay line is too short",
+    "layerShortDo": "The second echo of the surface comes before the back wall. Use at least {{least}}"
   },
   "signals": {
     "label": "Signals",
@@ -518,7 +526,7 @@
       "skew": "No signals: the model cannot turn a probe sideways yet. Set the skew to 0.",
       "noDensity": "No signals: the density or a speed of the material is not known. Fill it in under Material.",
       "noSize": "No signals: the frequency or the size of the probe is not known. Fill it in under Probe and wedge.",
-      "kind": "No signals: curved and annular arrays are not in this model yet.",
+      "kind": "No signals: curved and annular arrays, and waves along the surface, are not in this model yet.",
       "noBeams": "No signals: there is no beam in the part here. See Checks.",
       "failed": "No signals: the app made a mistake while working them out. Change a value to try again."
     },
@@ -530,11 +538,15 @@
       "loss": "No loss numbers for this material: the part takes nothing away."
     },
     "interrupted": "No lateral wave: the surface between the probes is not flat.",
+    "turned": "The weld is taken as ground flush, and a curved wall as flat.",
+    "flush": "The weld is taken as ground flush.",
+    "lateralOff": "The mean of the whole scan is taken off, up to the back wall. A flaw as long as the scan goes with it.",
     "model": "Signal model. Echoes of the same wave only. No test on real steel yet.",
     "about": "What these signals are",
     "beam": "Beam {{n}} of {{count}}, {{angle}}",
     "oneBeam": "One beam, {{angle}}",
     "place": "Along the weld {{at}}",
+    "placeAcross": "Across the weld {{at}}",
     "ascan": "A-scan",
     "ascanLabel": "A-scan of beam {{n}}. Arrow keys move mark 1, with Shift mark 2.",
     "scan": {
@@ -542,6 +554,7 @@
       "linear": "E-scan",
       "across": "B-scan",
       "along": "Along the weld",
+      "crosswise": "Across the weld",
       "tofd": "TOFD image",
       "top": "C-scan",
       "side": "D-scan",
@@ -554,6 +567,10 @@
       "sector": "Cross-section at this place. Click to choose a beam.",
       "along": "This beam at every place along the weld. Click to choose a place.",
       "tofd": "Both probes move along the weld. Grey is zero.",
+      "parallel": "Both probes move across the weld. A tip draws a curve: its top is where the pair stands over the flaw.",
+      "crosswise": "This beam at every place across the weld. Click to choose a place.",
+      "moving": "The probe moves the way its beam points. A flaw draws a slope or a curve. Click to choose a place.",
+      "through": "Sound that comes through the wall at every place along the part. A flaw takes some of it away. Half the way is shown as the path.",
       "top": "Highest echo in gate A: every beam at every place.",
       "side": "Highest echo at each depth, over all beams.",
       "end": "Highest echo of the whole scan, seen from the end of the weld. Click to choose a beam.",
@@ -734,8 +751,22 @@
       "conventional": "Single probe",
       "pitch-catch": "Pitch-catch",
       "tandem": "Tandem",
+      "through": "Through-transmission",
+      "surface": "Surface or creeping wave",
       "tofd": "TOFD",
       "tfm": "TFM (full matrix)"
+    },
+    "group.look": {
+      "across": "Across the weld",
+      "along": "Along the weld"
+    },
+    "group.scan": {
+      "square": "Square to the beam",
+      "beam": "The way the beam points"
+    },
+    "group.lateral": {
+      "shown": "Left in",
+      "removed": "Taken off"
     },
     "group.paths": {
       "T-T": "T-T",
@@ -1061,6 +1092,9 @@
     "skip_oneZone": "Group {{name}}: a tandem pair looks at one depth only. It is not counted.",
     "skip_noPulse": "Group {{name}}: not counted, because the bandwidth or the size of the probe is not known.",
     "skip_tfm": "Group {{name}}: TFM has no beams and is not counted here. Its sensitivity map shows what it sees.",
+    "skip_along": "Group {{name}}: it looks along the weld, or its scan goes the way of the beam. It is not counted.",
+    "skip_through": "Group {{name}}: through-transmission shows a loss, not a place. It is not counted.",
+    "skip_surface": "Group {{name}}: a wave along the surface does not go into the weld. It is not counted.",
     "showBeams": "Beams",
     "showCoverage": "Coverage",
     "faceFlat": "Flat, x {{from}} to {{to}}",
@@ -1232,7 +1266,13 @@
     "tfm": "Plate, TFM",
     "tfmText": "TFM from both sides, 64 elements",
     "corrosion": "Pipe wall, corrosion map",
-    "corrosionText": "0° array on a pipe without a weld, one corroded area on the inside"
+    "corrosionText": "0° array on a pipe without a weld, one corroded area on the inside",
+    "immersion": "Plate, immersion",
+    "immersionText": "Straight beam through 25 mm of water, one lamination",
+    "through": "Plate, through-transmission",
+    "throughText": "Two probes that face each other, one lamination",
+    "along": "Plate, scan along the weld",
+    "alongText": "Sector scan along a weld that is ground flush, one transverse crack"
   },
   "report": {
     "text": "A report with the drawing, the groups, the coverage and the warnings. Your browser prints it, or saves it as PDF. The Word file has the same content, and you can change it.",

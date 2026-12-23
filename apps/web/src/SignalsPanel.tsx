@@ -1,4 +1,4 @@
-import { isPair, sizeOf } from '@ultrasim/core';
+import { isPair, needsFlat, runsAcross, scansBeam, sizeOf } from '@ultrasim/core';
 import { equalDisc, gatesOf, halfDrop, heights, readGate, signalAt, type Beam } from '@ultrasim/physics';
 import { useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -105,7 +105,7 @@ function Readings(look: Look) {
           })}
         </tbody>
       </table>
-      {!pair && group.gateATo > group.gateAFrom && (
+      {!pair && !needsFlat(group) && group.kind !== 'through' && group.gateATo > group.gateAFrom && (
         <p className="mt-2 flex items-center gap-2 border-t border-line pt-1">
           <DropChoice />
           <span className="text-mute">
@@ -131,6 +131,10 @@ function Readings(look: Look) {
 
 /** Which pictures make sense for this technique. */
 function scansFor({ group, screen, project, scans }: Shown): Scan[] {
+  // Through-transmission: a flaw is a loss there, so there is no list of echoes.
+  if (group.kind === 'through') return ['along'];
+  if (needsFlat(group))
+    return screen.signals.beams > 1 && !scansBeam(group) ? ['sector', 'along', 'top'] : ['along'];
   if (isPair(group.kind)) return ['along', 'list'];
   if (group.kind === 'tandem') return ['along', 'top'];
   const merged: Scan[] = project.groups.filter(isMerged).length > 1 ? ['merged'] : [];
@@ -144,7 +148,7 @@ function Panel({ shown, stale }: { shown: Shown; stale: boolean }) {
   const { beam: wantedBeam, place: wantedPlace, scan: wantedScan, zoom, marks } = useUi();
   const axis = usePrefs((s) => s.axis);
   const unit = usePrefs((s) => s.unit);
-  const { group, plan, screen, places } = shown;
+  const { group, plan, screen, places, project } = shown;
   const { beams, filled, lateral } = screen.signals;
   const beam = Math.min(wantedBeam, beams - 1);
   const place = placeNow(shown, wantedPlace);
@@ -177,7 +181,21 @@ function Panel({ shown, stale }: { shown: Shown; stale: boolean }) {
   // A cross-section made by steering, by stepping along the array, or by moving the probe has its own name.
   const across = { linear: 'linear', conventional: 'across' } as const;
   const nameOf = (s: Scan) =>
-    s === 'sector' ? (across[group.kind as 'linear'] ?? s) : s === 'along' && tofd ? 'tofd' : s;
+    s === 'sector'
+      ? (across[group.kind as 'linear'] ?? s)
+      : s !== 'along'
+        ? s
+        : tofd
+          ? 'tofd'
+          : runsAcross(group)
+            ? 'crosswise'
+            : s;
+  const captionOf = () => {
+    if (scan !== 'along') return scan;
+    if (group.kind === 'through') return 'through';
+    if (tofd) return scansBeam(group) ? 'parallel' : 'tofd';
+    return scansBeam(group) ? 'moving' : runsAcross(group) ? 'crosswise' : scan;
+  };
   const plot = 'flex min-h-52 flex-1 flex-col border-line bg-field @3xl:min-h-0';
   return (
     <>
@@ -201,7 +219,9 @@ function Panel({ shown, stale }: { shown: Shown; stale: boolean }) {
         </label>
         <label className="flex items-center gap-2">
           <span className="num min-w-40">
-            {t('signals.place', { at: text(alongOf(shown, place), 'length') })}
+            {t(runsAcross(group) ? 'signals.placeAcross' : 'signals.place', {
+              at: text(alongOf(shown, place), 'length'),
+            })}
           </span>
           <input
             type="range"
@@ -273,7 +293,11 @@ function Panel({ shown, stale }: { shown: Shown; stale: boolean }) {
       </div>
       <div className="border-t border-line bg-panel px-2 py-1 text-xs text-mute">
         <p>
-          {t(`signals.caption.${scan === 'along' && tofd ? 'tofd' : scan}`)} {t('signals.model')}
+          {t(`signals.caption.${captionOf()}`)}{' '}
+          {needsFlat(group) &&
+            (project.weld || group.look === 'along') &&
+            t(group.look === 'along' ? 'signals.turned' : 'signals.flush')}{' '}
+          {tofd && group.lateral === 'removed' && t('signals.lateralOff')} {t('signals.model')}
         </p>
         {wall?.least && (
           <p data-testid="wall" className="text-ink">

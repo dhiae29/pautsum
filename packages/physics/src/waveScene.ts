@@ -2,6 +2,7 @@ import { boxOf, flawShape, metalAt, sectionOf, type Point, type Project, type Se
 import { planGroup } from './beams.ts';
 import type { Pulse } from './echo.ts';
 import type { Mute } from './probe.ts';
+import { lookOf } from './signals.ts';
 import { WAVE_DT, type Wave2D, type WaveGrid } from './wave.ts';
 import type { Wave } from './waves.ts';
 
@@ -48,10 +49,11 @@ const EDGE = 10;
 const AIR = 4;
 const PICTURES = 300;
 
-export function waveScene(project: Project, index: number, ask: WaveAsk): WaveScene | Mute {
-  const group = project.groups[index];
+export function waveScene(whole: Project, index: number, ask: WaveAsk): WaveScene | Mute {
+  if (!whole.groups[index]) return 'noBeams';
+  const [project, group] = lookOf(whole, index);
   const { material } = project;
-  if (!group?.probe?.frequency || !material.cL || material.cT === null) return 'noBeams';
+  if (!group.probe?.frequency || !material.cL || material.cT === null) return 'noBeams';
   if (material.density === null) return 'noDensity';
   const plan = planGroup(project, group);
   const beam = plan.beams[ask.beam ?? Math.floor(plan.beams.length / 2)];

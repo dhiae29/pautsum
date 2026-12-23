@@ -1,6 +1,6 @@
 import { isPair, seeded, type Drop, type Group, type Project } from '@ultrasim/core';
 import type { Beam, GroupPlan } from './beams.ts';
-import type { GroupSignals } from './signals.ts';
+import { placesOf, type GroupSignals } from './signals.ts';
 
 /**
  * What an instrument does with the echoes: gain, TCG, noise and gates. All heights are in per cent of the screen. The
@@ -20,6 +20,8 @@ export interface Screen {
   noise: Float32Array;
   /** Height of the noise for each sample of each beam. */
   grain: Float32Array;
+  /** The mean of all places, taken off every signal: what is the same everywhere goes. Up to the back wall. */
+  mean?: Signal;
 }
 
 const NOISE_LENGTH = 16384;
@@ -77,18 +79,38 @@ export function screenOf(project: Project, group: Group, signals: GroupSignals):
       grain[i] = level * h * (signals.disc ? far : Math.sqrt(far));
     }
   }
-  return { signals, scale, gain, noise: noiseOf(), grain };
+  const screen: Screen = { signals, scale, gain, noise: noiseOf(), grain };
+  if (group.kind === 'tofd' && group.lateral === 'removed') screen.mean = meanOf(screen, project, group);
+  return screen;
+}
+
+/** Mean signal of the whole scan. It ends two waves before the back wall, which stays as it is. */
+function meanOf(screen: Screen, project: Project, group: Group): Signal {
+  const { samples, dt, c, f0 } = screen.signals;
+  const places = placesOf(project);
+  const [re, im] = [new Float32Array(samples), new Float32Array(samples)];
+  const wall = 'thickness' in project.part ? project.part.thickness : Infinity;
+  const end = Math.min(samples, ((2 * Math.hypot(group.pcs / 2, wall)) / c - 2 / f0) / dt);
+  for (let p = 0; p < places; p++) {
+    const s = signalAt(screen, 0, p);
+    for (let k = 0; k < end; k++) {
+      re[k] = (re[k] as number) + (s.re[k] as number) / places;
+      im[k] = (im[k] as number) + (s.im[k] as number) / places;
+    }
+  }
+  return { re, im };
 }
 
 /** One signal on the screen, carrier taken out, at one place of the scan. null as the place: all flaws in the middle. */
-export function signalAt({ signals, gain, noise, grain }: Screen, beam: number, place: number) {
+export function signalAt({ signals, gain, noise, grain, mean }: Screen, beam: number, place: number) {
   const { samples, walls, flaws } = signals;
   const from = beam * samples;
   const re = new Float32Array(samples);
   const im = new Float32Array(samples);
   re.set(walls.re.subarray(from, from + samples));
   im.set(walls.im.subarray(from, from + samples));
-  for (const { sheet, along } of flaws) {
+  for (const { sheet: still, along, each } of flaws) {
+    const sheet = each?.[place] ?? still;
     const [u, v] = [along[2 * place] as number, along[2 * place + 1] as number];
     if (Math.abs(u) + Math.abs(v) < 1e-5) continue;
     for (let k = 0; k < samples; k++) {
@@ -117,6 +139,9 @@ export function signalAt({ signals, gain, noise, grain }: Screen, beam: number, 
     const a = gain[from + k] as number;
     re[k] = (re[k] as number) * a;
     im[k] = (im[k] as number) * a;
+    if (!mean) continue;
+    re[k] = (re[k] as number) - (mean.re[k] as number);
+    im[k] = (im[k] as number) - (mean.im[k] as number);
   }
   return { re, im };
 }
@@ -326,7 +351,7 @@ const STRAIGHT = 5;
 /** Do all beams of this group look straight down, so that an echo gives the wall under the probe? */
 export const mapsWall = (group: Group, plan: GroupPlan) =>
   !isPair(group.kind) &&
-  group.kind !== 'tandem' &&
+  !['tandem', 'through', 'surface'].includes(group.kind) &&
   group.kind !== 'tfm' &&
   plan.beams.length > 0 &&
   plan.beams.every((b) => Math.abs(b.angle) <= STRAIGHT);

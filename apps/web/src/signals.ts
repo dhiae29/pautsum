@@ -1,4 +1,4 @@
-import { isPair, type Group, type Point, type Project } from '@ultrasim/core';
+import { hasTwo, needsFlat, seenBy, type Group, type Point, type Project } from '@ultrasim/core';
 import {
   heights,
   placeOn,
@@ -20,7 +20,8 @@ import { activeIndex, sameResults, useProject } from './store.ts';
 import { usePrefs, useUi } from './ui.ts';
 
 /** Can a picture in the cross-section be made of this group? */
-export const isMerged = ({ kind }: Group) => !isPair(kind) && kind !== 'tandem' && kind !== 'tfm';
+export const isMerged = (g: Group) =>
+  !hasTwo(g.kind) && g.kind !== 'tfm' && g.kind !== 'surface' && !needsFlat(g);
 
 interface Signals {
   /** The last answer. It can belong to an older project: compare `of`. */
@@ -178,7 +179,7 @@ function showOf(result: Signals['result'], of: Project | null, index: number): S
   if (!shown) {
     shown = {
       scans: result,
-      project: of,
+      project: seenBy(of, group),
       group,
       plan: plansOf(of)[index] as GroupPlan,
       screen: screenOf(of, group, result.signals),

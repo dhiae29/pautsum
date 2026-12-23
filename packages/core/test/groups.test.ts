@@ -72,6 +72,8 @@ test('only fields that mean something are shown', () => {
   expect(groupFields({ ...g, focusOn: 'depth' })).toContain('group.focus');
   expect(groupFields(newGroup('1', tofd))).toEqual([
     'group.kind',
+    'group.scan',
+    'group.lateral',
     'group.face',
     'group.offset',
     'group.pcs',
