@@ -352,3 +352,14 @@ Not checked: real flaws. The echoes of the simple models can be far from those o
 Sources: DGS as the size of a flat-bottom hole at the same distance, and the fall with the square of the distance: https://ims.evidentscientific.com/en/learn/ndt-tutorials/flaw-detection/dgs-avg and https://attar.com.au/discontinuity-sizing-reflectivity-curves-and-distance-gain-size-dgs (looked at on 2026-12-23, through a search summary). The echo grows with the area of a small flat reflector: case S06. Colour scale "even brightness": Green 2011, Bulletin of the Astronomical Society of India 39, 289.
 
 Known limit: the height in the wall comes from the beams that see the echo over the drop. For flaws smaller than the beam it is the size of the beam (a 3 mm lack of fusion reads 4.9 mm in the plate template). TOFD tips are better.
+
+## Corrosion (phase 17)
+
+| What | Result |
+|---|---|
+| Even wall of 10 mm, every place of the map | within 0.1 mm |
+| Corroded area 1, 2, 3 and 5 mm deep in a 10 mm wall: smallest wall | within 0.1 mm |
+| Lamination at 4 mm; stepwise cracks at 3.5, 4.5, 5.5 and 6.5 mm | within 0.1 mm |
+| Smallest wall, share under the limit and share without an echo, by hand | exact |
+
+Compared with the shape that was drawn, not with real steel. The corroded area is a smooth hollow: real pits are rough, and small ones give a weaker echo or none. The pipe is drawn along its axis; an array laid round the pipe is not modelled.

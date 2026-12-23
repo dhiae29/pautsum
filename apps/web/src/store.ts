@@ -1,4 +1,5 @@
 import {
+  isPair,
   defaultProject,
   findProblem,
   frameOn,
@@ -225,10 +226,16 @@ const SIGNAL_FIELDS = [
   'noise',
   'length',
   'step',
+  'wallLimit',
 ].map((k) => `signal.${k}`);
 /** The flat reflector is asked for only when it is the reference. */
-export const signalFields = ({ signal }: Project) =>
-  SIGNAL_FIELDS.filter((f) => f !== 'signal.disc' || signal.correction === 'dgs');
+export const signalFields = ({ signal, groups }: Project) =>
+  SIGNAL_FIELDS.filter(
+    (f) =>
+      (f !== 'signal.disc' || signal.correction === 'dgs') &&
+      // A wall map needs a group that can look straight down.
+      (f !== 'signal.wallLimit' || groups.some((g) => g.wave === 'L' && !isPair(g.kind))),
+  );
 const MATERIAL_FIELDS = [
   'group',
   'cL',

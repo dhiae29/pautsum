@@ -1,3 +1,4 @@
+import { newFlaw } from './flaws.ts';
 import { newGroup, withKind, withWedge, type Group } from './groups.ts';
 import { LIBRARY, type Probe, type Wedge } from './library/index.ts';
 import { PARTS, WELDS, type PartKind, type WeldKind } from './parts.ts';
@@ -69,6 +70,22 @@ export const TEMPLATES = {
       i ? { ...g, offset: mm(62) } : g,
     ),
   }),
+  corrosion: (p) => {
+    const next = part(p, 'plain-pipe');
+    const group: Group = {
+      ...withKind(newGroup('1', array()), 'linear'),
+      wave: 'L',
+      angle: 0,
+      active: 8,
+      legTo: 1,
+      offset: mm(-19),
+      gateAFrom: mm(2),
+      gateATo: mm(12),
+      gateALevel: 20,
+    };
+    const pit = { ...newFlaw(next, 'corrosion', 'A'), x: 0, width: mm(24), height: mm(3), length: mm(30) };
+    return { ...next, groups: [group], flaws: [pit] };
+  },
   bolt: (p) => ({
     ...part(p, 'bolt'),
     groups: [end({ ...newGroup('1', round()), travel: mm(15), offset: mm(-14) })],

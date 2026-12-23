@@ -69,7 +69,17 @@ function sweepOf(project: Project): { sweep: Sweep; steps: number; keep: (p: Poi
       keep: () => 1,
     };
   }
-  if (['pipe-girth', 'counterbore', 'reducer', 'head', 'flange-slip-on', 'flange-socket'].includes(part.kind))
+  if (
+    [
+      'pipe-girth',
+      'counterbore',
+      'reducer',
+      'head',
+      'flange-slip-on',
+      'flange-socket',
+      'plain-pipe',
+    ].includes(part.kind)
+  )
     return turned((part as { od: number }).od / 2);
   if (part.kind === 'shaft' || part.kind === 'bolt' || part.kind === 'stud') {
     const zs = sectionOf(project).solids.flatMap((loop) => loop.map((e) => e.a[1]));

@@ -105,6 +105,8 @@ export const projectSchema = z
         /** Scan along the weld: its length, with the middle at 0, and the step. */
         length: ranged('signal.length'),
         step: ranged('signal.step'),
+        /** Files made before the wall map do not have it. */
+        wallLimit: ranged('signal.wallLimit').default(0),
         prf: ranged('signal.prf'),
         averages: ranged('signal.averages').int(),
         sampling: ranged('signal.sampling'),
@@ -142,6 +144,7 @@ const SIGNAL: Project['signal'] = {
   noise: 40,
   length: mm(100),
   step: mm(1),
+  wallLimit: 0,
   prf: 1000,
   averages: 1,
   sampling: 100e6,

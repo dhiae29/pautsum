@@ -55,6 +55,8 @@ export const PARTS = {
     knuckleRadius: mm(170),
     crownRadius: mm(900),
   },
+  'plain-plate': { thickness: mm(10), width: mm(200) },
+  'plain-pipe': { od: mm(219.1), thickness: mm(10), width: mm(200) },
   't-joint': { thickness: mm(25), width: mm(200), branchThickness: mm(20), branchHeight: mm(80) },
   'y-joint': {
     thickness: mm(25),

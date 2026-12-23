@@ -6,6 +6,7 @@ import {
   pointCurve,
   readGate,
   signalAt,
+  wallNumbers,
   waveAt,
   type Beam,
   type Signal,
@@ -277,6 +278,18 @@ function nearestBeam({ plan }: Shown, [x, z]: readonly [number, number]): number
 /** Pictures that lie in the cross-section. */
 const inSection = (scan: Scan) => scan === 'sector' || scan === 'end' || scan === 'merged';
 
+/** Colours of the wall map: the thinnest place, or the limit when that is thinner, is 100 %. */
+export function wallScale(shown: Shown) {
+  const { wall } = shown.scans;
+  if (!wall) return null;
+  const limit = shown.project.signal.wallLimit;
+  const numbers = wallNumbers(wall, shown.screen.signals.beams, limit);
+  const thin = Math.min(numbers.least?.wall ?? 0, limit || Infinity);
+  // An even wall is no wall loss: without this its last hundredth of a millimetre would fill the scale.
+  const room = Math.max(numbers.most - thin, 1e-3);
+  return { ...numbers, limit, thin: numbers.most - room, room, wall };
+}
+
 /** Every scan but the cross-section: a table of heights, one column for each place along the weld. */
 function tableOf(
   { shown, pair, zoom }: Pick<Look, 'shown' | 'pair' | 'zoom'>,
@@ -290,6 +303,16 @@ function tableOf(
   const lay = (rows: number, value: (place: number, row: number) => number) =>
     picture(layTable(places, rows, places, rows, value), wave ? 'wave' : 'echo');
   if (scan === 'top') return lay(beams, (p, b) => scans.top[p * beams + b] as number);
+  if (scan === 'wall') {
+    const scale = wallScale(shown);
+    if (!scale) return null;
+    const value = new Float32Array(places * beams);
+    // Across: places. Down: beams. No echo stays empty.
+    for (let p = 0; p < places; p++)
+      for (let b = 0; b < beams; b++)
+        value[b * places + p] = 100 * (1 - ((scale.wall[p * beams + b] as number) - scale.thin) / scale.room);
+    return picture({ width: places, height: beams, value }, 'echo');
+  }
   if (scan === 'side') {
     const { rows } = scans.depths;
     return lay(rows, (p, r) => scans.side[p * rows + r] as number);
@@ -341,7 +364,18 @@ export function ScanPlot(props: Look & { scan: Scan }) {
     (g: CanvasRenderingContext2D, w: number, h: number, color: (name: string) => string) => {
       const f = inside(w, h, BAR);
       const size = (v: number) => v * per;
-      drawBar(g, f, w, color, wave);
+      const scale = scan === 'wall' ? wallScale(shown) : null;
+      const inUnit = (v: number) => axisText(Number(size(v).toPrecision(3)));
+      drawBar(
+        g,
+        f,
+        w,
+        color,
+        wave,
+        scale
+          ? [0, 0.5, 1].map((share) => [share, inUnit(scale.thin + (1 - share) * scale.room)])
+          : undefined,
+      );
       if (inSection(scan)) {
         const view = sectionView(shown, f, near);
         const metal = metalPath(project, view);
@@ -411,6 +445,7 @@ export function ScanPlot(props: Look & { scan: Scan }) {
         else g.drawImage(table, f.x, f.y, f.w, f.h);
       }
       const half = size((places * project.signal.step) / 2);
+      const across = (b: number) => (plan.beams[b] as Beam).entry[0];
       const angle = (b: number) => {
         const at = plan.beams[Math.floor(b)];
         return at && Number.isInteger(b) ? `${Math.round(at.angle)}°` : '';
@@ -420,11 +455,13 @@ export function ScanPlot(props: Look & { scan: Scan }) {
         f,
         color,
         { from: -half, to: half, title: `${t('axis.scan')}, ${unit}` },
-        scan === 'top'
-          ? { from: 0, to: beams, title: t('signals.angle'), show: angle }
-          : scan === 'side'
-            ? { from: size(high), to: size(low), title: `${t('axis.depth')}, ${unit}` }
-            : along(f.h / 34),
+        scan === 'wall'
+          ? { from: size(across(0)), to: size(across(beams - 1)), title: `${t('axis.index')}, ${unit}` }
+          : scan === 'top'
+            ? { from: 0, to: beams, title: t('signals.angle'), show: angle }
+            : scan === 'side'
+              ? { from: size(high), to: size(low), title: `${t('axis.depth')}, ${unit}` }
+              : along(f.h / 34),
         false,
       );
       g.strokeStyle = MARK;
@@ -433,7 +470,7 @@ export function ScanPlot(props: Look & { scan: Scan }) {
       const x = f.x + ((place + 0.5) / places) * f.w;
       g.moveTo(x, f.y);
       g.lineTo(x, f.y + f.h);
-      if (scan === 'top') {
+      if (scan === 'top' || scan === 'wall') {
         const y = f.y + ((beam + 0.5) / beams) * f.h;
         g.moveTo(f.x, y);
         g.lineTo(f.x + f.w, y);
@@ -491,7 +528,7 @@ export function ScanPlot(props: Look & { scan: Scan }) {
         if (inSection(scan))
           useUi.setState({ beam: nearestBeam(shown, toPart(sectionView(shown, f, near), x, y)) });
         else useUi.setState({ place: step((x - f.x) / f.w, places) });
-        if (scan === 'top') useUi.setState({ beam: step((y - f.y) / f.h, beams) });
+        if (scan === 'top' || scan === 'wall') useUi.setState({ beam: step((y - f.y) / f.h, beams) });
       }}
     />
   );

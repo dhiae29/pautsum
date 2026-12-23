@@ -1,4 +1,4 @@
-import { seeded, type Drop, type Group, type Project } from '@ultrasim/core';
+import { isPair, seeded, type Drop, type Group, type Project } from '@ultrasim/core';
 import type { Beam, GroupPlan } from './beams.ts';
 import type { GroupSignals } from './signals.ts';
 
@@ -227,6 +227,8 @@ export interface Scans {
   /** D-scan: at each depth, over all beams. */
   side: Float32Array;
   depths: { from: number; to: number; rows: number };
+  /** Wall map: depth of the first echo in gate A, for each beam. NaN: no echo. null: no straight beams. */
+  wall: Float32Array | null;
   /** End view: each beam at each sample, the highest of all places. */
   end: Float32Array;
 }
@@ -249,6 +251,7 @@ export function scansOf(screen: Screen, group: Group, plan: GroupPlan, places: n
       leg[b * samples + k] = at.leg;
     }
   const top = new Float32Array(places * beams);
+  const wall = mapsWall(group, plan) ? new Float32Array(places * beams).fill(NaN) : null;
   const side = new Float32Array(places * rows);
   const end = new Float32Array(beams * samples);
   for (let p = 0; p < places; p++) {
@@ -260,6 +263,10 @@ export function scansOf(screen: Screen, group: Group, plan: GroupPlan, places: n
       const now = heights(signalAt(screen, b, p));
       const gate = gatesOf(group, now, dt, c).find((g) => g.name === 'A');
       top[p * beams + b] = gate ? (readGate(gate, now, dt, c)?.height ?? 0) : 0;
+      const beam = plan.beams[b] as Beam;
+      const first = wall && gate ? firstInGate(gate, now, dt, c) : null;
+      const at = first && placeOn(beam, first.path);
+      if (wall && at) wall[p * beams + b] = Math.abs(at.z - beam.entry[1]);
       for (let k = 0; k < samples; k++) {
         const i = b * samples + k;
         const [r, h] = [row[i] as number, now[k] as number];
@@ -273,7 +280,7 @@ export function scansOf(screen: Screen, group: Group, plan: GroupPlan, places: n
       last = now;
     }
   }
-  return { top, side, end, depths: { from, to, rows } };
+  return { top, side, wall, end, depths: { from, to, rows } };
 }
 
 /**
@@ -312,4 +319,47 @@ function highestOf(line: ArrayLike<number>): number {
   let top = 0;
   for (let i = 1; i < line.length; i++) if ((line[i] as number) > (line[top] as number)) top = i;
   return top;
+}
+
+/** Beams this steep still give the wall right down, degrees. */
+const STRAIGHT = 5;
+/** Do all beams of this group look straight down, so that an echo gives the wall under the probe? */
+export const mapsWall = (group: Group, plan: GroupPlan) =>
+  !isPair(group.kind) &&
+  group.kind !== 'tandem' &&
+  group.kind !== 'tfm' &&
+  plan.beams.length > 0 &&
+  plan.beams.every((b) => Math.abs(b.angle) <= STRAIGHT);
+
+/** The first echo in a gate that reaches its level: its top, not where it begins, so its height does not move it. */
+export function firstInGate(gate: Gate, height: ArrayLike<number>, dt: number, c: number): Reading | null {
+  const last = Math.min(height.length - 1, Math.floor((2 * gate.to) / c / dt));
+  let k = Math.max(0, Math.ceil((2 * gate.from) / c / dt));
+  while (k <= last && !((height[k] as number) >= gate.level)) k++;
+  if (k > last) return null;
+  while (k < last && (height[k + 1] as number) > (height[k] as number)) k++;
+  const path = (i: number) => ((i * dt * c) / 2) * (1 + 1e-9);
+  return readGate({ ...gate, from: path(k - 1) * (1 - 2e-9), to: path(k + 1) }, height, dt, c);
+}
+
+export interface Wall {
+  /** Smallest wall and where: beam and place. */
+  least: { wall: number; beam: number; place: number } | null;
+  /** Largest wall. */
+  most: number;
+  /** Share of the places with an echo that lie under the limit. */
+  under: number;
+  /** Share of all places without an echo. */
+  silent: number;
+}
+export function wallNumbers(wall: Float32Array, beams: number, limit: number): Wall {
+  let [least, most, under, heard]: [Wall['least'], number, number, number] = [null, 0, 0, 0];
+  wall.forEach((v, i) => {
+    if (Number.isNaN(v)) return;
+    heard++;
+    if (v < limit) under++;
+    if (v > most) most = v;
+    if (!least || v < least.wall) least = { wall: v, beam: i % beams, place: Math.floor(i / beams) };
+  });
+  return { least, most, under: heard ? under / heard : 0, silent: 1 - heard / (wall.length || 1) };
 }

@@ -148,7 +148,15 @@ export function drawAxes(
 }
 
 /** The colours and what they mean, in per cent of the screen. */
-export function drawBar(g: CanvasRenderingContext2D, f: Frame, w: number, color: Color, wave: boolean) {
+export function drawBar(
+  g: CanvasRenderingContext2D,
+  f: Frame,
+  w: number,
+  color: Color,
+  wave: boolean,
+  /** Other words than per cent: the share of the bar from below, and the text. */
+  texts?: [share: number, text: string][],
+) {
   const x = w - BAR + 12;
   for (let i = 0; i < f.h; i++) {
     const share = 1 - i / f.h;
@@ -159,6 +167,11 @@ export function drawBar(g: CanvasRenderingContext2D, f: Frame, w: number, color:
   g.fillStyle = color('mute');
   g.textAlign = 'left';
   g.textBaseline = 'middle';
-  for (const p of wave ? [100, 0, -100] : [100, 80, 50, 0])
-    g.fillText(String(p), x + 13, f.y + (wave ? (100 - p) / 200 : 1 - p / 100) * f.h);
+  const own =
+    texts ??
+    (wave ? [100, 0, -100] : [100, 80, 50, 0]).map((p): [number, string] => [
+      wave ? (p + 100) / 200 : p / 100,
+      String(p),
+    ]);
+  for (const [share, text] of own) g.fillText(text, x + 13, f.y + (1 - share) * f.h);
 }

@@ -75,6 +75,15 @@ export function solidSection(part: { kind: string }): Section {
     focus: null,
   });
 
+  // Along a pipe its wall is as straight as a plate.
+  if (p.kind === 'plain-plate' || p.kind === 'plain-pipe') {
+    const [x, t] = [n('width') / 2, n('thickness')];
+    if (p.kind === 'plain-pipe' && 2 * t >= n('od')) throw new Impossible('wallTooThick', 'part.thickness');
+    const top = lines('scan', [-x, 0], [x, 0]);
+    const back = lines('back', [x, t], [-x, t]);
+    const loop = [...top, line([x, 0], [x, t], 'side'), ...back, line([-x, t], [-x, 0], 'side')];
+    return result([loop], [{ field: 'part.thickness', side: 'right', a: [x, 0], b: [x, t] }]);
+  }
   if (p.kind === 'shaft') {
     const [d, d2, l, e] = [n('diameter'), n('endDiameter'), n('length'), n('endLength')];
     if (2 * e >= l) throw new Impossible('partTooShort', 'part.length');

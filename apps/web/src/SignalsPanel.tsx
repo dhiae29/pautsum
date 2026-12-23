@@ -7,11 +7,11 @@ import { Explain } from './Explain.tsx';
 import { DropChoice, Indications } from './Indications.tsx';
 import { TfmPanel } from './TfmPanel.tsx';
 import { button } from './form.tsx';
-import { AScan, ScanPlot, whereIs, type Look, type Scan } from './scanPlots.tsx';
+import { AScan, ScanPlot, wallScale, whereIs, type Look, type Scan } from './scanPlots.tsx';
 import { alongOf, isMerged, placeNow, shownOf, useSignals, wantSignals, type Shown } from './signals.ts';
 import { activeIndex, useProject } from './store.ts';
 import { AXES, usePrefs, useUi, type PathAxis } from './ui.ts';
-import { factText } from './words.ts';
+import { factText, percent } from './words.ts';
 
 /** The gates and the marks of the A-scan in numbers. */
 function Readings(look: Look) {
@@ -130,12 +130,12 @@ function Readings(look: Look) {
 }
 
 /** Which pictures make sense for this technique. */
-function scansFor({ group, screen, project }: Shown): Scan[] {
+function scansFor({ group, screen, project, scans }: Shown): Scan[] {
   if (isPair(group.kind)) return ['along', 'list'];
   if (group.kind === 'tandem') return ['along', 'top'];
   const merged: Scan[] = project.groups.filter(isMerged).length > 1 ? ['merged'] : [];
   return screen.signals.beams > 1
-    ? ['sector', 'along', 'top', 'side', 'end', ...merged, 'list']
+    ? [...(scans.wall ? (['wall'] as const) : []), 'sector', 'along', 'top', 'side', 'end', ...merged, 'list']
     : ['along', 'side', ...merged, 'list'];
 }
 
@@ -171,6 +171,9 @@ function Panel({ shown, stale }: { shown: Shown; stale: boolean }) {
       ? ([Math.min(...marks), Math.max(...marks)] as [number, number])
       : null;
   const tofd = group.kind === 'tofd';
+  const wall = scan === 'wall' ? wallScale(shown) : null;
+  const here = wall?.wall[place * beams + beam] ?? NaN;
+  const share = (v: number) => percent(v, unit, i18n.language);
   // A cross-section made by steering, by stepping along the array, or by moving the probe has its own name.
   const across = { linear: 'linear', conventional: 'across' } as const;
   const nameOf = (s: Scan) =>
@@ -272,6 +275,19 @@ function Panel({ shown, stale }: { shown: Shown; stale: boolean }) {
         <p>
           {t(`signals.caption.${scan === 'along' && tofd ? 'tofd' : scan}`)} {t('signals.model')}
         </p>
+        {wall?.least && (
+          <p data-testid="wall" className="text-ink">
+            {t('signals.wallLeast', {
+              wall: text(wall.least.wall, 'length'),
+              at: text(alongOf(shown, wall.least.place), 'length'),
+              across: text((plan.beams[wall.least.beam] as Beam).entry[0], 'length'),
+            })}{' '}
+            {t('signals.wallHere', { wall: Number.isNaN(here) ? '–' : text(here, 'length') })}{' '}
+            {wall.limit > 0 &&
+              t('signals.wallUnder', { share: share(wall.under), limit: text(wall.limit, 'length') })}{' '}
+            {wall.silent > 0 && t('signals.wallSilent', { share: share(wall.silent) })}
+          </p>
+        )}
         {(filled.length > 0 || lateral === 'interrupted') && (
           <details>
             <summary className="cursor-pointer">{t('signals.about')}</summary>

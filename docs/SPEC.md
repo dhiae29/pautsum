@@ -165,7 +165,7 @@ The owner's document "UltraSim NDT: Full Product Specification" was compared wit
 | Flaws | Transverse, toe, root and crater cracks, branched cracks; linear porosity, wormhole; undercut, concavity, overlap; service damage; roughness; flaw library | 15, built |
 | Views | Beam path of an echo; A-scan axis in time or depth; end and merged views; colour palettes; linked zoom | 16, built |
 | Analysis | Indication table with 3D; 12 dB drop; DGS; TOFD hyperbola; ligament; characterisation as a suggestion only | 16, built |
-| Corrosion | 0° mapping, remaining wall, lamination and HIC | 17 |
+| Corrosion | 0° mapping, remaining wall, lamination and HIC | 17, built |
 | TOFD | Parallel and offset scan, TOFD from phased array, removal of the lateral wave | 18 |
 | UT | Through-transmission, delay line, immersion, surface and creeping waves; transverse scan | 18 |
 | AUT | Zones along the bevel, strip chart, coupling check | 19 |

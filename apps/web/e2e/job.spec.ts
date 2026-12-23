@@ -71,7 +71,7 @@ test('a probe cannot stand on an obstruction, and the app says so', async ({ pag
 
 test('flaws are suggested for the process, and placed by the clock on a girth weld', async ({ page }) => {
   await start(page);
-  await template(page, /^Pipe/);
+  await template(page, /^Pipe, girth/);
   await step(page, /^Job/);
   await page.getByLabel('Welding process').selectOption('tig');
   await step(page, /^Component/);

@@ -110,7 +110,7 @@ interface Ui {
   /** Two marks along the sound path, metres. */
   marks: [number, number] | null;
   /** The scan beside the A-scan. */
-  scan: 'sector' | 'along' | 'top' | 'side' | 'end' | 'merged' | 'list';
+  scan: 'sector' | 'along' | 'top' | 'side' | 'end' | 'merged' | 'wall' | 'list';
   /** The part of the sound path that all pictures show, metres. null: all of it. */
   zoom: [from: number, to: number] | null;
   /** Sizes are measured where the echo has fallen by this, dB. */

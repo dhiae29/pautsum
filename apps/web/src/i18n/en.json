@@ -144,7 +144,9 @@
     "edge": "Edge weld",
     "fillet": "Fillet, not fully welded",
     "corner-single": "Full weld, bevel on one side",
-    "corner-double": "Full weld, bevel on both sides"
+    "corner-double": "Full weld, bevel on both sides",
+    "plain-plate": "Plate without weld",
+    "plain-pipe": "Pipe without weld"
   },
   "field": {
     "kind": "Type",
@@ -345,7 +347,8 @@
     "signal.sampling": "Sampling rate",
     "signal.surfaceLoss": "Part weaker than the block",
     "signal.transfer": "Transfer correction",
-    "signal.disc": "Flat reflector, diameter"
+    "signal.disc": "Flat reflector, diameter",
+    "signal.wallLimit": "Smallest wall allowed, your limit"
   },
   "short": {
     "part.thickness": "Wall",
@@ -544,7 +547,8 @@
       "side": "D-scan",
       "end": "End view",
       "merged": "All groups",
-      "list": "Indications"
+      "list": "Indications",
+      "wall": "Wall map"
     },
     "caption": {
       "sector": "Cross-section at this place. Click to choose a beam.",
@@ -554,7 +558,8 @@
       "side": "Highest echo at each depth, over all beams.",
       "end": "Highest echo of the whole scan, seen from the end of the weld. Click to choose a beam.",
       "merged": "Highest echo of the whole scan, all groups together.",
-      "list": "Echoes over gate A in the whole scan."
+      "list": "Echoes over gate A in the whole scan.",
+      "wall": "Depth of the first echo in gate A. A lamination looks like a thin wall here: the A-scan tells more."
     },
     "scans": "Pictures",
     "path": "Sound path",
@@ -598,7 +603,11 @@
     "zoomMarks": "Zoom to the marks",
     "zoomAll": "Show all",
     "againstDisc": "Against the flat reflector",
-    "equal": "Equivalent flat reflector"
+    "equal": "Equivalent flat reflector",
+    "wallLeast": "Smallest: {{wall}}, along {{at}}, across {{across}}.",
+    "wallHere": "Here: {{wall}}.",
+    "wallUnder": "{{share}} of the area under {{limit}}.",
+    "wallSilent": "{{share}} without an echo."
   },
   "axis": {
     "index": "Index",
@@ -1221,7 +1230,9 @@
     "shaft": "Shaft",
     "shaftText": "Straight beam from the end",
     "tfm": "Plate, TFM",
-    "tfmText": "TFM from both sides, 64 elements"
+    "tfmText": "TFM from both sides, 64 elements",
+    "corrosion": "Pipe wall, corrosion map",
+    "corrosionText": "0° array on a pipe without a weld, one corroded area on the inside"
   },
   "report": {
     "text": "A report with the drawing, the groups, the coverage and the warnings. Your browser prints it, or saves it as PDF. The Word file has the same content, and you can change it.",

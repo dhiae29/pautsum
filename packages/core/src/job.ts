@@ -77,7 +77,7 @@ interface Round {
   part: { kind: string };
   job: Job;
 }
-/** Parts whose weld runs round a pipe. */
+/** Parts where the scan along the weld, or across the section, runs round a pipe. */
 const GIRTH = [
   'pipe-girth',
   'counterbore',
@@ -87,6 +87,7 @@ const GIRTH = [
   'head',
   'flange-slip-on',
   'flange-socket',
+  'plain-pipe',
 ];
 export const isGirth = (part: { kind: string }) => GIRTH.includes(part.kind);
 const aroundOf = ({ part }: Round) =>

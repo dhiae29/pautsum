@@ -1,5 +1,11 @@
 # Changelog
 
+## Corrosion (phase 17, 2026-12-23)
+
+- Two parts without a weld: plate and pipe.
+- Wall map: for groups that look straight down, the depth of the first echo in gate A over the whole scan, with the smallest wall and its place, the share under your own limit and the share without an echo.
+- A new template: pipe wall with a 0° array and one corroded area.
+
 ## Views and analysis (phase 16, 2026-12-23)
 
 - The way of the sound to an echo is drawn in the cross-section, with a mark on its place: for mark 1, or else for the highest echo in gate A.

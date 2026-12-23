@@ -171,6 +171,8 @@ export const LIMITS = {
   'signal.length': [mm(5), mm(5000)],
   'signal.step': [mm(0.1), mm(20)],
   /** Shots in a second, of all groups together, and shots for one signal. */
+  /** Smallest wall the user allows. 0: none typed. */
+  'signal.wallLimit': [0, mm(1000)],
   'signal.prf': [1, 50_000],
   'signal.averages': [1, 256],
   'signal.sampling': [1e6, 1e9],
