@@ -7,7 +7,7 @@ import { useCoverage } from './plan.ts';
 import { reportOf, type ReportBlock } from './reportData.ts';
 import { templateOf, useTemplates } from './reportTemplates.ts';
 import { useProject } from './store.ts';
-import { usePrefs } from './ui.ts';
+import { usePrefs, useUi } from './ui.ts';
 
 interface PageOf {
   src: string;
@@ -20,6 +20,8 @@ export function Report() {
   const [page, setPage] = useState<PageOf | null>(null);
   useEffect(() => {
     const before = () => {
+      // That window has a page of its own.
+      if (useUi.getState().dialog === 'blocks') return;
       const { project } = useProject.getState();
       const src = picture(project, ...REPORT_PICTURE).toDataURL();
       // The browser takes its picture right after this event, so the page must be ready when it returns.

@@ -177,8 +177,23 @@ const blockOf = (project: Project): Project =>
     },
   }) as Project;
 
-/** Heights of the reference hole, lying in the middle of each beam at several places along its path. */
-function holeCurves(project: Project, group: Group, plan: GroupPlan, dt: number, samples: number) {
+/** A side-drilled hole in a thick flat block of the same material. `path`: from the surface to the hole, one way. */
+export interface HoleAt {
+  path: number;
+  radius: number;
+}
+
+/**
+ * Highest echo of each hole, lying in the middle of each beam: heights[beam][hole]. For pairs the hole lies half way
+ * between the probes. `only`: one beam; the others stay empty.
+ */
+export function holesOn(
+  project: Project,
+  group: Group,
+  c: number,
+  holes: readonly HoleAt[],
+  only?: number,
+): number[][] | Mute {
   const block = blockOf(project);
   // The same probe on the block. One place is enough for a probe that moves.
   const still: Group = { ...group, face: 'top', skew: 0, travel: 0, side: 'before', offset: 0 };
@@ -186,28 +201,23 @@ function holeCurves(project: Project, group: Group, plan: GroupPlan, dt: number,
   if (still.kind === 'tandem') still.kind = 'conventional';
   const blockPlan = planGroup(block, still);
   const made = stationsOf(block, still, blockPlan);
-  const curve = new Float32Array(plan.beams.length * samples);
-  if (typeof made === 'string') return { curve, at: () => 0 };
-  const { c } = plan;
-  const far = (samples * dt * c) / 2;
+  if (typeof made === 'string') return made;
   const pair = isPair(still.kind);
-  // A pair looks at its middle: there the path alone gives the depth. Nothing comes before the way straight across.
   const least = pair ? group.pcs / 2 : 0;
-  const deepest = Math.sqrt(Math.max(1e-4, far * far - least * least));
-  const paths = Array.from({ length: 9 }, (_, i) =>
-    Math.hypot(least, Math.max(3e-3, deepest * ((i + 0.6) / 8.6) ** 1.6)),
-  );
   const memo: Memo = new Map();
   const heights: number[][] = [];
   for (const { tx, rx, shots, zero } of made.stations) {
     const ears = earsOf(tx, rx, group.wave, 1, made.pulse);
     shots.forEach((shot, i) => {
+      if (only !== undefined && only !== heights.length) {
+        heights.push([]);
+        return;
+      }
       const beam = blockPlan.beams[heights.length] as Beam;
       const [a, b] = [(beam.legs[0] as Beam['legs'][number]).a, (beam.legs[0] as Beam['legs'][number]).b];
       const l = Math.hypot(b[0] - a[0], b[1] - a[1]);
       heights.push(
-        paths.map((path) => {
-          const radius = project.signal.hole / 2;
+        holes.map(({ path, radius }) => {
           const at: Point = pair
             ? [0, Math.sqrt(path * path - least * least)]
             : [a[0] + ((b[0] - a[0]) * (path + radius)) / l, a[1] + ((b[1] - a[1]) * (path + radius)) / l];
@@ -219,6 +229,28 @@ function holeCurves(project: Project, group: Group, plan: GroupPlan, dt: number,
       );
     });
   }
+  return heights;
+}
+
+/** Heights of the reference hole, lying in the middle of each beam at several places along its path. */
+function holeCurves(project: Project, group: Group, plan: GroupPlan, dt: number, samples: number) {
+  const curve = new Float32Array(plan.beams.length * samples);
+  const { c } = plan;
+  const far = (samples * dt * c) / 2;
+  // A pair looks at its middle: there the path alone gives the depth. Nothing comes before the way straight across.
+  const least = isPair(group.kind) ? group.pcs / 2 : 0;
+  const deepest = Math.sqrt(Math.max(1e-4, far * far - least * least));
+  const paths = Array.from({ length: 9 }, (_, i) =>
+    Math.hypot(least, Math.max(3e-3, deepest * ((i + 0.6) / 8.6) ** 1.6)),
+  );
+  const radius = project.signal.hole / 2;
+  const heights = holesOn(
+    project,
+    group,
+    c,
+    paths.map((path) => ({ path, radius })),
+  );
+  if (typeof heights === 'string') return { curve, at: () => 0 };
   /** Height for one beam at one path. Between two places it is a straight line in dB. */
   const at = (beam: number, path: number) => {
     const h = heights[Math.min(beam, heights.length - 1)] as number[];

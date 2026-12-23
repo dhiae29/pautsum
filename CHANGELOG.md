@@ -1,5 +1,12 @@
 # Changelog
 
+## Calibration blocks (phase 11, 2026-12-22)
+
+- New window "Calibration blocks" (View menu, Ctrl K): six blocks to start from, with side-drilled holes, flat-bottomed holes, notches, TOFD, a curved surface, and the outside shape of a V1 type block.
+- Make a copy and change its shape, sizes, holes and notches. What cannot be made is refused, with the reason. Blocks stay on the device and can be saved to a file and opened again.
+- Workshop drawing from the front and from above, with sizes and a table of all holes and notches. Print it or save it as SVG.
+- "Calibrate on this block": an instrument with wrong settings, to be put right step by step: speed, wedge delay, sensitivity, TCG and encoder. It uses the active group and its beam. A calibration report can be printed.
+
 ## Units (phase 10, 2026-12-22)
 
 - View, "Choose units and decimal sign": Metric, US or your own list. Length in mm, cm, m, inch or feet; speed, time, frequency, density and loss in other units too (decision 111).

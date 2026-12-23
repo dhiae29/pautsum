@@ -129,13 +129,29 @@ export const LIMITS = {
   'signal.noise': [6, 100],
   'signal.length': [mm(5), mm(5000)],
   'signal.step': [mm(0.1), mm(20)],
+  /** What an instrument is told while it is calibrated. steps: of the encoder, for one metre. */
+  'calibration.speed': [500, 15000],
+  'calibration.delay': [0, 1e-3],
+  'calibration.gain': [-60, 80],
+  'calibration.steps': [10, 1e6],
 } as const satisfies Record<string, readonly [number, number]>;
 
 export type Field = keyof typeof LIMITS;
 
 /** What a number measures. On the screen and in CSV files a length is in mm (or inch), a frequency in MHz. */
 export type Quantity =
-  'length' | 'angle' | 'speed' | 'density' | 'frequency' | 'percent' | 'count' | 'loss' | 'gain' | 'share';
+  | 'length'
+  | 'angle'
+  | 'speed'
+  | 'density'
+  | 'frequency'
+  | 'percent'
+  | 'count'
+  | 'loss'
+  | 'gain'
+  | 'share'
+  | 'time'
+  | 'steps';
 
 /** Everything that is not a length. */
 const OTHER: Partial<Record<Field, Quantity>> = {
@@ -181,6 +197,10 @@ const OTHER: Partial<Record<Field, Quantity>> = {
   'group.gain': 'gain',
   'plan.gridLimit': 'gain',
   'signal.noise': 'gain',
+  'calibration.speed': 'speed',
+  'calibration.delay': 'time',
+  'calibration.gain': 'gain',
+  'calibration.steps': 'steps',
 };
 export const quantityOf = (field: string): Quantity => OTHER[field as Field] ?? 'length';
 
@@ -195,6 +215,8 @@ export const UNITS: Record<Quantity, { si: number; sign: string }> = {
   count: { si: 1, sign: '' },
   loss: { si: 1, sign: 'dB/m' },
   gain: { si: 1, sign: 'dB' },
+  time: { si: 1e-6, sign: 'µs' },
+  steps: { si: 1000, sign: '/mm' },
   /** Of the height of the screen. */
   share: { si: 1, sign: '%' },
 };

@@ -63,6 +63,7 @@ export const COMMANDS = {
       setUnits(profile === 'metric' ? 'us' : profile === 'us' && own ? 'own' : 'metric');
     },
   },
+  blocks: { label: t('command.blocks'), run: () => useUi.setState({ dialog: 'blocks' }) },
   units: { label: t('command.units'), run: () => useUi.setState({ dialog: 'units' }) },
   theme: {
     label: t('command.theme'),

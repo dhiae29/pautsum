@@ -124,7 +124,7 @@ From the owner's full product specification ([SPEC.md](SPEC.md), section L) and 
 | Phase | Builds | Done when |
 |---|---|---|
 | 10 Units | Metric, US and own profile for length, speed, time, frequency, density and loss; decimal comma; fractions | [x] A project saved in one profile opens the same in another. [x] Every unit there and back gives the same number. [x] Units on every axis and in the report |
-| 11 Calibration | Block screen, workshop drawing, blocks of standard shape, calibration steps, calibration report | [ ] Drawing agrees with the record. [ ] Each step finds a value that was set wrong on purpose |
+| 11 Calibration | Block screen, workshop drawing, blocks of standard shape, calibration steps, calibration report | [x] Drawing agrees with the record. [x] Each step finds a value that was set wrong on purpose. Left out: V2 and the phased array block, no public source for all sizes (decision 112) |
 | 12 Job data | Codes list, welding process and position, flaws to suggest, clock position, access limits, pipe sizes, report fields | [ ] Every code has a link and a date. [ ] A probe cannot stand on an obstruction. [ ] Old project files open |
 | 13 Set-up and warnings | Pulser, receiver, PRF, scan speed, new warnings each with a remedy, page of what was not reached | [ ] Each warning has a case that gives it and one that does not. [ ] Hand numbers for speed against PRF |
 | 14 Library | Missing records, filter by job, computed wedges, steps to measure a wedge, temperature | [ ] Every new record has a link and a date. [ ] A computed wedge gives its nominal angle by ray tracing |

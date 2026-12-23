@@ -16,6 +16,8 @@ const STEP = {
   loss: 0.1,
   gain: 1,
   share: 5,
+  time: 0.1,
+  steps: 0.1,
 };
 /** These are small: half a millimetre would be too much. */
 const FINE = /^probe\.(pitch|gap|rowPitch)$|^part\.pitch$|^flaw\.(height|width|diameter)$|^signal\.step$/;

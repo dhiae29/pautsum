@@ -70,6 +70,7 @@ interface Ui {
     | 'help'
     | 'compare'
     | 'units'
+    | 'blocks'
     | null;
   /** The table of the library that is open. */
   library: RecordType;

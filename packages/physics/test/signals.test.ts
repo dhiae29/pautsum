@@ -19,9 +19,11 @@ import {
   groupSignals,
   halfDrop,
   heights,
+  holesOn,
   planGroup,
   placeOn,
   placesOf,
+  prepareGroup,
   readGate,
   reviewFlaws,
   scansOf,
@@ -319,4 +321,17 @@ it('tandem: two probes one behind the other see an upright crack that one probe 
   const one = signalsOf(q);
   const alone = highest(heights(one.flaws[0]?.sheet as GroupSignals['walls']));
   expect(dB(top / tandem.reference, alone / one.reference)).toBeGreaterThan(6);
+});
+
+it('a single hole on a beam is as high as the curve of the reference hole there', () => {
+  const p = job('plate', 0, 0.08, []);
+  const ready = prepareGroup(p, 0);
+  if (typeof ready === 'string') throw new Error(ready);
+  const holes = [0.02, 0.05].map((path) => ({ path, radius: p.signal.hole / 2 }));
+  const all = holesOn(p, p.groups[0] as Group, ready.plan.c, holes, 0);
+  if (typeof all === 'string') throw new Error(all);
+  // The curve is a line in dB between nine places, so it may lie a little beside.
+  holes.forEach(({ path }, i) =>
+    expect(Math.abs(20 * Math.log10((all[0]?.[i] as number) / ready.hole(0, path)))).toBeLessThan(0.5),
+  );
 });

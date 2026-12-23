@@ -256,3 +256,17 @@ SI value = number x size of the unit. Inch 25.4 mm and pound 0.45359237 kg, both
 | A length on the screen is as fine in every unit as in mm | pass |
 | Fractions only where a 64th is exact | pass |
 | A project saved in metric opens the same with own units, a comma and fractions, also after a reload | pass |
+
+## Calibration blocks (phase 11)
+
+Paths by plane geometry (level 1): flat s = d / cos a; curved, by the law of cosines, s = R cos a - sqrt((R - d)^2 - (R sin a)^2); the path ends one hole radius before the centre. Heights from the beam field and the echo of a hole (level 3). Tests in `blocks.test.ts`, `calibrate.test.ts`, `signals.test.ts` and `blocks.spec.ts`.
+
+| Check | Result |
+|---|---|
+| Outline, area, holes and notches of flat, curved and radius blocks, by hand | pass |
+| Drawing on the screen: hole H1 at 60 of 300 mm and 10 of 50 mm | within 0.0001 % of the block |
+| Speed, delay, gain and encoder set wrong on purpose: each step finds the true value | pass |
+| Half the height needs 6.0206 dB | within 0.00005 dB |
+| Height of a single hole against the curve of the reference hole | within 0.5 dB (the curve is a line between nine places) |
+
+Not checked: a real block (phase 23, needs the owner), and the fit of a flat wedge on a curved block.

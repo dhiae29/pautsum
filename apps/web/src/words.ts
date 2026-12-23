@@ -34,6 +34,7 @@ const DIGITS = {
   loss: 5,
   gain: 1,
   share: 0,
+  steps: 3,
 };
 
 /** A worked-out number with its sign. `small`: a length with three digits, for wavelengths and pitches. */

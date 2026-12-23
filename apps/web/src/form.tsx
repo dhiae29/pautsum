@@ -12,6 +12,8 @@ export function Choice(props: {
   label: string;
   value: string;
   options: [value: string, text: string][];
+  /** For long names. */
+  wide?: boolean;
   onChange: (v: string) => void;
 }) {
   return (
@@ -21,7 +23,7 @@ export function Choice(props: {
       </label>
       <select
         id={props.id}
-        className="h-7.5 w-40 min-w-0 rounded border border-line bg-field px-1 pointer-coarse:h-12 pointer-coarse:text-base"
+        className={`h-7.5 min-w-0 rounded border border-line bg-field px-1 pointer-coarse:h-12 pointer-coarse:text-base ${props.wide ? 'w-72' : 'w-40'}`}
         value={props.value}
         onChange={(e) => props.onChange(e.target.value)}
       >

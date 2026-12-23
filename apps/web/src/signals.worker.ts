@@ -2,6 +2,7 @@ import type { Group, Project } from '@ultrasim/core';
 import {
   beamField,
   groupSignals,
+  holesOn,
   placesOf,
   prepareGroup,
   readyKey,
@@ -9,6 +10,7 @@ import {
   screenOf,
   type BeamField,
   type GroupSignals,
+  type HoleAt,
   type Mute,
   type Ready,
   type Scans,
@@ -16,7 +18,8 @@ import {
 
 export type Ask =
   | { what: 'signals'; project: Project; index: number }
-  | { what: 'field'; project: Project; index: number; beam: number };
+  | { what: 'field'; project: Project; index: number; beam: number }
+  | { what: 'holes'; project: Project; index: number; beam: number; c: number; holes: HoleAt[] };
 
 export interface Answered extends Scans {
   signals: GroupSignals;
@@ -24,7 +27,8 @@ export interface Answered extends Scans {
 export type Answer =
   | { what: 'progress'; share: number }
   | { what: 'signals'; result: Answered | Mute }
-  | { what: 'field'; result: BeamField | Mute };
+  | { what: 'field'; result: BeamField | Mute }
+  | { what: 'holes'; result: number[] | Mute };
 
 /** What was prepared for each group: a changed flaw, gate or gain then takes a moment only. */
 const kept = new Map<number, { key: string; ready: Ready | Mute }>();
@@ -49,5 +53,9 @@ function signalsOf(project: Project, index: number): Answered | Mute {
 const send = (a: Answer) => postMessage(a);
 addEventListener('message', ({ data }: MessageEvent<Ask>) => {
   if (data.what === 'signals') send({ what: 'signals', result: signalsOf(data.project, data.index) });
-  else send({ what: 'field', result: beamField(data.project, data.index, data.beam) });
+  else if (data.what === 'holes') {
+    const { project, index, beam, c, holes } = data;
+    const all = holesOn(project, project.groups[index] as Group, c, holes, beam);
+    send({ what: 'holes', result: typeof all === 'string' ? all : (all[beam] ?? []) });
+  } else send({ what: 'field', result: beamField(data.project, data.index, data.beam) });
 });

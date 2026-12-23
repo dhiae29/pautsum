@@ -64,6 +64,7 @@
     "selectSignals": "Edit the signals, gates and gain",
     "checklist": "Checklist of set-up values",
     "compare": "Compare techniques",
+    "blocks": "Calibration blocks",
     "lessons": "Guided lessons",
     "help": "Help and limits"
   },
@@ -270,7 +271,11 @@
     "signal.correction": "Distance correction",
     "signal.noise": "Noise under the hole echo",
     "signal.length": "Length of the scan",
-    "signal.step": "Step of the scan"
+    "signal.step": "Step of the scan",
+    "calibration.speed": "Speed of sound",
+    "calibration.delay": "Wedge delay",
+    "calibration.gain": "Gain",
+    "calibration.steps": "Encoder"
   },
   "short": {
     "part.thickness": "Wall",
@@ -1193,5 +1198,130 @@
     "limits": "For planning and training only. It is not a replacement for a qualified procedure, a calibration on real blocks or a performance demonstration.",
     "open": "Open the planner",
     "languages": "English for now."
+  },
+  "blocks": {
+    "title": "Calibration blocks",
+    "block": "Block",
+    "tab": {
+      "block": "Block and drawing",
+      "calibrate": "Calibrate on this block"
+    },
+    "copy": "Make a copy to change",
+    "copyName": "{{name}}, copy",
+    "open": "Open block file",
+    "name": "Name of the block",
+    "fixed": "An example with our own sizes, not from a standard. Make a copy to change it.",
+    "fixedSource": "A block with sizes from a public source. Make a copy to change it.",
+    "removeText": "The block is taken off this device. Projects stay as they are.",
+    "sizes": "Sizes",
+    "shape": "Shape",
+    "kind": {
+      "flat": "Flat",
+      "curved": "Curved surface",
+      "radius": "Radius at one end"
+    },
+    "length": "Length along the surface",
+    "width": "Width",
+    "thickness": "Thickness or wall",
+    "radius": "Radius",
+    "holes": "Side-drilled holes",
+    "notches": "Notches",
+    "flatHoles": "Flat-bottomed holes",
+    "add": {
+      "holes": "Add a side-drilled hole",
+      "notches": "Add a notch",
+      "flatHoles": "Add a flat-bottomed hole"
+    },
+    "column": {
+      "diameter": "Diameter",
+      "depth": "Depth",
+      "angle": "Angle to the surface",
+      "length": "Length across the block",
+      "position": "From the middle"
+    },
+    "face": "Starts from",
+    "fromLeft": "From the left end",
+    "mark": "Mark",
+    "remove": "Remove",
+    "removeOne": "Remove {{name}}",
+    "missing_one": "{{count}} size is missing. What needs it is not drawn.",
+    "missing_other": "{{count}} sizes are missing. What needs them is not drawn.",
+    "drawing": "Workshop drawing of {{name}}",
+    "front": "From the front",
+    "above": "From above",
+    "curvedSizes": "Length along the surface {{length}}, outside radius {{radius}}, wall {{wall}}",
+    "drawingNote": "Drawn to scale for the screen. Use the numbers, do not measure the picture. Tolerances and material come from your own standard. The depth of a hole goes to its centre, of a flat-bottomed hole to its flat end.",
+    "source": "Source: {{source}}, {{date}}.",
+    "print": "Print the drawing",
+    "saveDrawing": "Save the drawing (SVG)",
+    "save": "Save block file",
+    "bad": {
+      "invalid": "This value is not possible",
+      "wallTooThick": "The wall is thicker than the radius",
+      "lengthTooLong": "The surface is longer than the full circle",
+      "badRadius": "The radius must be at least the thickness and less than the length",
+      "holeOutside": "A side-drilled hole would leave the block",
+      "notchOutside": "A notch would leave the block",
+      "flatHoleOutside": "A flat-bottomed hole would leave the block",
+      "notBlock": "This is not a block file",
+      "newer": "This file is from a newer version of the app"
+    }
+  },
+  "calibrate": {
+    "intro": "An instrument with wrong settings. Put them right with the block. Probe and beam: group {{group}}, {{angle}}.",
+    "noGroup": "Calibration needs a group with a beam. Add one under Groups, or start from a template.",
+    "notThis": "This kind of group cannot be calibrated here yet. Choose a sector, linear, single angle, conventional or TOFD group.",
+    "noTarget": "This beam finds nothing with a known path on this block. Choose another block, or another beam.",
+    "again": "New wrong settings",
+    "print": "Print the calibration report",
+    "find": "Work it out",
+    "busy": "Working out the echoes…",
+    "target": "Reflector",
+    "known": "Known",
+    "shown": "Shown",
+    "off": "Difference",
+    "height": "Height on the screen",
+    "toAdd": "Gain to 80 %",
+    "hole": "Hole H{{n}}",
+    "radius": "Radius",
+    "back": "Back wall",
+    "lateral": "Lateral wave",
+    "way": "Way of the scanner",
+    "set": {
+      "speed": "Speed of sound",
+      "delay": "Wedge delay",
+      "gain": "Gain against the reference",
+      "steps": "Encoder steps"
+    },
+    "step": {
+      "speed": "Speed of sound",
+      "delay": "Wedge delay",
+      "gain": "Sensitivity",
+      "tcg": "TCG",
+      "steps": "Encoder"
+    },
+    "text": {
+      "speed": "Two known paths give the speed. A wrong delay does not disturb this.",
+      "delay": "With the right speed, all paths are wrong by the same amount. Take it out.",
+      "gain": "Bring the reference hole to 80 % of the screen.",
+      "tcg": "Each hole at its path, and the gain that brings it to 80 %.",
+      "steps": "Move the scanner a known way and compare."
+    },
+    "formula": {
+      "speed": "New speed = speed × known difference ÷ shown difference",
+      "delay": "New delay = delay + 2 × (shown − known) ÷ speed",
+      "gain": "Gain to add = 20 log (80 ÷ height)",
+      "steps": "New steps = steps × shown ÷ known"
+    },
+    "needTwo": "This beam finds only one known path. The speed needs two.",
+    "reference": "Reference hole",
+    "gainTofd": "For TOFD the gain is set on the grain noise or the lateral wave. That step is not built yet.",
+    "noHoles": "This beam meets no side-drilled hole on this block.",
+    "tcgLater": "Needs side-drilled holes and the echoes of step 3.",
+    "setting": "Setting",
+    "before": "At the start",
+    "after": "Now",
+    "report": "Calibration report",
+    "model": "Paths: rays (level 1). Heights: beam field and echo of a hole in a thick flat block (level 3). The wrong settings are made by chance, for training. The encoder is an example. The fit of a flat wedge on a curved block is not checked. This is not a record of a real calibration."
   }
 }

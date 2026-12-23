@@ -1,5 +1,17 @@
 import { expect, test } from 'vitest';
-import { area, blockEdges, blockOutline, crossesItself, isClosed, parseBlock } from '../src/index.ts';
+import {
+  area,
+  blockEdges,
+  blockOutline,
+  BLOCKS,
+  crossesItself,
+  isClosed,
+  notchLine,
+  parseBlock,
+  placeIn,
+  readBlock,
+  writeBlock,
+} from '../src/index.ts';
 
 const mm = (v: number) => v / 1000;
 const common = {
@@ -19,6 +31,7 @@ const flat = (values: object = {}) => ({
   thickness: mm(20),
   holes: [],
   notches: [],
+  flatHoles: [],
   ...values,
 });
 /** 60 degrees of a ring, outside radius 100 mm, wall 20 mm. */
@@ -177,4 +190,67 @@ test('anything else gives a reason and does not throw', () => {
   expect(fault(flat({ source: 'javascript:alert(1)' }))).toBe('invalid source');
   expect(fault(flat({ holes: [{ ...hole(3, 10, 0), diameter: -1 }] }))).toBe('invalid holes.0.diameter');
   expect(fault(flat({ holes: Array(101).fill(hole(3, 10, 0)) }))).toBe('invalid holes');
+});
+
+test('radius block: outline and area by hand', () => {
+  // Radius 100 around x = 50 on a block of 300 x 60: the arc ends at 50 + 80 (3-4-5)
+  const { block } = read(flat({ kind: 'radius', radius: mm(100), length: mm(300), thickness: mm(60) }));
+  const edges = blockEdges(block) ?? [];
+  expect(isClosed(edges)).toBe(true);
+  expect(crossesItself(edges)).toBe(false);
+  expect(edges[2]?.a[0]).toBeCloseTo(0.13, 9);
+  // 200 x 60 + 80 x 60 / 2 + 100^2 asin(0.6) / 2
+  expect(area(edges) * 1e6).toBeCloseTo(12000 + 2400 + 5000 * Math.asin(0.6), 4);
+  expect(fault(flat({ kind: 'radius', radius: mm(19) }))).toBe('badRadius radius');
+  expect(fault(flat({ kind: 'radius', radius: mm(200) }))).toBe('badRadius radius');
+});
+
+test('a hole must stay inside the arc of a radius block', () => {
+  // Middle of the arc at x = 0; a hole 40 deep and 80 along is 89.44 mm away
+  const at = (r: number) =>
+    fault(flat({ kind: 'radius', radius: mm(100), thickness: mm(100), holes: [hole(2 * r, 40, 80)] }));
+  expect(at(10.5)).toBeNull();
+  expect(at(10.6)).toBe('holeOutside holes.0');
+});
+
+test('a flat-bottomed hole keeps metal over it and beside it', () => {
+  const at = (...h: Parameters<typeof hole>) => fault(flat({ flatHoles: [hole(...h)] }));
+  expect(at(3, 19.9, 0)).toBeNull();
+  expect(at(3, 20, 0)).toBe('flatHoleOutside flatHoles.0');
+  expect(at(3, 10, 98.4)).toBeNull();
+  expect(at(3, 10, 98.6)).toBe('flatHoleOutside flatHoles.0');
+  // On the bore of the ring the half length is 100 pi / 6 x 0.8 = 41.888 mm; 5 mm on top is 4 mm there.
+  const near = (d: number) => fault(curved({ flatHoles: [hole(d, 10, (100 * Math.PI) / 6 - 5)] }));
+  expect(near(7.9)).toBeNull();
+  expect(near(8.1)).toBe('flatHoleOutside flatHoles.0');
+});
+
+test('places and notches for the drawing', () => {
+  const { block } = read(curved({ notches: [notch(5, 45, 0)] }));
+  // 90 degrees of arc along a radius of 100 mm would be 157 mm; 30 degrees: x = 90 sin 30, z = 100 - 90 cos 30
+  const [x, z] = placeIn(block, (mm(100) * Math.PI) / 6, mm(10));
+  expect(x * 1000).toBeCloseTo(45, 9);
+  expect(z * 1000).toBeCloseTo(22.0577137, 6);
+  const [a, b] = notchLine(block, block.notches[0] as (typeof block.notches)[number]) ?? [];
+  expect(a?.map((v) => v * 1000 + 0)).toEqual([0, 0]);
+  expect((b?.[0] ?? 0) * 1000).toBeCloseTo(5, 9);
+  expect((b?.[1] ?? 0) * 1000).toBeCloseTo(5, 9);
+});
+
+test('the blocks to start from are possible, whole and have names of their own', () => {
+  for (const b of BLOCKS) expect(parseBlock(b), b.name).toEqual({ ok: true, block: b, missing: [] });
+  expect(new Set(BLOCKS.map((b) => b.id)).size).toBe(BLOCKS.length);
+  for (const b of BLOCKS) expect(!b.source === !b.date).toBe(true);
+});
+
+test('a file of a block comes back as it was; anything else gives a reason', () => {
+  const { block } = read(curved({ holes: [hole(3, 10, 0)] }));
+  expect(readBlock(writeBlock(block))).toEqual({ ok: true, block });
+  for (const text of ['', 'x', 'null', '[]', JSON.stringify(block)])
+    expect(readBlock(text)).toEqual({ ok: false, reason: 'notBlock' });
+  expect(readBlock(writeBlock(block).replace('"version": 1', '"version": 2'))).toEqual({
+    ok: false,
+    reason: 'newer',
+  });
+  expect(readBlock(writeBlock({ ...block, thickness: 0.3 }))).toEqual({ ok: false, reason: 'wallTooThick' });
 });

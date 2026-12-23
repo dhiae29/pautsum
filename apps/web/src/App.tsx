@@ -17,6 +17,7 @@ import { UnitsWindow } from './UnitsWindow.tsx';
 // The library is large and opens rarely: it loads on first use.
 // The dock is the desk layout only: phones and tablets do not download it.
 const Dock = lazy(() => import('./Dock.tsx').then((m) => ({ default: m.Dock })));
+const BlocksWindow = lazy(() => import('./BlocksWindow.tsx').then((m) => ({ default: m.BlocksWindow })));
 const LibraryWindow = lazy(() => import('./LibraryWindow.tsx').then((m) => ({ default: m.LibraryWindow })));
 
 const allows = (layout: Layout) => (c: Command) =>
@@ -24,6 +25,7 @@ const allows = (layout: Layout) => (c: Command) =>
 
 export function App() {
   const { t } = useTranslation();
+  const blocksOpen = useUi((s) => s.dialog === 'blocks');
   const libraryOpen = useUi((s) => s.dialog === 'library');
   // A phone on its side is wide but not high.
   const small = useMedia('(max-width: 699px), (max-height: 479px) and (pointer: coarse)');
@@ -67,6 +69,11 @@ export function App() {
       <Lessons />
       <Help />
       <UnitsWindow />
+      {blocksOpen && (
+        <Suspense fallback={null}>
+          <BlocksWindow />
+        </Suspense>
+      )}
     </Direction.Provider>
   );
 }
