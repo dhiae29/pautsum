@@ -5,6 +5,7 @@ import { App } from './App.tsx';
 import { Landing } from './Landing.tsx';
 import { loadOwn } from './library.ts';
 import { watchExam } from './exam.ts';
+import { startBeam3 } from './beam3d.ts';
 import { startCompare } from './compare.ts';
 import { startCoverage } from './plan.ts';
 import { startMissed } from './missed.ts';
@@ -32,6 +33,7 @@ if (new URLSearchParams(location.search).has('about')) {
     startCoverage();
     startMissed();
     startCompare();
+    startBeam3();
     startSignals();
     startTfm();
     createRoot(document.getElementById('root') as HTMLElement).render(

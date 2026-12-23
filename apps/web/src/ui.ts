@@ -93,6 +93,7 @@ interface Ui {
     | 'lessons'
     | 'help'
     | 'compare'
+    | 'beam3d'
     | 'units'
     | 'blocks'
     | 'wedge'

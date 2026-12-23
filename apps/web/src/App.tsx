@@ -8,6 +8,7 @@ import { CommandWindow, Message, ProjectsWindow, TemplateWindow, Welcome } from 
 import { direction } from './i18n/index.ts';
 import { Report } from './Report.tsx';
 import { Checklist } from './Checklist.tsx';
+import { BeamWindow } from './BeamWindow.tsx';
 import { Compare } from './Compare.tsx';
 import { Help } from './Help.tsx';
 import { ExamWindow } from './ExamWindow.tsx';
@@ -72,6 +73,7 @@ export function App() {
       <Report />
       <Checklist />
       <Compare />
+      <BeamWindow />
       <Lessons />
       <Questions />
       <Glossary />

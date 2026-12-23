@@ -75,6 +75,7 @@ for (const l of ['fr', 'ar'] as const)
       'command.questions',
       'command.checklist',
       'command.compare',
+      'beam3d.title',
       'command.blocks',
       'command.lessons',
       'command.help',

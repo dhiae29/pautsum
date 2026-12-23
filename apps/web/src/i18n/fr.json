@@ -1551,6 +1551,39 @@
     "coverage": "La TFM n’a pas de faisceaux, donc pas de couverture. Voir sa carte de sensibilité dans le panneau TFM.",
     "model": "Niveau de modèle 1 pour les faisceaux et la couverture : rayons. Pour la tache TFM : la carte de tache du panneau TFM, à sa plus petite place."
   },
+  "beam3d": {
+    "title": "Faisceau dans l’espace",
+    "intro": "Un faisceau du groupe actif, coupé dans deux directions. Les couleurs montrent la force de réponse d’une petite cible, aller et retour.",
+    "beam": "Faisceau",
+    "depth": "Profondeur de la coupe à plat",
+    "steer": "Déviation latérale électronique",
+    "oneRow": "Seul un traducteur matriciel peut tourner son faisceau de côté avec ses éléments. Ce traducteur a une seule rangée.",
+    "busy": "Calcul du champ…",
+    "side": "Coupe verticale le long du faisceau",
+    "level": "Coupe à plat à cette profondeur",
+    "way": "Le long du faisceau",
+    "forwards": "Vers l’avant",
+    "sideways": "En travers",
+    "angle": "Angle vers l’endroit le plus fort",
+    "skew": "Déviation vers l’endroit le plus fort, par rapport au traducteur",
+    "along": "Écho à -6 dB, le long du faisceau",
+    "across": "Écho à -6 dB, en travers du faisceau",
+    "wider": "plus large que l’image",
+    "limit": "Limite de déviation à cet angle : {{angle}}. Au-delà, un lobe de l’autre côté est plus fort que le faisceau, car les rangées sont éloignées.",
+    "turned": "Le traducteur lui-même est tourné de {{angle}}. Les images tournent avec lui.",
+    "round": "La pièce est ronde : le modèle la prend comme plate en travers du faisceau.",
+    "folded": "La pièce est dépliée. Sous une ligne grise, le son a touché une paroi de plus.",
+    "near": "Près du traducteur, l’endroit le plus fort peut être à côté du milieu du faisceau.",
+    "model": "Champ du faisceau en 3D, à la fréquence centrale seulement : ni impulsion, ni écho de défaut. La soudure, la surépaisseur et les défauts ne sont pas pris en compte.",
+    "none": {
+      "noBeams": "Aucun faisceau à montrer. Choisissez un groupe avec un traducteur et un faisceau.",
+      "kind": "Pas pour ce type de traducteur ou de groupe : TFM, ondes de surface, réseaux courbes et annulaires.",
+      "exitPoint": "Le sabot n’est pas assez connu. Remplissez son angle, sa vitesse, sa hauteur et son avant.",
+      "noSize": "La taille de l’élément manque.",
+      "noDensity": "La masse volumique du matériau manque.",
+      "curve": "La surface sous ce faisceau est courbe ou inclinée. Ce modèle demande une surface plate."
+    }
+  },
   "checklist": {
     "title": "Liste de contrôle",
     "intro": "Réglages de votre projet, pour une technique. Tapez le numéro d’article et votre limite depuis votre exemplaire de la norme. L’application ne les vérifie pas.",
@@ -2015,6 +2048,11 @@
       "grade": "formules seulement",
       "checked": "Vitesse, réflexion et pointes contre des solutions exactes, dans les essais de cette application.",
       "open": "Elle est plane : 2D, sans ouverture le long de la soudure. Les vrais défauts."
+    },
+    "space": {
+      "grade": "comparé aux formules",
+      "checked": "Traducteur rond sur son axe, comparé à la formule exacte. Une rangée d’éléments, comparée à notre champ 2D : à 0,3 dB près. Lobe latéral d’un traducteur matriciel à l’angle de sa formule.",
+      "open": "Un vrai traducteur matriciel. Les surfaces courbes. Le vrai plastique du sabot et le vrai couplant."
     }
   },
   "language": {

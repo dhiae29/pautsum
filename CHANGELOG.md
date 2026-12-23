@@ -1,5 +1,12 @@
 # Changelog
 
+## Beam in space (2026-12-23)
+
+- New window "Beam in space" in the menu View: one beam in 3D, cut upright along the beam and level at any depth, with its size in both directions.
+- Matrix probes can turn their beam sideways there. The window shows from which skew on a side lobe is stronger than the beam.
+- Dual probes with a roof angle: what one half sends and the other half hears.
+- Not yet: echoes of flaws for skewed and matrix probes. The skew chosen in the window is not stored in the project.
+
 ## Research and readings (phases 23 and 24, 2026-12-23)
 
 - Seven research topics, a small test each, and a yes or no: docs/research/PHASE24.md. Nothing of it is in the app yet.

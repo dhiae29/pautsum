@@ -35,6 +35,7 @@ export default defineConfig({
         'setup.spec.ts',
         'training.spec.ts',
         'languages.spec.ts',
+        'beam3d.spec.ts',
       ],
       use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 }, ...channel },
     },

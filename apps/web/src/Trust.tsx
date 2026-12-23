@@ -6,7 +6,7 @@ import { usePrefs } from './ui.ts';
 import { factText } from './words.ts';
 
 /** How far a number can be trusted: what the model was checked against, what not, and the own readings of the user. */
-export function Trust({ of }: { of: 'beams' | 'echoes' | 'tfm' | 'wave' }) {
+export function Trust({ of }: { of: 'beams' | 'echoes' | 'tfm' | 'wave' | 'space' }) {
   const { t, i18n } = useTranslation();
   const unit = usePrefs((s) => s.unit);
   const kept = useProject((s) => s.project.indications);
@@ -31,7 +31,7 @@ export function Trust({ of }: { of: 'beams' | 'echoes' | 'tfm' | 'wave' }) {
           <p>{t(`trust.${of}.checked`)}</p>
           <p className={row}>{t('trust.open')}</p>
           <p>{t(`trust.${of}.open`)}</p>
-          {of !== 'wave' && (
+          {of !== 'wave' && of !== 'space' && (
             <>
               <p className={row}>{t('trust.own')}</p>
               {height || depth ? (

@@ -443,3 +443,19 @@ The words were chosen without a standard vocabulary at hand and were not read by
 ## Research tests (phase 24)
 
 In `research.test.ts`; none of these formulas is in the app. The results and what is not proven: [PHASE24.md](research/PHASE24.md).
+
+## Beam in space
+
+Source: PHYSICS.md 5.2, point sources through a flat surface. Tests in `beam3d.test.ts`.
+
+| Case | Against | Result |
+|---|---|---|
+| V3D1 | Round probe in one fluid, on its axis: closed form of O'Neil 1949, https://doi.org/10.1121/1.1906542 | within 0.02 of the pressure at the face |
+| V3D2 | Round probe through water into steel, on its axis: the same form with the steel path times the speed ratio | within 0.05 dB |
+| V3D3 | A place met after the far wall against a thick part, straight down | within 0.05 dB |
+| V3D4 | 16 elements, 55° shear: 15 places beside the beam against our 2D field, there and back | within 0.3 dB, where the field is above -20 dB |
+| V3D5 | Matrix probe with 16 x 4 elements, skew 10°, 0° and -10° at 150 mm depth | within 1°. At -15° the side lobe is stronger, at 9.9°; its formula says 9.7° |
+| V3D6 | A focus makes the beam of a matrix probe narrower both ways | pass |
+| V3D7 | Dual matrix probe: the same on both sides of the middle | pass |
+
+Not checked: a real matrix probe, and any other program. V3D4 is one model of ours against another. Left out: the pulse (one frequency only), curved surfaces, the weld with its cap, and the curve of a pipe across the beam. The lean of the wedge and the roof angle are taken one after the other, which is right for small roof angles only.

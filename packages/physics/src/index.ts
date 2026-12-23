@@ -9,6 +9,7 @@ export * from './surface.ts';
 export * from './trace.ts';
 export * from './analyse.ts';
 export * from './beams.ts';
+export * from './beam3d.ts';
 export * from './coverage.ts';
 export * from './lateral.ts';
 export * from './probe.ts';

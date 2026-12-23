@@ -1538,6 +1538,39 @@
     "coverage": "TFM has no beams, so it has no coverage. See its sensitivity map in the TFM panel.",
     "model": "Model level 1 for beams and coverage: rays. For the TFM spot: the spot map of the TFM panel, at its smallest place."
   },
+  "beam3d": {
+    "title": "Beam in space",
+    "intro": "One beam of the active group, cut in two directions. The colours show how strongly a small target would answer, there and back.",
+    "beam": "Beam",
+    "depth": "Depth of the level cut",
+    "steer": "Electronic skew",
+    "oneRow": "Only a matrix probe can turn its beam sideways with its elements. This probe has one row.",
+    "busy": "Working out the field…",
+    "side": "Upright cut along the beam",
+    "level": "Level cut at this depth",
+    "way": "Along the beam",
+    "forwards": "Forwards",
+    "sideways": "Across",
+    "angle": "Angle to the strongest place",
+    "skew": "Skew to the strongest place, against the probe",
+    "along": "Echo at -6 dB, along the beam",
+    "across": "Echo at -6 dB, across the beam",
+    "wider": "wider than the picture",
+    "limit": "Skew limit at this angle: {{angle}}. Beyond it, a lobe on the other side is stronger than the beam, because the rows are far apart.",
+    "turned": "The probe itself is turned by {{angle}}. The pictures turn with it.",
+    "round": "The part is round: the model takes it as flat across the beam.",
+    "folded": "The part is folded open. Below a grey line the sound has met one more wall.",
+    "near": "Near the probe the strongest place can lie beside the middle of the beam.",
+    "model": "Beam field in 3D, at the middle frequency only: no pulse, no echo of a flaw. Weld, cap and flaws are left out.",
+    "none": {
+      "noBeams": "No beam to show. Choose a group with a probe and a beam.",
+      "kind": "Not for this kind of probe or group: TFM, surface waves, curved and annular arrays.",
+      "exitPoint": "The wedge is not known well enough. Fill in its angle, speed, height and front.",
+      "noSize": "The size of the element is missing.",
+      "noDensity": "The density of the material is missing.",
+      "curve": "The surface under this beam is curved or sloped. This model needs a flat one."
+    }
+  },
   "checklist": {
     "title": "Checklist",
     "intro": "Set-up values from your project, for one technique. Type your clause number and your limit from your own copy of the standard. The app does not check them.",
@@ -1997,6 +2030,11 @@
       "grade": "formulas only",
       "checked": "Speed, reflection and tips against exact solutions, in the tests of this app.",
       "open": "It is flat: 2D, no spread along the weld. Real flaws."
+    },
+    "space": {
+      "grade": "against formulas",
+      "checked": "Round probe on its axis against the exact formula. A row of elements against our 2D field: within 0.3 dB. Side lobe of a matrix probe at the angle of its formula.",
+      "open": "A real matrix probe. Curved surfaces. The real wedge plastic and couplant."
     }
   },
   "language": {
