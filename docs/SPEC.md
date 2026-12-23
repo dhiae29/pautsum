@@ -170,8 +170,8 @@ The owner's document "UltraSim NDT: Full Product Specification" was compared wit
 | UT | Through-transmission, delay line, immersion, surface and creeping waves; transverse scan | 18, built; surface and creeping waves without signals (decision 156) |
 | AUT | Zones along the bevel, strip chart, coupling check | 19, built; tandem zones as a group of their own (decision 159) |
 | Imaging | PWI, PCI, SAFT, adaptive and immersion TFM; DDF; envelope | 20, built |
-| Convenience | Wizard from part to scan plan; automatic offset and angles | 21 |
-| Training | Exam with a hidden flaw, questions with progress, badge for how far to trust a number, own readings beside ours | 21 |
+| Convenience | Wizard from part to scan plan; automatic offset and angles | 21, built |
+| Training | Exam with a hidden flaw, questions with progress, badge for how far to trust a number, own readings beside ours | 21, built |
 | Languages | French, Arabic, glossary, language of the report | 22 |
 | Validation | Real block, notches, TOFD tips, published cases | 23, needs the owner |
 | Research | 3D beam field and signals of skewed and matrix probes; coarse-grain welds; 3D full wave; nozzle path in 3D; STEP and STL; POD; HTHA; guided waves and EMAT | 24 |

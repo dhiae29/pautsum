@@ -4,6 +4,7 @@ import { registerSW } from 'virtual:pwa-register';
 import { App } from './App.tsx';
 import { Landing } from './Landing.tsx';
 import { loadOwn } from './library.ts';
+import { watchExam } from './exam.ts';
 import { startCompare } from './compare.ts';
 import { startCoverage } from './plan.ts';
 import { startMissed } from './missed.ts';
@@ -26,6 +27,7 @@ if (new URLSearchParams(location.search).has('about')) {
   void loadOwn();
   void openAtStart().then(() => {
     startAutosave();
+    watchExam();
     keepResults();
     startCoverage();
     startMissed();

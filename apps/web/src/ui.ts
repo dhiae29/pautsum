@@ -96,7 +96,12 @@ interface Ui {
     | 'units'
     | 'blocks'
     | 'wedge'
+    | 'wizard'
+    | 'exam'
+    | 'questions'
     | null;
+  /** Where the wizard starts: at the part, or at the plan when only offset and angles are asked for. */
+  wizard: 'part' | 'plan';
   /** The table of the library that is open. */
   library: RecordType;
   message: { text: string; bad: boolean } | null;
@@ -130,6 +135,7 @@ export const useUi = create<Ui>()(() => ({
   selected: 'weld',
   checks: false,
   dialog: null,
+  wizard: 'part',
   library: 'probe',
   message: null,
   dock: null,

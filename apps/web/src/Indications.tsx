@@ -1,4 +1,4 @@
-import { MOST_INDICATIONS, type Drop, type Indication } from '@ultrasim/core';
+import { depthApart, heightApart, MOST_INDICATIONS, type Drop, type Indication } from '@ultrasim/core';
 import { indicationsOf } from '@ultrasim/physics';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -6,7 +6,7 @@ import { button } from './form.tsx';
 import type { Shown } from './signals.ts';
 import { useProject } from './store.ts';
 import { say, usePrefs, useUi } from './ui.ts';
-import { factText } from './words.ts';
+import { factText, numberText, readNumber } from './words.ts';
 
 const cell = 'px-2 py-1 text-end whitespace-nowrap';
 const COLUMNS = ['height', 'angle', 'across', 'depth', 'middle', 'long', 'tall', 'ligament', 'hint'] as const;
@@ -28,6 +28,55 @@ export function DropChoice() {
         </button>
       ))}
     </span>
+  );
+}
+
+const REAL = ['realHeight', 'realDepth', 'apart'] as const;
+/** What a real instrument showed for a kept echo, and how far ours is from it. */
+function Real({ of, at }: { of: Indication; at: number }) {
+  const { t, i18n } = useTranslation();
+  const unit = usePrefs((s) => s.unit);
+  const set = (now: Partial<NonNullable<Indication['real']>>) => {
+    const { project, change } = useProject.getState();
+    const real = { height: null, z: null, ...of.real, ...now };
+    change({ ...project, indications: project.indications.map((k, j) => (j === at ? { ...k, real } : k)) });
+  };
+  const input = (key: 'height' | 'z', field: string, label: string) => {
+    const v = of.real?.[key] ?? null;
+    const shown = v === null ? '' : numberText(field, v, unit, i18n.language);
+    return (
+      <td className="px-1">
+        <input
+          key={shown}
+          aria-label={t('indications.of', { what: label, name: of.name })}
+          className="num h-7 w-16 rounded border border-line bg-field px-1 text-end pointer-coarse:h-11"
+          inputMode="decimal"
+          defaultValue={shown}
+          onBlur={(e) => {
+            const text = e.target.value.trim();
+            const next = text ? readNumber(field, text, unit) : null;
+            // Not a number: the old one comes back.
+            if (text && (next === null || (key === 'height' && next <= 0))) e.target.value = shown;
+            else if (next !== v) set({ [key]: next });
+          }}
+        />
+      </td>
+    );
+  };
+  const [dB, mm] = [heightApart(of), depthApart(of)];
+  return (
+    <>
+      {input('height', 'group.gateALevel', t('indications.realHeight'))}
+      {input('z', 'part.thickness', t('indications.realDepth'))}
+      <td dir="ltr" className={`num ${cell}`} data-testid="apart">
+        {[
+          dB !== null && factText(dB, 'level', unit, i18n.language),
+          mm !== null && factText(mm, 'length', unit, i18n.language),
+        ]
+          .filter(Boolean)
+          .join(', ') || '–'}
+      </td>
+    </>
   );
 }
 
@@ -59,7 +108,7 @@ export function Indications({ shown, stale }: { shown: Shown; stale: boolean }) 
   const next = () => {
     for (let n = 1; ; n++) if (!kept.some((k) => k.name === `I${n}`)) return `I${n}`;
   };
-  const head = (
+  const headOf = (more: readonly (typeof REAL)[number][]) => (
     <thead>
       <tr className="text-mute">
         <th scope="col" className="px-2 text-start font-normal">
@@ -70,10 +119,16 @@ export function Indications({ shown, stale }: { shown: Shown; stale: boolean }) 
             {t(`indications.${c}`)}
           </th>
         ))}
+        {more.map((c) => (
+          <th key={c} scope="col" className={`${cell} font-normal`}>
+            {t(`indications.${c}`)}
+          </th>
+        ))}
         <td />
       </tr>
     </thead>
   );
+  const head = headOf([]);
   const row = (r: Omit<Indication, 'name' | 'group'>) => (
     <>
       {values(r).map((v, i) => (
@@ -145,12 +200,13 @@ export function Indications({ shown, stale }: { shown: Shown; stale: boolean }) 
         </table>
       )}
       <p className="mt-1 text-mute">{t('indications.text')}</p>
+      {kept.length > 0 && <p className="mt-1 text-mute">{t('indications.realText')}</p>}
       {kept.length > 0 && (
         <>
           <h3 className="mt-3 font-semibold">{t('indications.kept')}</h3>
           <table>
             <caption className="sr-only">{t('indications.kept')}</caption>
-            {head}
+            {headOf(REAL)}
             <tbody>
               {kept.map((k, i) => (
                 <tr key={i} className="border-t border-line">
@@ -158,6 +214,7 @@ export function Indications({ shown, stale }: { shown: Shown; stale: boolean }) 
                     {k.name} ({t('indications.by', { group: k.group, drop: k.drop })})
                   </th>
                   {row(k)}
+                  <Real of={k} at={i} />
                   <td className="px-2">
                     <button
                       className={button}

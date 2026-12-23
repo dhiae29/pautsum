@@ -108,6 +108,8 @@ export function reportOf(
           ['tall', k.depths && long(k.depths[1] - k.depths[0])],
           ['ligament', long(k.ligament)],
           ['hint', t(`indications.hints.${k.hint}`)],
+          ['realHeight', k.real?.height ? `${Math.round(k.real.height)} %` : null],
+          ['realDepth', long(k.real?.z ?? null)],
         ] as const;
         return [
           `${k.name} (${t('indications.by', { group: k.group, drop: k.drop })})`,

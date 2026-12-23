@@ -1,6 +1,7 @@
 import type { Group, Project } from '@ultrasim/core';
 import { dataKey, type Mute, type Target, type TfmMaps } from '@ultrasim/physics';
 import { create } from 'zustand';
+import { heard } from './exam.ts';
 import { runner } from './runner.ts';
 import type { Answer, Ask, Picture } from './tfm.worker.ts';
 import { activeIndex, useProject } from './store.ts';
@@ -42,7 +43,7 @@ export const sumKey = (g: Group) => [
 export const pictureKey = (project: Project, index: number) => {
   const g = project.groups[index];
   return g
-    ? dataKey(project, index) +
+    ? dataKey(heard(project), index) +
         JSON.stringify([g.frameLeft, g.frameRight, g.frameTop, g.frameBottom, g.pixel, g.paths, ...sumKey(g)])
     : '';
 };
@@ -72,7 +73,10 @@ export function startTfm() {
       const { pictures: have } = useTfm.getState();
       const index = shownGroups(project, activeIndex(s)).find((i) => have[i]?.key !== pictureKey(project, i));
       if (index === undefined) return null;
-      return { ask: { what: 'picture', project, index }, key: { key: pictureKey(project, index), index } };
+      return {
+        ask: { what: 'picture', project: heard(project), index },
+        key: { key: pictureKey(project, index), index },
+      };
     },
     ({ key, index }) => useTfm.getState().pictures[index]?.key === key,
     (a, { key, index }) => {

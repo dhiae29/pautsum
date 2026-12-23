@@ -8,6 +8,7 @@ import { drawAxes, inside, Plot, BAR, type Frame } from './Plot.tsx';
 import { activeIndex, setField, useProject } from './store.ts';
 import { mapsKey, pictureKey, shownGroups, targetOf, useTfm, wantTfm } from './tfm.ts';
 import type { Picture } from './tfm.worker.ts';
+import { Trust } from './Trust.tsx';
 import { usePrefs, useUi } from './ui.ts';
 import { factText } from './words.ts';
 
@@ -456,7 +457,8 @@ function Caption(props: {
             {picture.check !== null && t('tfm.check', { share: (100 * picture.check).toPrecision(2) })}
           </p>
           <p>
-            {t(`tfm.method.${group.method}`)} {group.envelope === 'off' && t('tfm.wave')} {t('tfm.model')}
+            {t(`tfm.method.${group.method}`)} {group.envelope === 'off' && t('tfm.wave')} {t('tfm.model')}{' '}
+            <Trust of="tfm" />
           </p>
           {group.wedge && (group.leanOff !== 0 || group.heightOff !== 0 || picture.found) && (
             <p data-testid="stand" className="text-ink">

@@ -198,7 +198,7 @@ function RecordForm({ type, big, onlyOne }: { type: RecordType; big: boolean; on
   );
 }
 
-function PartForm({ big }: { big: boolean }) {
+export function PartForm({ big }: { big: boolean }) {
   const { t } = useTranslation();
   const part = useProject((s) => s.project.part);
   const kinds = Object.keys(PARTS) as PartKind[];
@@ -226,7 +226,7 @@ function PartForm({ big }: { big: boolean }) {
   );
 }
 
-function WeldForm({ big }: { big: boolean }) {
+export function WeldForm({ big }: { big: boolean }) {
   const { t } = useTranslation();
   const project = useProject((s) => s.project);
   const { part, weld } = project;

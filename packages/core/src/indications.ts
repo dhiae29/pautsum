@@ -28,6 +28,32 @@ export const indicationSchema = z.object({
   /** From there to the nearest surface. null when the place is not known. */
   ligament: metres.nullable(),
   hint: z.enum(HINTS),
+  /** What the user read on a real instrument for the same echo. null: not read. */
+  real: z.object({ height: z.number().positive().max(1e6).nullable(), z: metres.nullable() }).optional(),
 });
 export type Indication = z.infer<typeof indicationSchema>;
 export type Drop = Indication['drop'];
+
+interface Apart {
+  n: number;
+  /** Real less ours: the mean, and the largest one without its sign. */
+  mean: number;
+  most: number;
+}
+const apart = (all: number[]): Apart | null =>
+  all.length
+    ? {
+        n: all.length,
+        mean: all.reduce((s, v) => s + v, 0) / all.length,
+        most: Math.max(...all.map(Math.abs)),
+      }
+    : null;
+
+/** Heights apart in dB, 20 log10 (real / ours), and depths apart in metres. */
+export const heightApart = (k: Pick<Indication, 'height' | 'real'>) =>
+  k.real?.height && k.height > 0 ? 20 * Math.log10(k.real.height / k.height) : null;
+export const depthApart = (k: Pick<Indication, 'z' | 'real'>) => (k.real?.z == null ? null : k.real.z - k.z);
+export const readingsOf = (kept: readonly Indication[]) => ({
+  height: apart(kept.flatMap((k) => heightApart(k) ?? [])),
+  depth: apart(kept.flatMap((k) => depthApart(k) ?? [])),
+});

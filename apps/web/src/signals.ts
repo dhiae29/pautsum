@@ -13,6 +13,7 @@ import {
 } from '@ultrasim/physics';
 import { layBeams, paint, type Heights, type View } from '@ultrasim/render';
 import { create } from 'zustand';
+import { heard } from './exam.ts';
 import { plansOf, useCoverage } from './plan.ts';
 import { runner } from './runner.ts';
 import type { Answer, Answered, Ask } from './signals.worker.ts';
@@ -94,7 +95,7 @@ export function startSignals() {
           : -1;
       const i = rest < 0 ? index : rest;
       return {
-        ask: { what: 'signals', project, index: i },
+        ask: { what: 'signals', project: heard(project), index: i },
         key: { project, index: i, beam: 0, main: rest < 0 },
       };
     },

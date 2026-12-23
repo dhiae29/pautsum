@@ -134,7 +134,7 @@ From the owner's full product specification ([SPEC.md](SPEC.md), section L) and 
 | 18 More techniques | Parallel and offset TOFD, TOFD from phased array, immersion, delay line, through-transmission, surface and creeping waves, transverse scan | [x] Times by hand for each |
 | 19 Zonal | Zones along the bevel with one beam each, strip chart | [x] Each beam meets its zone at the angle asked for |
 | 20 Imaging | PWI, PCI, SAFT, adaptive and immersion TFM | [x] Each finds a point within half a pixel |
-| 21 Help and training | Wizard, automatic offset and angles, exam, questions, trust badge, own readings beside ours | [ ] The wizard gives a plan without gaps for six known jobs. [ ] The exam never shows its answer early |
+| 21 Help and training | Wizard, automatic offset and angles, exam, questions, trust badge, own readings beside ours | [x] The wizard gives a plan without gaps for six known jobs. [x] The exam never shows its answer early |
 | 22 Languages | French, Arabic, glossary, report language | [ ] No English word left. [ ] Read by an inspector |
 | 23 Real validation | Differences between the app and real readings | [ ] dB per angle for holes and notches, mm for TOFD tips |
 | 24 Research | 3D beam field, coarse-grain welds, 3D full wave, STEP and STL, POD, HTHA, guided waves | [ ] For each: a small test against a published case, then yes or no |

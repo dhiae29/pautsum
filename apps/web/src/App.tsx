@@ -10,7 +10,10 @@ import { Report } from './Report.tsx';
 import { Checklist } from './Checklist.tsx';
 import { Compare } from './Compare.tsx';
 import { Help } from './Help.tsx';
+import { ExamWindow } from './ExamWindow.tsx';
 import { Lessons } from './Lessons.tsx';
+import { Questions } from './Questions.tsx';
+import { Wizard } from './Wizard.tsx';
 import { useMedia, useUi } from './ui.ts';
 import { UnitsWindow } from './UnitsWindow.tsx';
 import { WedgeWindow } from './WedgeWindow.tsx';
@@ -68,6 +71,9 @@ export function App() {
       <Checklist />
       <Compare />
       <Lessons />
+      <Questions />
+      <ExamWindow />
+      <Wizard />
       <Help />
       <UnitsWindow />
       <WedgeWindow />

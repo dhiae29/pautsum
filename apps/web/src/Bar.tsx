@@ -2,6 +2,7 @@ import { DropdownMenu } from 'radix-ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { COMMANDS, keyText, type Command } from './commands.ts';
+import { useExam } from './exam.ts';
 import { useProject } from './store.ts';
 import { usePrefs, useUi } from './ui.ts';
 
@@ -79,13 +80,14 @@ export function Bar({ layout }: { layout: Layout }) {
   const name = useProject((s) => s.project.name);
   const unit = usePrefs((s) => s.unit);
   const edit = layout !== 'phone';
+  const examOn = useExam((s) => s.running);
   return (
     <header className="flex flex-wrap items-center gap-2 border-b border-line bg-panel px-3 py-1.5">
       <h1 className="text-base font-semibold max-sm:sr-only">UltraSim NDT</h1>
       <Menu
         label={t('bar.file')}
         items={[
-          ...(edit ? (['new', 'template'] as const) : []),
+          ...(edit ? (['wizard', 'new', 'template'] as const) : []),
           'projects',
           'open',
           'save',
@@ -107,6 +109,18 @@ export function Bar({ layout }: { layout: Layout }) {
           ...(layout === 'desk' ? (['reset', 'layoutAnalyse', 'layoutTfm', 'layoutTeach'] as const) : []),
         ]}
       />
+      <Menu
+        label={t('bar.learn')}
+        items={['lessons', 'questions', ...(edit ? (['exam'] as const) : []), 'checklist', 'help']}
+      />
+      {examOn && (
+        <button
+          className="min-h-8 rounded bg-accent px-3 font-medium text-accent-ink pointer-coarse:min-h-11"
+          onClick={COMMANDS.exam.run}
+        >
+          {t('exam.toAnswer')}
+        </button>
+      )}
       {edit && (
         <button className={plain} onClick={COMMANDS.library.run}>
           {t('bar.library')}

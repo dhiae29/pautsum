@@ -34,3 +34,5 @@ export * from './wedgeMaker.ts';
 export * from './techniques.ts';
 export * from './zones.ts';
 export * from './imaging.ts';
+export * from './autoPlan.ts';
+export * from './questions.ts';

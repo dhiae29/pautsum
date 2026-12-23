@@ -3,6 +3,7 @@ export * from './checks.ts';
 export * from './dxf.ts';
 export * from './fields.ts';
 export * from './flaws.ts';
+export * from './exam.ts';
 export * from './geometry.ts';
 export * from './groups.ts';
 export * from './indications.ts';

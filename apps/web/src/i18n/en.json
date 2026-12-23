@@ -25,7 +25,8 @@
     "commands": "Commands",
     "unit": "Units: {{unit}}",
     "inch": "inch",
-    "library": "Library"
+    "library": "Library",
+    "learn": "Learn"
   },
   "command": {
     "find": "Find a command",
@@ -68,7 +69,10 @@
     "blocks": "Calibration blocks",
     "lessons": "Guided lessons",
     "help": "Help and limits",
-    "palette": "Switch echo colours"
+    "palette": "Switch echo colours",
+    "wizard": "Wizard: from the part to a scan plan",
+    "questions": "Practice questions",
+    "exam": "Exam: find a hidden flaw"
   },
   "panel": {
     "project": "Project",
@@ -1629,10 +1633,10 @@
     "title": "Help and limits",
     "about": "UltraSim NDT plans ultrasonic and TFM scans and shows how they would look. It runs in your browser and also works offline.",
     "purpose": "For planning and training only. It is not a replacement for a qualified procedure, a calibration on real blocks or a performance demonstration.",
-    "start": "To start, choose File, then New from a template. Pick a template close to your part.",
+    "start": "To start, choose File, then the wizard: it goes from your part to a scan plan. Or start from a template close to your part.",
     "data": "Your projects stay on this device. Nothing is sent anywhere, and nothing is tracked.",
     "limits": "Rays and beams assume one even material; coarse-grain welds are not modelled. Echo heights compare set-ups with each other, they do not promise what an instrument shows. Attenuation differs more than ten times between steels: type your own value.",
-    "tools": "The checklist lists the set-up values of one technique, with a place for your clause and your limit. The lessons use your numbers.",
+    "tools": "The checklist lists the set-up values of one technique, with a place for your clause and your limit. The lessons use your numbers. Practice questions and the exam with a hidden flaw are in the menu Learn. Your scores stay on this device.",
     "languages": "English for now. Arabic layout (right to left) is ready. French and Arabic texts come after an inspector has read them.",
     "openLessons": "Open the lessons",
     "openChecklist": "Open the checklist",
@@ -1854,6 +1858,145 @@
       "inside": "inside the weld, long: slag, line of pores, crack",
       "point": "inside the weld, short: pore, slag",
       "plate": "beside the weld: lamination, crack in the HAZ"
+    },
+    "realHeight": "Real height, %",
+    "realDepth": "Real depth",
+    "apart": "Real less ours",
+    "of": "{{what}} of {{name}}",
+    "realText": "Type what your real instrument showed for the same reflector. The app shows how far it is from that, and does not change its numbers."
+  },
+  "wizard": {
+    "title": "From the part to a scan plan",
+    "step": {
+      "part": "Part",
+      "weld": "Weld and access",
+      "probe": "Probe",
+      "plan": "Plan"
+    },
+    "probeText": "Choose an array and a wedge that fits it. Only pairs with all the numbers the beams need are in the list.",
+    "pair": "Array and wedge",
+    "noWeld": "This part has no weld. The wizard looks for places that reach a whole weld. Choose another part, or place the groups yourself.",
+    "noProbe": "The library holds no array with a complete wedge.",
+    "busy": "Trying places, elements and legs…",
+    "none": "No place was found where this wedge lies flat and its beams come in. Try a shorter wedge, or make the part wider.",
+    "gaps": "The best plan found still has gaps",
+    "noGaps": "Found a plan without gaps",
+    "square": "The fusion faces are met at up to {{angle}} from square. Lack of fusion gives the highest echo when met square.",
+    "group": "Group {{name}}: {{side}}, front {{offset}} from the centre, elements {{first}} to {{last}}, {{from}} to {{to}}, up to leg {{legs}}",
+    "how": "It tried sector scans at many places and kept those that reach the most of the weld and its heat-affected zone. It knows nothing of your procedure: check aperture, angles and legs against it.",
+    "replaces": "The groups of this project are replaced. Undo brings them back.",
+    "take": "Use this plan",
+    "taken": "The groups are in the project. Check the coverage and the notes.",
+    "back": "Back",
+    "next": "Next",
+    "find": "Find offset and angles"
+  },
+  "exam": {
+    "title": "Exam: find a hidden flaw",
+    "intro": "The app hides one flaw in this part, or none. Find it with your groups and signals, then write down what it is and where. The flaw is not on the drawing, in the lists, in the report or in the file until you answer. Not every plan sees every flaw.",
+    "copy": "The exam runs in a copy of the open project, without its flaws. Your project stays as it is in the list of projects. A new weld or part, another project or a reload of the page ends the exam.",
+    "noGroup": "First place at least one group.",
+    "start": "Start the exam",
+    "next": "Start another one",
+    "running": "Look at the signals. When you are ready, write down what you found. After that the flaw is shown.",
+    "kind": "What is it?",
+    "choose": "Choose",
+    "nothing": "No flaw",
+    "empty": "Leave a box empty when you did not measure it. Places count from the weld centre and from the middle of the scan, as in the app.",
+    "show": "Give my answer and show the flaw",
+    "toAnswer": "Exam: give my answer",
+    "result": "Your answer beside the flaw",
+    "yours": "Yours",
+    "real": "The flaw",
+    "apart": "Difference",
+    "same": "the same",
+    "other": "not the same",
+    "shown": "The flaw is now in the project, so you can see its beams and echoes. If it gives no echo over the gate now either, your groups could not see it: move them and look again. The width of the beam makes small flaws look larger than they are.",
+    "wasNothing": "Nothing was hidden in this part.",
+    "past_one": "{{count}} exam so far. Kind found: {{kinds}}. Mean difference: upper end {{top}}, along the weld {{along}}.",
+    "past_other": "{{count}} exams so far. Kind found: {{kinds}}. Mean difference: upper end {{top}}, along the weld {{along}}.",
+    "stopped": "The exam has ended: the part, the weld or the project changed. No answer was kept.",
+    "projectName": "Exam: {{name}}",
+    "wave": "The hidden flaw of the exam is not in this picture.",
+    "place": {
+      "x": "Middle, from the centre",
+      "top": "Depth of the upper end",
+      "height": "Height in the wall",
+      "along": "Middle, along the weld",
+      "length": "Length"
+    }
+  },
+  "questions": {
+    "title": "Practice questions",
+    "intro": "Small sums with new numbers each time. An answer counts when it is within 2 %, or half a degree or half a dB. The next question comes from your weakest topic.",
+    "answer": "Your answer",
+    "check": "Check",
+    "next": "Next question",
+    "good": "Yes: {{answer}}",
+    "notYet": "Not yet. The answer is {{answer}}",
+    "progress": "Your progress. Choose a topic to practise it.",
+    "score": "{{right}} of {{all}}",
+    "topic": {
+      "wedge": "Wedge angle",
+      "skip": "Skip distance",
+      "depth": "Depth on the second leg",
+      "wavelength": "Wavelength",
+      "near": "Near field",
+      "drop": "Decibels",
+      "pcs": "Probe distance for TOFD",
+      "tip": "Depth of a TOFD tip"
+    },
+    "ask": {
+      "wedge": "The sound speed in a wedge is {{v}}. Shear waves in steel run at {{c}}. Which wedge angle gives a beam of {{a}} in the steel?",
+      "skip": "A plate is {{T}} thick and the beam angle is {{a}}. How long is one full skip along the surface?",
+      "depth": "A plate is {{T}} thick and the beam angle is {{a}}. An echo comes from the second leg, at a sound path of {{s}}. How deep is the reflector?",
+      "wavelength": "A wave of {{f}} runs at {{c}}. How long is one wavelength?",
+      "near": "A round probe of {{D}} works at {{f}}. The sound runs at {{c}}. How long is the near field?",
+      "drop": "An echo falls from {{from}} to {{to}} of the screen. How many decibels is that?",
+      "pcs": "A TOFD pair with beams of {{a}} must cross at two thirds of the depth of a {{T}} wall. How far apart must the exit points be?",
+      "tip": "The exit points of a TOFD pair are {{pcs}} apart and the sound runs at {{c}}. A tip midway between them has a travel time of {{t}} in the steel. How deep is the tip?"
+    },
+    "how": {
+      "wedge": "sin(wedge) = v / c · sin(beam)",
+      "skip": "skip = 2 · T · tan(angle)",
+      "depth": "z = 2 · T − s · cos(angle)",
+      "wavelength": "λ = c / f",
+      "near": "N = (D² − λ²) / (4 · λ)",
+      "drop": "dB = 20 · log10(from / to)",
+      "pcs": "PCS = 2 · (2/3 · T) · tan(angle)",
+      "tip": "z = √((c · t / 2)² − (PCS / 2)²)"
+    }
+  },
+  "trust": {
+    "badge": "How sure? {{grade}}",
+    "title": "How far to trust this",
+    "checked": "Checked against",
+    "open": "Not checked, or not in the model",
+    "own": "Your own readings, real less ours",
+    "noOwn": "None in this project. Keep an echo in the list of echoes and type what your instrument showed.",
+    "height_one": "{{count}} height: mean {{mean}}, largest {{most}}",
+    "height_other": "{{count}} heights: mean {{mean}}, largest {{most}}",
+    "depth_one": "{{count}} depth: mean {{mean}}, largest {{most}}",
+    "depth_other": "{{count}} depths: mean {{mean}}, largest {{most}}",
+    "beams": {
+      "grade": "geometry",
+      "checked": "Paths, angles and times worked out by hand agree to the last digit shown, for the numbers you typed.",
+      "open": "Real speeds, wedge wear and the true shape of your weld. How wide a beam counts in the coverage is our own rule."
+    },
+    "echoes": {
+      "grade": "formulas only",
+      "checked": "Published formulas for holes, discs, walls and tips: within 0.5 dB. Crack tips against our own full-wave solver: within 0.6 dB.",
+      "open": "Real steel, real flaws and a real instrument. A crack met about 30° off square: up to 3.5 dB between two of our own models. Loss in the steel, unless you type it."
+    },
+    "tfm": {
+      "grade": "one recording",
+      "checked": "Published size of a point: within 2 %. One real recording: the hole at its place after its speed and time were set.",
+      "open": "Heights on real steel. The sensitivity map and the pictures differ by up to 5 dB at some places."
+    },
+    "wave": {
+      "grade": "formulas only",
+      "checked": "Speed, reflection and tips against exact solutions, in the tests of this app.",
+      "open": "It is flat: 2D, no spread along the weld. Real flaws."
     }
   }
 }

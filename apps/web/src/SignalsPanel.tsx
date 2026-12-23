@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import i18next from 'i18next';
 import { Explain } from './Explain.tsx';
 import { DropChoice, Indications } from './Indications.tsx';
+import { Trust } from './Trust.tsx';
 import { TfmPanel } from './TfmPanel.tsx';
 import { button } from './form.tsx';
 import { AScan, ScanPlot, wallScale, whereIs, type Look, type Scan } from './scanPlots.tsx';
@@ -326,7 +327,8 @@ function Panel({ shown, stale }: { shown: Shown; stale: boolean }) {
           {needsFlat(group) &&
             (project.weld || group.look === 'along') &&
             t(group.look === 'along' ? 'signals.turned' : 'signals.flush')}{' '}
-          {tofd && group.lateral === 'removed' && t('signals.lateralOff')} {t('signals.model')}
+          {tofd && group.lateral === 'removed' && t('signals.lateralOff')} {t('signals.model')}{' '}
+          <Trust of="echoes" />
         </p>
         {scan === 'strip' && (
           <p data-testid="strip" className="text-ink">

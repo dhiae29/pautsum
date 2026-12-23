@@ -414,3 +414,18 @@ Source: geometry and Snell's law. No real zonal block was compared. A beam is wi
 Sources: TFM: Holmes, Drinkwater, Wilcox 2005, NDT & E International 38, 701 to 711, doi 10.1016/j.ndteint.2005.04.002. Phase: the idea of Camacho, Parrilla, Fritsch 2009, IEEE Transactions UFFC 56, 958 to 974, doi 10.1109/TUFFC.2009.1128; the paper weighs the sum with a phase factor, our picture is the sum of the phases alone. PWI: Le Jeune, Robert, Lopez Villaverde, Prada 2016, Ultrasonics 64, 128 to 138, doi 10.1016/j.ultras.2015.08.008. SAFT, DDF and the surface: geometry.
 
 The titles, pages and numbers of the papers were looked up on 2026-12-23. Their full texts were not read, and no picture was compared with theirs or with real steel.
+
+## Help and training (phase 21)
+
+| What | Result |
+|---|---|
+| Wizard: plates of 10, 12 (one side only), 16, 20 and 30 mm and a 12 mm girth weld, with single V, double V and single bevel | no open piece in any of the six |
+| 300 hidden flaws in a weld and 300 in a pipe wall: in the metal, inside the scan, all kinds come up, share without a flaw | pass; between 10 and 25 % |
+| Place of a flaw by hand: middle, upper end, height | within 1e-9 m |
+| Exam in the browser: the drawing before and during it, the stored project, the browser storage | the same picture; no flaw in them |
+| Eight kinds of questions, 40 of each, worked out a second time by hand formulas from the numbers on the screen | within half of the limit for an answer |
+| Own readings: 40 against 80 % is -6.0206 dB; mean and largest difference | within 0.0001 dB |
+
+Sources: greedy set cover: Chvatal 1979, Mathematics of Operations Research 4, 233 to 235. The formulas of the questions are those of the app, each with its own source above.
+
+The wizard was not compared with plans made by an inspector. Its 16 mm single bevel plan looks from one side only, since the wedge has no room on the other side of a 200 mm wide plate, and meets one face at 66 degrees from square: the screen says so.

@@ -6,6 +6,8 @@ import { useTranslation } from 'react-i18next';
 import { BAR, drawAxes, drawBar, inside, Plot } from './Plot.tsx';
 import { activeIndex, useProject } from './store.ts';
 import { frameView } from './TfmPanel.tsx';
+import { useExam } from './exam.ts';
+import { Trust } from './Trust.tsx';
 import { usePrefs } from './ui.ts';
 import { pauseWave, runWave, setWaveField, stopWave, useWaves, waveKey } from './wave.ts';
 import { factText, steadyText } from './words.ts';
@@ -14,6 +16,7 @@ const FIELDS: WaveField[] = ['speed', 'L', 'T'];
 
 export function WavePanel() {
   const { t, i18n } = useTranslation();
+  const exam = useExam((s) => s.running);
   const unit = usePrefs((s) => s.unit);
   const project = useProject((s) => s.project);
   const index = useProject(activeIndex);
@@ -59,6 +62,7 @@ export function WavePanel() {
       {state !== 'idle' && !busy && state !== 'done' && (
         <p className="p-3 text-mute">{t(`wave.mute.${state}`)}</p>
       )}
+      {exam && <p className="p-3 text-gap">{t('exam.wave')}</p>}
       {info && frame && (
         <div className="flex min-h-64 flex-1">
           <WavePlot name={group?.name ?? ''} field={field} values={frame.values} top={top} />
@@ -102,7 +106,9 @@ export function WavePanel() {
           )}
           <p className="text-mute">{t(field === 'speed' ? 'wave.scaleSpeed' : 'wave.scaleSigned')}</p>
           <p className="text-mute">{t('wave.model', { points: info.points, cell: length(info.h) })}</p>
-          <p className="text-mute">{t('wave.twoD')}</p>
+          <p className="text-mute">
+            {t('wave.twoD')} <Trust of="wave" />
+          </p>
         </div>
       )}
     </section>

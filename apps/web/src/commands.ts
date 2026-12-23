@@ -41,6 +41,11 @@ export const COMMANDS = {
     run: () => useUi.setState({ dialog: 'templates' }),
     edit: true,
   },
+  wizard: {
+    label: t('command.wizard'),
+    run: () => useUi.setState({ dialog: 'wizard', wizard: 'part' }),
+    edit: true,
+  },
   projects: { label: t('command.projects'), run: () => useUi.setState({ dialog: 'projects' }) },
   open: { label: t('command.open'), run: openFile, key: 'o' },
   save: { label: t('command.save'), run: saveFile, key: 's' },
@@ -48,6 +53,8 @@ export const COMMANDS = {
   checklist: { label: t('command.checklist'), run: () => useUi.setState({ dialog: 'checklist' }) },
   compare: { label: t('command.compare'), run: () => useUi.setState({ dialog: 'compare' }) },
   lessons: { label: t('command.lessons'), run: () => useUi.setState({ dialog: 'lessons' }) },
+  questions: { label: t('command.questions'), run: () => useUi.setState({ dialog: 'questions' }) },
+  exam: { label: t('command.exam'), run: () => useUi.setState({ dialog: 'exam' }), edit: true },
   help: { label: t('command.help'), run: () => useUi.setState({ dialog: 'help' }) },
   library: {
     label: t('command.library'),

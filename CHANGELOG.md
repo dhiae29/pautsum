@@ -1,5 +1,14 @@
 # Changelog
 
+## Help and training (phase 21, 2026-12-23)
+
+- Wizard: from the part over the weld and the probe to a scan plan. It looks for offset, elements and legs that leave no gap, or says that gaps remain. Also as "Find offset and angles" in the groups.
+- Exam: the app hides a flaw, or none, in a copy of your project. You find it with your own plan and write down what and where. Only then it is shown, beside your answer.
+- Practice questions: eight topics with new numbers each time, the formula after the answer, and your progress.
+- "How sure?" beside coverage, signals, TFM and full wave: what the model was checked against, and what not.
+- Own readings: type what your real instrument showed beside a kept echo, and see how far the app is from it. In the report too.
+- New menu: Learn.
+
 ## Imaging (phase 20, 2026-12-23)
 
 - Four ways to add up the element data of a TFM group: TFM, PCI (phase only), PWI (flat waves at the angles you type) and SAFT (each element by itself).

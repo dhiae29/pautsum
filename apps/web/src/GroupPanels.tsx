@@ -21,6 +21,7 @@ import { NumberField } from './NumberField.tsx';
 import { useMissed } from './missed.ts';
 import { plansOf, useCoverage } from './plan.ts';
 import { activeIndex, setField, useProject, withGroup } from './store.ts';
+import { Trust } from './Trust.tsx';
 import { say, usePrefs, useUi } from './ui.ts';
 import { factText, numberText, percent } from './words.ts';
 
@@ -225,6 +226,14 @@ export function GroupForm({ big }: { big: boolean }) {
   return (
     <>
       <GroupList />
+      {project.weld && (
+        <button
+          className={`${button} mb-2`}
+          onClick={() => useUi.setState({ dialog: 'wizard', wizard: 'plan' })}
+        >
+          {t('wizard.find')}
+        </button>
+      )}
       {group && (
         <>
           <TextField
@@ -340,6 +349,7 @@ export function CoverageForm() {
           );
         })}
       </dl>
+      <Trust of="beams" />
       <p className="mt-1 text-xs text-mute">{t('coverage.meaning')}</p>
       {coverage.skipped.length > 0 && (
         <ul className="mt-2 grid gap-1">

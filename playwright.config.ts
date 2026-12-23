@@ -33,6 +33,7 @@ export default defineConfig({
         'blocks.spec.ts',
         'job.spec.ts',
         'setup.spec.ts',
+        'training.spec.ts',
       ],
       use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 }, ...channel },
     },

@@ -26,6 +26,9 @@ export function Help() {
         <button type="button" className={plain} onClick={() => useUi.setState({ dialog: 'lessons' })}>
           {t('help.openLessons')}
         </button>
+        <button type="button" className={plain} onClick={() => useUi.setState({ dialog: 'questions' })}>
+          {t('command.questions')}
+        </button>
         <button type="button" className={plain} onClick={() => useUi.setState({ dialog: 'checklist' })}>
           {t('help.openChecklist')}
         </button>
