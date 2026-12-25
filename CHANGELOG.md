@@ -6,6 +6,7 @@
 - POD from own readings, in the menu Learn: type size and found or missed. It gives the curve, its lower 95 % limit, a50, a90 and a90/95. Nothing of it comes from the simulation.
 - Three lessons: how weld grain bends a beam, the speed ratio for HTHA, and the speed of plate waves.
 - STEP files are not read: save the part as STL or DXF.
+- Fixed: a panel command given in the first moment, before the panels were there, was lost, and the next one changed the wrong panel.
 
 ## Echoes of turned beams (2026-12-25)
 

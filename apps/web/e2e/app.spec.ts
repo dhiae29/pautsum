@@ -300,6 +300,22 @@ test('works with the keyboard only', async ({ page }) => {
   expect(name).toContain('Wall thickness 25.5 mm');
 });
 
+test('a panel command given before the panels are there waits for them', async ({ page }) => {
+  await page.route(/assets\/Dock-.*\.js/, async (route) => {
+    await new Promise((r) => setTimeout(r, 3000));
+    await route.continue();
+  });
+  await start(page);
+  await command(page, 'Go to panel: Properties');
+  await command(page, 'Make this panel wider');
+  const tab = page.getByRole('tab', { name: 'Properties' });
+  // It proves nothing if the panels came first.
+  expect(await tab.count()).toBe(0);
+  await expect(tab).toBeVisible();
+  // 300 wide at the start, at the right side of the page.
+  await expect.poll(async () => 1440 - ((await tab.boundingBox())?.x ?? 0)).toBe(340);
+});
+
 test('ready-made layouts change the panel sizes, and Plan puts them back', async ({ page }) => {
   await start(page);
   const signals = () => page.getByRole('tab', { name: 'Signals', exact: true }).boundingBox();

@@ -1,3 +1,4 @@
+import type { DockviewApi } from 'dockview-react';
 import { defaultProject } from '@ultrasim/core';
 import { resetLayout, applyLayout } from './dockLayout.ts';
 import { savePicture } from './exports.ts';
@@ -25,10 +26,19 @@ export interface Command {
 
 const t = i18n.t;
 
-function resize(by: number) {
-  const group = useUi.getState().dock?.activeGroup;
-  group?.api.setSize({ width: Math.max(160, group.api.width + by) });
+/** The panels load a moment after the page. A command given before that waits for them, or it would be lost. */
+function inDock(run: (dock: DockviewApi) => void) {
+  const { dock } = useUi.getState();
+  if (dock) return run(dock);
+  const stop = useUi.subscribe((s) => {
+    if (!s.dock) return;
+    stop();
+    run(s.dock);
+  });
 }
+
+const resize = (by: number) =>
+  inDock(({ activeGroup: group }) => group?.api.setSize({ width: Math.max(160, group.api.width + by) }));
 
 /** One list for the menus, the command window and the shortcuts. */
 export const COMMANDS = {
@@ -152,10 +162,14 @@ export const COMMANDS = {
   picture: { label: t('command.picture'), run: savePicture },
   wider: { label: t('command.wider'), run: () => resize(40), dock: true },
   narrower: { label: t('command.narrower'), run: () => resize(-40), dock: true },
-  reset: { label: t('command.reset'), run: resetLayout, dock: true },
-  layoutAnalyse: { label: t('command.layoutAnalyse'), run: () => applyLayout('analyse'), dock: true },
-  layoutTfm: { label: t('command.layoutTfm'), run: () => applyLayout('tfm'), dock: true },
-  layoutTeach: { label: t('command.layoutTeach'), run: () => applyLayout('teach'), dock: true },
+  reset: { label: t('command.reset'), run: () => inDock(resetLayout), dock: true },
+  layoutAnalyse: {
+    label: t('command.layoutAnalyse'),
+    run: () => inDock(() => applyLayout('analyse')),
+    dock: true,
+  },
+  layoutTfm: { label: t('command.layoutTfm'), run: () => inDock(() => applyLayout('tfm')), dock: true },
+  layoutTeach: { label: t('command.layoutTeach'), run: () => inDock(() => applyLayout('teach')), dock: true },
 } satisfies Record<string, Omit<Command, 'id'>>;
 
 export const commandList = (): Command[] => [
@@ -164,11 +178,12 @@ export const commandList = (): Command[] => [
     id: `go-${p}`,
     label: t('command.goTo', { panel: t(`panel.${p}`) }),
     dock: true,
-    run: () => {
-      const panel = useUi.getState().dock?.getPanel(p);
-      panel?.api.setActive();
-      panel?.focus();
-    },
+    run: () =>
+      inDock((dock) => {
+        const panel = dock.getPanel(p);
+        panel?.api.setActive();
+        panel?.focus();
+      }),
   })),
 ];
 
