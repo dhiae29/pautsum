@@ -257,9 +257,26 @@
   }
   .report h2 {
     break-after: avoid;
+    break-inside: avoid;
+  }
+  /* Firefox knows no break-after: avoid. The heading asks for the room of its first rows and gives it back. */
+  .report h2::after {
+    display: block;
+    height: 60pt;
+    margin-bottom: -60pt;
+    content: '';
   }
   .report tr {
     break-inside: avoid;
+  }
+  /* Firefox does not split a table between columns, so the rows are plain blocks on paper. */
+  .report .blocks :is(table, tbody) {
+    display: block;
+  }
+  .report .blocks tr {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
   }
   .report table {
     width: 100%;

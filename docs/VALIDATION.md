@@ -129,7 +129,7 @@ Mobile performance moves by a few points from run to run; one run before the las
 
 Print: `apps/web/e2e/print.spec.ts` prints the report with Chromium to A4 and to Letter (size within 1.5 points, because Chromium rounds), and in Arabic layout (right to left). The PDF is not looked at by eye here: no PDF renderer is installed.
 
-Offline: `apps/web/e2e/app.spec.ts` ("opens without internet after the first visit") passes in Edge. Not run: Firefox and Safari (only Edge is installed here; Safari needs a Mac).
+Offline: `apps/web/e2e/app.spec.ts` ("opens without internet after the first visit") passes in Edge. Also passes in Firefox 162 (2026-12-25). Not run: Safari (needs a Mac).
 
 Languages: English only. French and Arabic texts are not in the release (decision 88).
 
@@ -162,7 +162,7 @@ Checklists, guided lessons, help and the landing page were added later the same 
 | `?about` (local build, same code as the live site) | desktop | 100 | 100 | 100 | 100 |
 | `?about` (local build) | mobile (default) | 100 | 100 | 100 | 100 |
 
-Run with `npx lighthouse@13.9.0` and Edge (`CHROME_PATH`). Not run on the live site. Firefox and PDF checks are still open: no browser or PDF tool is installed here, and installing one needs the owner's approval for the download.
+Run with `npx lighthouse@13.9.0` and Edge (`CHROME_PATH`). Not run on the live site. Firefox and PDF checks: see below.
 
 ## Pages deploy rule (decision 94)
 
@@ -177,7 +177,25 @@ The `github-pages` environment only allowed `phase-0-foundations` by default, so
 | Report PDF, A4, page 1, rendered with poppler 26.09.0 | First run: dark page and dark text, unreadable. Fixed in `styles.css` print block (white paper, black ink, `color-scheme: light`). Second run: readable. |
 | Regression test `the report prints on white paper, even in the dark theme` (`print.spec.ts`) | pass |
 
-Not covered: Firefox console and service worker (headless screenshot only); Safari (needs a Mac); the PDF page 2 and the Arabic print.
+Not covered: Safari (needs a Mac). Firefox is covered below, the PDF page 2 and the Arabic print in the next section.
+
+## Browser tests in Firefox (2026-12-25)
+
+Installed Firefox 162.0.1, driven by Playwright 1.66.1 over WebDriver BiDi (channel `moz-firefox`), with a copy of the tests changed only where the driver needs it. The copy is not kept in the repository.
+
+100 desktop tests: 91 pass (one only at the second try: the page load was refused once), 9 do not. The offline test passes too.
+
+| Test that does not pass | Cause | Checked in another way |
+|---|---|---|
+| Print, 5 tests (`print.spec.ts` 3, `plan.spec.ts`, `blocks.spec.ts`) | The driver ignores the print view and sends the paper size in the wrong unit | Real A4 PDF from Firefox, read by eye: white paper, black text, notice present. One fault of the app found and fixed: headings of groups apart from their tables |
+| Move a panel | The driver loses the release of the mouse, so no drop arrives | With a drop event sent, the panel moves. Moving a border works and survives a reload |
+| Calibration on a block | The tab crashed under the driver | Passes when the table is read cell by cell |
+| TFM, GPU against processor | Firefox gives no GPU adapter on this computer | Not checked. The TFM tests on the processor pass |
+| Drag with eight groups, 16.7 ms wanted | Slower: median 21 ms alone, up to 36 ms under load | **Open.** Edge passes. The limit is not loosened |
+
+Accessibility: 27 axe scans in Firefox without the driver, no violation and no page error.
+
+Not run in Firefox: the tablet and phone tests, which imitate Chrome devices, and a drag of a panel by hand.
 
 ## Print: page 2 and Arabic (2026-12-19)
 

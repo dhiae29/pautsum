@@ -1,5 +1,10 @@
 # Changelog
 
+## Firefox (2026-12-25)
+
+- The browser tests were run in Firefox 162 for the first time. The app works there, also offline. Results: docs/VALIDATION.md.
+- Fixed: in a report printed from Firefox, the headings of the groups stood apart from their tables. The report now has 2 pages there, not 4.
+
 ## STL, POD and three lessons (2026-12-25)
 
 - Cut a 3D part: open an STL file, choose its unit, the way of the scan, up, and the place of the cut. The outline becomes the component. In the menu File and at the component.
