@@ -1,0 +1,29 @@
+name: Safari engine
+
+# The browser tests in WebKit on a Mac. Apart from CI, so that it does not hold up other work. Starts by hand, or when
+# this set-up changes on the work branch.
+on:
+  workflow_dispatch:
+  push:
+    branches: [phase-0-foundations]
+    paths:
+      - .github/workflows/safari.yml
+      - playwright.safari.config.ts
+
+permissions:
+  contents: read
+
+jobs:
+  webkit:
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install webkit
+      - run: npm run build
+      - run: npx playwright test -c playwright.safari.config.ts
