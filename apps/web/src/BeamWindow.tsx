@@ -164,7 +164,7 @@ function Field() {
           </dl>
           <ul className="mt-3 max-w-prose list-disc space-y-1 ps-5">
             {seen.limit !== null && skews && (
-              <li className={Math.abs(seen.asked.steer) > seen.limit ? 'text-bad' : 'text-mute'}>
+              <li className={Math.abs(seen.asked.steer) > seen.limit ? 'text-gap' : 'text-mute'}>
                 {t('beam3d.limit', { angle: angle(seen.limit) })}
               </li>
             )}

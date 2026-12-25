@@ -1,6 +1,7 @@
 export * from './checklist.ts';
 export * from './checks.ts';
 export * from './dxf.ts';
+export * from './stl.ts';
 export * from './fields.ts';
 export * from './flaws.ts';
 export * from './exam.ts';

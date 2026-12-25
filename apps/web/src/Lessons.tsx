@@ -1,10 +1,14 @@
 import {
   criticalAngle,
+  grainBend,
+  grainSpeed,
   lateralTime,
   legLength,
   nearFieldRound,
   pairsOf,
   pcsFor,
+  platePulse,
+  plateSpeed,
   refract,
   skipSpacing,
   tipTime,
@@ -21,7 +25,7 @@ import type { TFunction } from 'i18next';
 
 type Fields = Record<string, number>;
 interface Lesson {
-  id: 'snell' | 'near' | 'tofd' | 'skip' | 'tfm';
+  id: 'snell' | 'near' | 'tofd' | 'skip' | 'tfm' | 'grain' | 'htha' | 'plate';
   /** Input fields, with their starting values in SI. */
   inputs: Fields;
   /** The result lines, from the inputs. Each has a field for its unit, and the text key for its label. */
@@ -110,9 +114,57 @@ const LESSONS: Lesson[] = [
     inputs: { 'probe.elements': 16 },
     results: (v) => [{ key: 'lessons.tfm.pairs', text: String(pairsOf(v['probe.elements'] ?? 0)) }],
   },
+  {
+    id: 'grain',
+    inputs: { 'group.angle': 20 },
+    results: (v, _t, unit, lang) => {
+      const angle = v['group.angle'] ?? 0;
+      return (['L', 'T'] as const).flatMap((wave) => [
+        {
+          key: `lessons.grain.speed${wave}`,
+          text: factText(grainSpeed(angle, wave), 'speed', unit, lang),
+        },
+        // Adding zero turns -0 into 0.
+        {
+          key: `lessons.grain.bend${wave}`,
+          text: factText(Math.round(10 * grainBend(angle, wave)) / 10 + 0, 'angle', unit, lang),
+        },
+      ]);
+    },
+  },
+  {
+    // Published ratios of steel, sound and far gone: https://pmc.ncbi.nlm.nih.gov/articles/PMC9267232.
+    id: 'htha',
+    inputs: { 'part.thickness': 0.02, 'material.cL': 5900, 'material.cT': 3240 },
+    results: (v, _t, unit, lang) => {
+      const [d, cL, cT] = [v['part.thickness'] ?? 0, v['material.cL'] ?? 1, v['material.cT'] ?? 1];
+      return [
+        { key: 'lessons.htha.timeL', text: factText((2 * d) / cL, 'time', unit, lang) },
+        { key: 'lessons.htha.timeT', text: factText((2 * d) / cT, 'time', unit, lang) },
+        {
+          key: 'lessons.htha.ratio',
+          text: factText(Math.round((1e3 * cT) / cL) / 1e3, 'ratio', unit, lang),
+        },
+      ];
+    },
+  },
+  {
+    id: 'plate',
+    inputs: { 'part.thickness': 0.006, 'probe.frequency': 0.3e6, 'material.cL': 5900, 'material.cT': 3240 },
+    results: (v, t, unit, lang) => {
+      const fd = (v['part.thickness'] ?? 0) * (v['probe.frequency'] ?? 0);
+      const [cL, cT] = [v['material.cL'] ?? 0, v['material.cT'] ?? 0];
+      const speed = (c: number | null) =>
+        c === null ? t('lessons.plate.none') : factText(c, 'speed', unit, lang);
+      return (['S', 'A'] as const).flatMap((family) => [
+        { key: `lessons.plate.speed${family}`, text: speed(plateSpeed(family, fd, cL, cT)) },
+        { key: `lessons.plate.pulse${family}`, text: speed(platePulse(family, fd, cL, cT)) },
+      ]);
+    },
+  },
 ];
 
-/** Five short lessons. Each shows its model level and works with the user's own numbers. */
+/** Eight short lessons. Each shows its model level and works with the user's own numbers. */
 export function Lessons() {
   const { t, i18n } = useTranslation();
   const tr = t as unknown as (key: string) => string;
@@ -181,7 +233,9 @@ export function Lessons() {
         {lesson.results(v, t, unit, i18n.language).map((r) => (
           <div key={r.key} className="contents">
             <dt className="text-mute">{tr(r.key)}</dt>
-            <dd className="font-mono">{r.text}</dd>
+            <dd className="font-mono">
+              <bdi>{r.text}</bdi>
+            </dd>
           </div>
         ))}
       </dl>

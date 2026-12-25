@@ -53,6 +53,8 @@
     "layoutTeach": "Layout: Teach (full wave)",
     "fit": "Fit the drawing",
     "dxf": "Use a DXF drawing as the component",
+    "stl": "Cut a 3D part (STL) as the component",
+    "pod": "POD from own readings",
     "library": "Open the library of probes, wedges and materials",
     "selectMaterial": "Edit the material",
     "selectProbe": "Edit the probe and wedge",
@@ -1094,6 +1096,50 @@
     "shape": "Not opened: the drawing has a shape of type {{name}}. Only lines, arcs, circles and flat polylines can be used",
     "open": "Not opened: the outline has an open end near x {{x}}, y {{y}} {{unit}}"
   },
+  "stl": {
+    "title": "Cut a 3D part (STL)",
+    "intro": "The part is cut by a plane. The outline becomes the component, and the weld is taken out.",
+    "triangles": "{{n}} triangles",
+    "unit": "Unit of the file",
+    "across": "The scan runs along",
+    "up": "Up on the drawing",
+    "place": "Place of the cut",
+    "size_one": "{{count}} outline, {{wide}} wide and {{high}} high",
+    "size_other": "{{count}} outlines, {{wide}} wide and {{high}} high",
+    "model": "An STL file does not say its unit: check the size. Round faces are made of flat pieces, as in the file.",
+    "use": "Use as the component",
+    "used": "The outline of the cut is now the component.",
+    "notStl": "Not opened: this is not an STL file",
+    "tooLarge": "Too large: at most 1,000,000 triangles in the file, and 5,000 lines in the cut",
+    "tooBig": "The part is larger than 20 m. Check the unit",
+    "empty": "The plane does not cut the part here",
+    "open": "The outline is open here: the mesh has a hole. Try another place, or repair the file",
+    "crosses": "The outline crosses itself here. Try another place"
+  },
+  "pod": {
+    "title": "POD from own readings",
+    "intro": "POD is the probability to find a flaw. Type flaws of known size that an inspector looked for: one line for each, the size, then 1 for found or 0 for missed.",
+    "typed": "Size in {{unit}}, then 1 or 0",
+    "count": "{{all}} readings: {{hits}} found, {{missed}} missed",
+    "wrong": "Not read, line {{lines}}: type a size, a space, then 1 or 0",
+    "a50": "Size found half of the time",
+    "a90": "Size found 9 times of 10 (a90)",
+    "a9095": "The same, with 95 % confidence (a90/95)",
+    "open": "too few readings to say",
+    "curve": "Curve of the probability of detection",
+    "legend": "Line: probability to find. Dashed: its lower 95 % limit. Dots: your readings, found above and missed below.",
+    "size": "Flaw size",
+    "found": "Found, %",
+    "fewer": "MIL-HDBK-1823A says how many flaws a trial needs. With few readings the numbers are only a first look.",
+    "model": "Log-odds curve on the logarithm of the size, largest likelihood. The lower limit is the simple one of Wald.",
+    "valid": "It holds only for the same procedure, equipment, flaws and inspectors as your readings. Nothing here comes from the simulation.",
+    "none": {
+      "few": "No curve yet: it needs at least 3 found and 3 missed.",
+      "apart": "No curve: all large flaws are found and all small ones missed, with no overlap. Add sizes in between.",
+      "falls": "No curve: in these readings larger flaws are not found more often."
+    },
+    "above": "above {{size}}, your largest flaw"
+  },
   "group": {
     "zone": "Zone from {{from}} to {{to}} deep, met {{off}} from square after {{path}}.",
     "title": "Groups",
@@ -1662,6 +1708,39 @@
       "step2": "Direct: the beam goes straight to the flaw. Half skip: one bounce on the back wall. Full skip: two bounces.",
       "step3": "More elements give more pairs to add up.",
       "pairs": "Element pairs in a full matrix (each element with itself too)"
+    },
+    "grain": {
+      "name": "Weld grain: the beam bends",
+      "model": "One even grain direction, weld steel type 308",
+      "step1": "In a coarse-grain weld the speed depends on the direction of the grains.",
+      "step2": "So the beam does not go the way its wave front moves. The angle here counts from the grain to that way. Plus: the beam bends away from the grain. Minus: towards it.",
+      "step3": "Shear beams bend much more than longitudinal ones. A real weld has many grain directions, and this app does not model them.",
+      "speedL": "Longitudinal speed",
+      "bendL": "Longitudinal beam bends by",
+      "speedT": "Shear speed",
+      "bendT": "Shear beam bends by"
+    },
+    "htha": {
+      "name": "HTHA: ratio of the speeds",
+      "model": "Straight down and back, no loss",
+      "step1": "Hot hydrogen makes many small cracks in steel. They slow the longitudinal wave more than the shear wave.",
+      "step2": "Type the thickness and the two speeds. The ratio is shear speed divided by longitudinal speed.",
+      "step3": "Published values: about 0.55 for sound steel and 0.59 for far gone steel. Early damage hardly changes it, so the ratio alone proves nothing.",
+      "timeL": "Back wall time, longitudinal",
+      "timeT": "Back wall time, shear",
+      "ratio": "Speed ratio"
+    },
+    "plate": {
+      "name": "Plate waves: speed",
+      "model": "Rayleigh-Lamb equations, free plate",
+      "step1": "In a thin plate the sound fills the whole thickness. S0 stretches the plate, A0 bends it.",
+      "step2": "The speed depends on frequency times thickness.",
+      "step3": "A pulse can run at another speed than its wave. Use the pulse speed for distances.",
+      "speedS": "S0 wave speed",
+      "pulseS": "S0 pulse speed",
+      "speedA": "A0 wave speed",
+      "pulseA": "A0 pulse speed",
+      "none": "No answer: check the speeds"
     }
   },
   "help": {

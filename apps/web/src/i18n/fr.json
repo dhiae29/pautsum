@@ -53,6 +53,8 @@
     "layoutTeach": "Disposition : Cours (onde complète)",
     "fit": "Ajuster le dessin",
     "dxf": "Utiliser un dessin DXF comme pièce",
+    "stl": "Couper une pièce 3D (STL) comme composant",
+    "pod": "POD à partir de vos relevés",
     "library": "Ouvrir la bibliothèque des traducteurs, sabots et matériaux",
     "selectMaterial": "Modifier le matériau",
     "selectProbe": "Modifier le traducteur et le sabot",
@@ -1107,6 +1109,51 @@
     "shape": "Non ouvert : le dessin a une forme de type {{name}}. Seuls les lignes, arcs, cercles et polylignes planes sont possibles",
     "open": "Non ouvert : le contour a un bout ouvert près de x {{x}}, y {{y}} {{unit}}"
   },
+  "stl": {
+    "title": "Couper une pièce 3D (STL)",
+    "intro": "Un plan coupe la pièce. Le contour devient le composant, et la soudure est retirée.",
+    "triangles": "{{n}} triangles",
+    "unit": "Unité du fichier",
+    "across": "Le balayage suit",
+    "up": "Haut du dessin",
+    "place": "Place de la coupe",
+    "size_one": "{{count}} contour, largeur {{wide}}, hauteur {{high}}",
+    "size_other": "{{count}} contours, largeur {{wide}}, hauteur {{high}}",
+    "size_many": "{{count}} contours, largeur {{wide}}, hauteur {{high}}",
+    "model": "Un fichier STL ne dit pas son unité : vérifiez la taille. Les faces rondes sont faites de morceaux plats, comme dans le fichier.",
+    "use": "Prendre comme composant",
+    "used": "Le contour de la coupe est maintenant le composant.",
+    "notStl": "Non ouvert : ce n’est pas un fichier STL",
+    "tooLarge": "Trop grand : au plus 1 000 000 de triangles dans le fichier et 5 000 lignes dans la coupe",
+    "tooBig": "La pièce dépasse 20 m. Vérifiez l’unité",
+    "empty": "Le plan ne coupe pas la pièce ici",
+    "open": "Le contour est ouvert ici : le maillage a un trou. Essayez une autre place ou réparez le fichier",
+    "crosses": "Le contour se croise ici. Essayez une autre place"
+  },
+  "pod": {
+    "title": "POD à partir de vos relevés",
+    "intro": "La POD est la probabilité de trouver un défaut. Tapez des défauts de taille connue qu’un contrôleur a cherchés : une ligne pour chacun, la taille, puis 1 pour trouvé ou 0 pour manqué.",
+    "typed": "Taille en {{unit}}, puis 1 ou 0",
+    "count": "{{all}} relevés : {{hits}} trouvés, {{missed}} manqués",
+    "wrong": "Non lu, ligne {{lines}} : tapez une taille, un espace, puis 1 ou 0",
+    "a50": "Taille trouvée une fois sur deux",
+    "a90": "Taille trouvée 9 fois sur 10 (a90)",
+    "a9095": "La même, avec 95 % de confiance (a90/95)",
+    "open": "trop peu de relevés pour le dire",
+    "curve": "Courbe de la probabilité de détection",
+    "legend": "Ligne : probabilité de trouver. Tirets : sa limite basse à 95 %. Points : vos relevés, trouvés en haut et manqués en bas.",
+    "size": "Taille du défaut",
+    "found": "Trouvés, %",
+    "fewer": "MIL-HDBK-1823A dit combien de défauts il faut pour un essai. Avec peu de relevés, les nombres ne sont qu’un premier aperçu.",
+    "model": "Courbe logistique sur le logarithme de la taille, maximum de vraisemblance. La limite basse est celle, simple, de Wald.",
+    "valid": "Elle ne vaut que pour la procédure, l’appareillage, les défauts et les contrôleurs de vos relevés. Rien ici ne vient de la simulation.",
+    "none": {
+      "few": "Pas encore de courbe : il faut au moins 3 trouvés et 3 manqués.",
+      "apart": "Pas de courbe : tous les grands défauts sont trouvés et tous les petits manqués, sans mélange. Ajoutez des tailles entre les deux.",
+      "falls": "Pas de courbe : dans ces relevés, les grands défauts ne sont pas trouvés plus souvent."
+    },
+    "above": "au-delà de {{size}}, votre plus grand défaut"
+  },
   "group": {
     "zone": "Zone de {{from}} à {{to}} de profondeur, touchée à {{off}} de la normale après {{path}}.",
     "title": "Groupes",
@@ -1675,6 +1722,39 @@
       "step2": "Direct : le faisceau va droit au défaut. Demi-bond : une réflexion sur le fond. Bond entier : deux réflexions.",
       "step3": "Plus d’éléments donnent plus de paires à sommer.",
       "pairs": "Paires d’éléments dans une matrice complète (chaque élément avec lui-même aussi)"
+    },
+    "grain": {
+      "name": "Grains de la soudure : le faisceau dévie",
+      "model": "Une seule direction de grain, acier de soudure type 308",
+      "step1": "Dans une soudure à gros grains, la vitesse dépend de la direction des grains.",
+      "step2": "Le faisceau ne suit donc pas la direction de son front d’onde. L’angle compte ici du grain à cette direction. Plus : le faisceau s’éloigne du grain. Moins : il s’en rapproche.",
+      "step3": "Les faisceaux transversaux dévient bien plus que les longitudinaux. Une vraie soudure a beaucoup de directions de grain, et cette application ne les modélise pas.",
+      "speedL": "Vitesse longitudinale",
+      "bendL": "Déviation du faisceau longitudinal",
+      "speedT": "Vitesse transversale",
+      "bendT": "Déviation du faisceau transversal"
+    },
+    "htha": {
+      "name": "HTHA : rapport des vitesses",
+      "model": "Droit vers le fond et retour, sans pertes",
+      "step1": "L’hydrogène chaud crée beaucoup de petites fissures dans l’acier. Elles freinent plus l’onde longitudinale que l’onde transversale.",
+      "step2": "Tapez l’épaisseur et les deux vitesses. Le rapport est la vitesse transversale divisée par la vitesse longitudinale.",
+      "step3": "Valeurs publiées : environ 0,55 pour un acier sain et 0,59 pour un acier très atteint. Un dommage précoce le change à peine : le rapport seul ne prouve rien.",
+      "timeL": "Temps de l’écho de fond, longitudinal",
+      "timeT": "Temps de l’écho de fond, transversal",
+      "ratio": "Rapport des vitesses"
+    },
+    "plate": {
+      "name": "Ondes de plaque : vitesse",
+      "model": "Équations de Rayleigh-Lamb, plaque libre",
+      "step1": "Dans une plaque mince, le son remplit toute l’épaisseur. S0 étire la plaque, A0 la plie.",
+      "step2": "La vitesse dépend de la fréquence multipliée par l’épaisseur.",
+      "step3": "Une impulsion peut aller à une autre vitesse que son onde. Pour les distances, prenez la vitesse de l’impulsion.",
+      "speedS": "Vitesse de l’onde S0",
+      "pulseS": "Vitesse de l’impulsion S0",
+      "speedA": "Vitesse de l’onde A0",
+      "pulseA": "Vitesse de l’impulsion A0",
+      "none": "Pas de réponse : vérifiez les vitesses"
     }
   },
   "help": {

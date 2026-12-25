@@ -22,6 +22,7 @@ import { ReportForm } from './ReportForm.tsx';
 import { JobForm } from './JobForm.tsx';
 import { Temperature } from './Temperature.tsx';
 import { PipeSizes } from './PipeSizes.tsx';
+import { openStl } from './StlWindow.tsx';
 import { choosePart, importDxf, keepRecord, putRecord } from './library.ts';
 import { noteText, notesOf, placeOf } from './notes.ts';
 import { plansOf, useCoverage } from './plan.ts';
@@ -222,6 +223,9 @@ export function PartForm({ big }: { big: boolean }) {
       <PipeSizes />
       <button className={`${button} mt-3`} onClick={importDxf}>
         {t('command.dxf')}
+      </button>
+      <button className={`${button} mt-2`} onClick={openStl}>
+        {t('command.stl')}
       </button>
     </>
   );

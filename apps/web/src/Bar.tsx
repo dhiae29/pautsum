@@ -92,7 +92,7 @@ export function Bar({ layout }: { layout: Layout }) {
           'open',
           'save',
           'link',
-          ...(edit ? (['dxf'] as const) : []),
+          ...(edit ? (['dxf', 'stl'] as const) : []),
           'print',
           'picture',
         ]}
@@ -118,6 +118,7 @@ export function Bar({ layout }: { layout: Layout }) {
           'questions',
           ...(edit ? (['exam'] as const) : []),
           'checklist',
+          'pod',
           'glossary',
           'help',
         ]}

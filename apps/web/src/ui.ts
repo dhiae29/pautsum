@@ -102,6 +102,8 @@ interface Ui {
     | 'questions'
     | 'language'
     | 'glossary'
+    | 'stl'
+    | 'pod'
     | null;
   /** Where the wizard starts: at the part, or at the plan when only offset and angles are asked for. */
   wizard: 'part' | 'plan';

@@ -168,7 +168,7 @@ export function readDxf(text: string): DxfResult {
 }
 
 /** Joins edges end to end to closed outlines, or returns the place of an open end. */
-function join(edges: Edge[]): { loops: Edge[][] } | { open: Point } {
+export function join(edges: Edge[]): { loops: Edge[][] } | { open: Point } {
   const left = new Set(edges);
   const loops: Edge[][] = [];
   for (const first of edges) {

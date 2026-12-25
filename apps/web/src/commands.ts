@@ -4,6 +4,7 @@ import { savePicture } from './exports.ts';
 import i18n from './i18n/index.ts';
 import { importDxf } from './library.ts';
 import { copyLink, newProject, openFile, saveFile } from './projects.ts';
+import { openStl } from './StlWindow.tsx';
 import { useProject } from './store.ts';
 import { PALETTES } from '@ultrasim/render';
 import { setUnits, THEMES, usePrefs, useUi, say } from './ui.ts';
@@ -50,6 +51,8 @@ export const COMMANDS = {
   open: { label: t('command.open'), run: openFile, key: 'o' },
   save: { label: t('command.save'), run: saveFile, key: 's' },
   dxf: { label: t('command.dxf'), run: importDxf, edit: true },
+  stl: { label: t('command.stl'), run: openStl, edit: true },
+  pod: { label: t('command.pod'), run: () => useUi.setState({ dialog: 'pod' }) },
   checklist: { label: t('command.checklist'), run: () => useUi.setState({ dialog: 'checklist' }) },
   beam3d: { label: t('beam3d.title'), run: () => useUi.setState({ dialog: 'beam3d' }) },
   compare: { label: t('command.compare'), run: () => useUi.setState({ dialog: 'compare' }) },

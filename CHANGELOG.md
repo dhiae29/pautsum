@@ -1,5 +1,12 @@
 # Changelog
 
+## STL, POD and three lessons (2026-12-25)
+
+- Cut a 3D part: open an STL file, choose its unit, the way of the scan, up, and the place of the cut. The outline becomes the component. In the menu File and at the component.
+- POD from own readings, in the menu Learn: type size and found or missed. It gives the curve, its lower 95 % limit, a50, a90 and a90/95. Nothing of it comes from the simulation.
+- Three lessons: how weld grain bends a beam, the speed ratio for HTHA, and the speed of plate waves.
+- STEP files are not read: save the part as STL or DXF.
+
 ## Echoes of turned beams (2026-12-25)
 
 - Skewed probes and matrix probes now have echoes: walls and flaws are summed in 3D, at every place of the scan.

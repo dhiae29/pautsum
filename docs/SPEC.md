@@ -34,7 +34,8 @@ Version for approval, 2026-12-14. Source: [REBUILD_BRIEF.md](REBUILD_BRIEF.md), 
 | Bevels: square, V, double V, U, double U, J, double J, K, land, narrow gap | MVP 4 |
 | Root gap, root face, cap, root bead, hi-lo, HAZ width | MVP 4 |
 | DXF profile import (lines, arcs, polylines); clear message for anything else | MVP 4 |
-| STEP and STL | Later |
+| STL, cut by a plane into a section | Built (2026-12-25) |
+| STEP | No, see research/PHASE24.md. Save as STL or DXF |
 
 ## C. Materials
 

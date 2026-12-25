@@ -9,6 +9,8 @@ import { direction } from './i18n/index.ts';
 import { Report } from './Report.tsx';
 import { Checklist } from './Checklist.tsx';
 import { BeamWindow } from './BeamWindow.tsx';
+import { PodWindow } from './PodWindow.tsx';
+import { StlWindow } from './StlWindow.tsx';
 import { Compare } from './Compare.tsx';
 import { Help } from './Help.tsx';
 import { ExamWindow } from './ExamWindow.tsx';
@@ -83,6 +85,8 @@ export function App() {
       <Help />
       <UnitsWindow />
       <WedgeWindow />
+      <StlWindow />
+      <PodWindow />
       {blocksOpen && (
         <Suspense fallback={null}>
           <BlocksWindow />

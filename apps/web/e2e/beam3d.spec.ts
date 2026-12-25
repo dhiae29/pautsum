@@ -94,7 +94,7 @@ test('a matrix probe turns its beam, and the limit of its rows is shown', async 
   const limit = page.getByText('Skew limit at this angle: 12.2°');
   await expect(limit).toHaveClass(/text-mute/);
   await turn.fill('-15');
-  await expect(limit).toHaveClass(/text-bad/);
+  await expect(limit).toHaveClass(/text-gap/);
   await axe(page);
 });
 

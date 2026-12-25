@@ -1,6 +1,6 @@
 # Phase 24: seven topics, a small test each, then yes or no
 
-Date: 2026-12-23. The tests are in `packages/physics/test/research.test.ts`. Nothing in the app uses them. The last word on each topic is the owner's.
+Date: 2026-12-23. The tests are in `packages/physics/test/research.test.ts`. What was built from them since is listed at the end. The last word on each topic is the owner's.
 
 | Topic | Small test, and against what | Result | Answer |
 |---|---|---|---|
@@ -27,6 +27,6 @@ A plate piece of 60 x 40 x 20 mm at 5 MHz shear (wavelength 0.648 mm) with 8 cel
 ## Order, if the owner agrees
 
 1. 3D beam field of matrix and skewed probes. The owner agreed on 2026-12-23. Built: the field (window "Beam in space"), and echoes of flaws.
-2. STL.
-3. POD calculator.
-4. Lessons: beam bending in coarse grain, speed ratio for HTHA, speed curves of plate waves.
+2. STL. The owner agreed on 2026-12-25. Built: `packages/core/src/stl.ts`.
+3. POD calculator. Agreed and built the same day: `packages/physics/src/pod.ts`.
+4. Lessons: beam bending in coarse grain, speed ratio for HTHA, speeds of plate waves. Agreed and built the same day: `packages/physics/src/plateWaves.ts`.

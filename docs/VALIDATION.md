@@ -474,3 +474,21 @@ Source: the same point sources, sent and heard, with the Kirchhoff rule of PHYSI
 | E3D6 | A crack across the weld, cut finer or coarser | within 1.5 dB from one to the next |
 
 Not checked: a real skewed or matrix probe, any other program, and a published number for a skewed beam. E3D2 is one model of ours against another. Left out: echoes that change wave, shadows of root and cap, curved surfaces and pipes that curve under the beam.
+
+## STL, POD and the lessons on grain and plates
+
+Tests in `stl.test.ts`, `pod.test.ts` and `plateWaves.test.ts`.
+
+| Case | Against | Result |
+|---|---|---|
+| STL1 | Round bar of 64 sides, cut across: area of its polygon | within 0.005 mm² |
+| POD1 | Published fit of the O-ring readings (Dalal, Fowlkes, Hoadley 1989): 15.04, -0.2322, errors 7.379 and 0.1082, deviance 20.32 | all digits given |
+| POD2 | 400 made-up trials of 100 flaws from a known curve, a50 2 mm, a90 4 mm | middle of a50 within 0.05 mm, of a90 within 0.2 mm; a90/95 is at or above the true a90 in 90 to 99 % of the trials (95 % is meant) |
+| GRN1 | Christoffel's equation along the grain and at 45°, type 308 steel (Connolly, thesis, table 2.3): closed forms | within 0.000001 m/s |
+| GRN2 | No bending at 0, 45 and 90° | within 0.000001°; the most is 21° longitudinal and 50° shear |
+| LAM1 | Rayleigh-Lamb: thin plate, bending, Lamé wave, Rayleigh wave | within 0.01, 0.5, 0.0001 and 0.05 % |
+| LAM2 | Speed of a pulse in a thin plate: the same as the wave for S0, twice the wave for A0 | within 0.05 % and 0.05 |
+
+The HTHA lesson has no model: it divides two typed speeds. The two ratios in its text are published ones (PMC9267232).
+
+Not checked: an STL file from a CAD program, the POD numbers of another program with real trials, and published values for the most bending.

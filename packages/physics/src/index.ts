@@ -38,3 +38,5 @@ export * from './zones.ts';
 export * from './imaging.ts';
 export * from './autoPlan.ts';
 export * from './questions.ts';
+export * from './plateWaves.ts';
+export * from './pod.ts';

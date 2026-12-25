@@ -13,6 +13,7 @@ import {
   withPart,
   type Entry,
   type Group,
+  type Part,
   type RecordType,
   sizeOf,
 } from '@ultrasim/core';
@@ -133,6 +134,15 @@ export const exportCsv = (type: RecordType, entries: Entry[]) =>
 export const exportJson = (entries: Entry[]) =>
   saveText('ultrasim-library.json', toJson(entries), 'application/json');
 
+/** Puts an outline in the place of the component. The weld goes, for it belongs to the old part. */
+export function putPart(part: Part): boolean {
+  const { project, change } = useProject.getState();
+  const problem = change({ ...project, part, weld: null });
+  if (problem) say(problemText(t, problem, usePrefs.getState().unit), true);
+  else useUi.setState((s) => ({ selected: 'part', checks: false, fit: s.fit + 1 }));
+  return !problem;
+}
+
 /** Opens a drawing as the component of this project. */
 export function importDxf() {
   pickFile('.dxf', async (file) => {
@@ -150,10 +160,7 @@ export function importDxf() {
         true,
       );
     }
-    const { project, change } = useProject.getState();
-    const problem = change({ ...project, part: read.part, weld: null });
-    if (problem) return say(problemText(t, problem, usePrefs.getState().unit), true);
-    useUi.setState((s) => ({ selected: 'part', checks: false, fit: s.fit + 1 }));
+    if (!putPart(read.part)) return;
     say(
       [
         t('dxf.opened', { count: read.part.loops.length }),
