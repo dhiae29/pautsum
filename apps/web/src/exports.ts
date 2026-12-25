@@ -1,5 +1,5 @@
-import type { Group, Project, ReportTemplate } from '@ultrasim/core';
-import { delaysOf, type GroupPlan } from '@ultrasim/physics';
+import { canSkewBeam, type Group, type Project, type ReportTemplate } from '@ultrasim/core';
+import { rowDelays, type GroupPlan } from '@ultrasim/physics';
 import {
   dimensions,
   drawBeams,
@@ -24,12 +24,22 @@ import { colorsOf, valueText } from './words.ts';
 
 /** Firing delays of every beam, one row for each element. Times without the cable. */
 export function saveLaws(project: Project, group: Group, plan: GroupPlan) {
+  // A matrix probe has a delay for each row too.
+  const matrix = canSkewBeam(group);
   const rows = plan.beams.flatMap((beam, i) =>
-    (delaysOf(project, group, beam) ?? []).map((delay, k) =>
-      [i + 1, beam.angle, (beam.elements?.[0] ?? 1) + k, (delay * 1e9).toFixed(1)].join(','),
+    (rowDelays(project, group, plan, i) ?? []).flatMap((delays, r) =>
+      delays.map((delay, k) =>
+        [
+          i + 1,
+          beam.angle,
+          ...(matrix ? [group.steer, r + 1] : []),
+          (beam.elements?.[0] ?? 1) + k,
+          (delay * 1e9).toFixed(1),
+        ].join(','),
+      ),
     ),
   );
-  const text = `beam,angle_deg,element,delay_ns\n${rows.join('\n')}\n`;
+  const text = `beam,angle_deg,${matrix ? 'skew_deg,row,' : ''}element,delay_ns\n${rows.join('\n')}\n`;
   saveText(`${project.name}-${group.name}-focal-laws.csv`, text, 'text/csv');
 }
 

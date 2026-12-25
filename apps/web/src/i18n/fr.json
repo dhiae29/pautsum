@@ -279,6 +279,7 @@
     "group.offset": "De l’axe à l’avant du traducteur",
     "group.travel": "Recule de",
     "group.skew": "Angle d’orientation",
+    "group.steer": "Déviation latérale électronique",
     "group.first": "Premier élément",
     "group.active": "Éléments actifs",
     "group.step": "Éléments par pas",
@@ -497,7 +498,7 @@
     "flawOutside": "Le défaut n’est pas dans le métal",
     "flawOutsideDo": "Il ne donne pas d’écho. Déplacez-le ou changez sa taille",
     "flawFlatOn": "Une fissure en travers de la soudure ne donne pas d’écho ici",
-    "flawFlatOnDo": "Les faisceaux regardent en travers de la soudure, le long de la face de cette fissure. Il faut un balayage le long de la soudure",
+    "flawFlatOnDo": "Les faisceaux regardent en travers de la soudure, le long de la face de cette fissure. Il faut un balayage le long de la soudure, ou un faisceau orienté de côté",
     "flawSmall": "Le défaut est petit pour ce modèle",
     "flawSmallDo": "Sous {{least}}, la hauteur de son écho n’est qu’une estimation grossière. Sa place et son temps sont justes",
     "noAccess": "Le traducteur ne peut pas y aller",
@@ -554,7 +555,7 @@
     "old": "Ancienne image. La nouvelle arrive.",
     "noGroup": "Les signaux demandent un groupe : un traducteur avec ses faisceaux. Créez-en un sous Groupes ou partez d’un modèle.",
     "mute": {
-      "skew": "Pas de signaux : le modèle ne sait pas encore orienter un traducteur. Mettez l’orientation à 0.",
+      "skew": "Pas de signaux : ici, le modèle ne peut pas suivre un faisceau qui part de côté. Il lui faut une surface et une paroi opposée planes, pas de focalisation dynamique, et un balayage perpendiculaire au faisceau. Mettez l’orientation à 0, ou changez ces points.",
       "noDensity": "Pas de signaux : la masse volumique ou une vitesse du matériau n’est pas connue. Remplissez-la sous Matériau.",
       "noSize": "Pas de signaux : la fréquence ou la taille du traducteur n’est pas connue. Remplissez-la sous Traducteur et sabot.",
       "kind": "Pas de signaux : les réseaux courbes et annulaires et les ondes de surface ne sont pas encore dans ce modèle.",
@@ -566,7 +567,8 @@
       "wedge": "La vitesse transversale et la masse volumique du sabot ne sont pas dans ses données : celles d’un plastique courant sont utilisées.",
       "exitPoint": "Seul le point d’émergence du traducteur est connu : il est pris comme une face plane à cet endroit.",
       "dual": "L’angle de toit du traducteur double n’est pas connu : il est pris comme un seul traducteur.",
-      "loss": "Pas de valeurs de pertes pour ce matériau : la pièce n’absorbe rien."
+      "loss": "Pas de valeurs de pertes pour ce matériau : la pièce n’absorbe rien.",
+      "space": "Les échos sont additionnés en 3D. Les pointes et les trous sont pris comme des lignes droites, les bords d’une fissure en travers de la soudure sont moins exacts, et rien ne se cache derrière la racine ou la surépaisseur."
     },
     "interrupted": "Pas d’onde latérale : la surface entre les traducteurs n’est pas plane.",
     "turned": "La soudure est prise comme arasée et une paroi courbe comme plane.",
@@ -1393,6 +1395,7 @@
     "laws": "Lois focales",
     "lawsText": "Retard d’émission de chaque élément en ns, du premier élément actif au dernier.",
     "law": "Faisceau {{n}}, {{angle}}, éléments {{from}} à {{to}}",
+    "lawRow": "Faisceau {{n}}, {{angle}}, déviation {{skew}}, rangée {{row}}, éléments {{from}} à {{to}}",
     "indications": "Indications gardées"
   },
   "space": {
@@ -1578,7 +1581,6 @@
     "none": {
       "noBeams": "Aucun faisceau à montrer. Choisissez un groupe avec un traducteur et un faisceau.",
       "kind": "Pas pour ce type de traducteur ou de groupe : TFM, ondes de surface, réseaux courbes et annulaires.",
-      "exitPoint": "Le sabot n’est pas assez connu. Remplissez son angle, sa vitesse, sa hauteur et son avant.",
       "noSize": "La taille de l’élément manque.",
       "noDensity": "La masse volumique du matériau manque.",
       "curve": "La surface sous ce faisceau est courbe ou inclinée. Ce modèle demande une surface plate."
@@ -2036,7 +2038,7 @@
     },
     "echoes": {
       "grade": "formules seulement",
-      "checked": "Formules publiées pour trous, disques, parois et pointes : à 0,5 dB près. Pointes de fissure avec notre propre calcul d’onde complète : à 0,6 dB près.",
+      "checked": "Formules publiées pour trous, disques, parois et pointes : à 0,5 dB près. Pointes de fissure avec notre propre calcul d’onde complète : à 0,6 dB près. Traducteurs orientés et matriciels : la somme 3D comparée à notre modèle 2D, trous et disques à 0,3 dB près, fissures à 1,5 dB près.",
       "open": "L’acier réel, de vrais défauts et un vrai appareil. Une fissure touchée à environ 30° de la normale : jusqu’à 3,5 dB entre deux de nos modèles. Les pertes dans l’acier, sauf si vous les tapez."
     },
     "tfm": {

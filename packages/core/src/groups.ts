@@ -37,6 +37,8 @@ export const groupSchema = z
     /** How far the probe is moved back from there while scanning. */
     travel: number('group.travel'),
     skew: number('group.skew'),
+    /** Turned by the elements of a matrix probe. Files made before it do not have it. */
+    steer: number('group.steer').default(0),
     first: whole('group.first'),
     active: whole('group.active'),
     step: whole('group.step'),
@@ -123,6 +125,13 @@ export const isArray = (kind: GroupKind) =>
 /** Does the probe focus at every depth while it listens (DDF)? */
 export const focusesDeep = (g: Pick<Group, 'kind' | 'receive'>) =>
   g.receive === 'depth' && g.kind !== 'zonal' && isArray(g.kind);
+/** Can the elements turn the beam to the side? Only the rows of a matrix probe can, one law for each beam. */
+export const canSkewBeam = (g: Group) =>
+  isArray(g.kind) &&
+  g.kind !== 'zonal' &&
+  !focusesDeep(g) &&
+  !(g.scan === 'beam' && canScanBeam(g.kind)) &&
+  (g.probe?.kind === 'matrix' || g.probe?.kind === 'dual-matrix');
 export const usesElements = (kind: GroupKind) => isArray(kind) || kind === 'tfm';
 /** Two probes that face each other across the weld. */
 export const isPair = (kind: GroupKind) => kind === 'tofd' || kind === 'pitch-catch';
@@ -154,6 +163,7 @@ export const START: Omit<Group, 'name' | 'probe' | 'wedge' | 'kind' | 'wave'> = 
   offset: mm(15),
   travel: 0,
   skew: 0,
+  steer: 0,
   first: 1,
   active: 16,
   step: 1,
@@ -231,7 +241,7 @@ export const withKind = (group: Group, kind: GroupKind): Group => ({
   kind,
   wave: kind === 'tofd' ? 'L' : group.wave,
   ...(kind === 'tfm' && group.kind !== 'tfm'
-    ? { first: 1, active: Math.min(64, group.probe?.elements ?? 64), skew: 0 }
+    ? { first: 1, active: Math.min(64, group.probe?.elements ?? 64), skew: 0, steer: 0 }
     : {}),
 });
 
@@ -330,6 +340,7 @@ export function groupFields(g: Group): (Field | ChoiceField)[] {
           'group.receive',
           'group.apodisation',
           'group.skew',
+          ...(canSkewBeam(g) ? (['group.steer'] as const) : []),
         ] as const)
       : []),
     ...(hasTwo(g.kind) || g.kind === 'tfm' || g.kind === 'surface'

@@ -121,9 +121,13 @@ test('it says why there are no signals, and which flaw lies outside', async ({ p
   await template(page, /^Plate, single V/);
   await ready(page);
   await step(page, /^Groups/);
+  // Dynamic focusing and a beam that goes sideways do not go together in the model.
+  await page.locator('[id="form-group.receive"]').selectOption('depth');
   await value(page, 'Skew').fill('10');
   await page.keyboard.press('Enter');
-  await expect(signals(page)).toContainText('Set the skew to 0');
+  // The job with dynamic focusing ends first.
+  await expect(signals(page)).toContainText('Set the skew to 0', { timeout: 30_000 });
+  await page.keyboard.press('Control+z');
   await page.keyboard.press('Control+z');
   await add(page, 'Crack');
   await value(page, 'Depth of its middle').fill('50');

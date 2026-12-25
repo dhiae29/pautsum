@@ -108,9 +108,13 @@ function plate(change: Partial<Group>, thickness = 40e-3): Project {
     groups: [{ ...(p.groups[0] as Group), ...change }],
   };
 }
-const run = (p: Project, ask: { beam?: number; steer?: number; depth?: number }): Beam3 => {
+const turned = (p: Project, steer: number): Project => ({
+  ...p,
+  groups: [{ ...(p.groups[0] as Group), steer }],
+});
+const run = (p: Project, ask: { beam?: number; depth?: number }): Beam3 => {
   const g = p.groups[0] as Group;
-  const b = beam3d(p, g, planGroup(p, g), { beam: 0, steer: 0, depth: 25e-3, ...ask });
+  const b = beam3d(p, g, planGroup(p, g), { beam: 0, depth: 25e-3, ...ask });
   if (typeof b === 'string') throw new Error(b);
   return b;
 };
@@ -162,16 +166,16 @@ describe('a beam of the plan', () => {
     // Far from the probe: near it the strongest place wanders inside the broad beam.
     const p = plate({ ...base, active: 8, first: 1, angleFrom: 50, angleTo: 50, focusOn: 'none' }, 0.2);
     for (const steer of [0, 10, -10]) {
-      const b = run(p, { steer, depth: 0.15 });
+      const b = run(turned(p, steer), { depth: 0.15 });
       expect(Math.abs(b.skew - steer)).toBeLessThan(1);
       expect(Math.abs(b.angle - 50)).toBeLessThan(3);
     }
     // Rows 2 mm apart, wavelength 0.648 mm: sin 50 sin(skew) may be half of 0.648 / 2 at most. At -15 degrees the
     // lobe to the other side, at -0.198 + 0.324 = 0.126 across and 0.740 ahead, is the stronger one: 9.7 degrees.
-    const over = run(p, { steer: -15, depth: 0.15 });
+    const over = run(turned(p, -15), { depth: 0.15 });
     expect(over.limit).toBeCloseTo(12.2, 1);
     expect(Math.abs(over.skew - 9.7)).toBeLessThan(0.5);
-    expect(run(plate({ angleFrom: 50, angleTo: 50 }), { steer: 15 }).skew).toBeCloseTo(0, 1);
+    expect(run(plate({ angleFrom: 50, angleTo: 50, steer: 15 }), {}).skew).toBeCloseTo(0, 1);
   });
 
   it('V3D6: a focus makes the beam of a matrix probe narrow in both directions', () => {
@@ -210,7 +214,7 @@ describe('a beam of the plan', () => {
     const p = plate({});
     const g = p.groups[0] as Group;
     const plan = planGroup(p, g);
-    const ask = { beam: 0, steer: 0, depth: 0.01 };
+    const ask = { beam: 0, depth: 0.01 };
     expect(beam3d(p, { ...g, probe: null }, plan, ask)).toBe('noBeams');
     expect(beam3d({ ...p, material: { ...p.material, density: null } }, g, plan, ask)).toBe('noDensity');
     expect(beam3d(p, { ...g, kind: 'tfm' }, plan, ask)).toBe('kind');

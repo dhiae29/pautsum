@@ -1,5 +1,14 @@
 # Changelog
 
+## Echoes of turned beams (2026-12-25)
+
+- Skewed probes and matrix probes now have echoes: walls and flaws are summed in 3D, at every place of the scan.
+- Electronic skew of a matrix probe is a field of the group. The window "Beam in space" changes that field, and undo knows it.
+- A crack across the weld gives an echo when the beam is turned by its skew.
+- Focal laws of a matrix probe have a delay for each row, in the CSV file and in the report.
+- The surface and the far wall must be level. Not together with dynamic focusing, or with a scan the way of the beam: the app says so.
+- It takes time: about 20 seconds for a few beams, a minute or more for a full sector. The app shows how far it is.
+
 ## Beam in space (2026-12-23)
 
 - New window "Beam in space" in the menu View: one beam in 3D, cut upright along the beam and level at any depth, with its size in both directions.

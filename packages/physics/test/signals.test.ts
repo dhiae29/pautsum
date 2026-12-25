@@ -216,7 +216,8 @@ it('warns about a flaw outside the part and about one that is too small for the 
 it('says why there are no signals', () => {
   const p = job('plate', 0, 0.02, []);
   const g = p.groups[0] as Group;
-  expect(groupSignals({ ...p, groups: [{ ...g, skew: 10 }] }, 0)).toBe('skew');
+  // A turned beam has echoes, but not together with dynamic focusing.
+  expect(groupSignals({ ...p, groups: [{ ...g, skew: 10, receive: 'depth' }] }, 0)).toBe('skew');
   expect(groupSignals({ ...p, material: { ...p.material, density: null } }, 0)).toBe('noDensity');
 });
 

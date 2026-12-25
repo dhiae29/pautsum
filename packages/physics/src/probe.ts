@@ -1,5 +1,14 @@
 import { firesElements, focusesDeep, hasTwo, sectionOf, type Group, type Project } from '@ultrasim/core';
-import { delaysOf, elementsOf, place, type Beam, type Frame, type GroupPlan, type Row } from './beams.ts';
+import {
+  delaysOf,
+  elementsOf,
+  place,
+  steerOf,
+  type Beam,
+  type Frame,
+  type GroupPlan,
+  type Row,
+} from './beams.ts';
 import type { Pulse, Shot } from './echo.ts';
 import type { Scene, Strip } from './fan.ts';
 import { cut, type Emitter, type Firing } from './field.ts';
@@ -22,7 +31,9 @@ export type Filled =
   /** A dual probe without roof angle or distance from the middle: taken as one probe. */
   | 'dual'
   /** No loss numbers: the part takes nothing away. */
-  | 'loss';
+  | 'loss'
+  /** Echoes summed in space, with the limits of that model (echo3d.ts). */
+  | 'space';
 
 /** Beams that use the same probe position. */
 export interface Station {
@@ -52,7 +63,8 @@ export function stationsOf(project: Project, group: Group, plan: GroupPlan): Sta
   const { probe, wedge } = group;
   const { material } = project;
   if (!probe?.frequency || (!plan.beams.length && !plan.stand)) return 'noBeams';
-  if (group.skew !== 0 && !hasTwo(group.kind)) return 'skew';
+  // Beside the plane of the drawing the echoes are summed in space (echo3d.ts).
+  if ((group.skew !== 0 && !hasTwo(group.kind)) || steerOf(group) !== 0) return 'skew';
   if (group.kind === 'surface') return 'kind';
   if (probe.kind === 'curved' || probe.kind === 'annular') return 'kind';
   if (!material.cL || material.cT === null) return 'noBeams';

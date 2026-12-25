@@ -1,4 +1,13 @@
-import { fromTemplate, LIBRARY, newGroup, writeProject, type Group, type Probe } from '@ultrasim/core';
+import { readFile } from 'node:fs/promises';
+import {
+  fromTemplate,
+  LIBRARY,
+  newFlaw,
+  newGroup,
+  writeProject,
+  type Group,
+  type Probe,
+} from '@ultrasim/core';
 import { expect, test, type Page } from '@playwright/test';
 import { axe, command, start } from './helpers.ts';
 
@@ -49,7 +58,8 @@ test('TFM has no beam in space, and the window says so', async ({ page }) => {
   await expect(page.getByRole('dialog')).toContainText('No beam to show');
 });
 
-test('a matrix probe turns its beam, and the limit of its rows is shown', async ({ page }) => {
+/** A plate with a matrix probe, one beam of 50 degrees, and a crack at the root. */
+const matrix = async (page: Page) => {
   await start(page);
   const plate = fromTemplate('plate', 'Matrix');
   const probe = LIBRARY.find((e) => e.record.name.startsWith('5M16x4-A11'))?.record as Probe;
@@ -66,9 +76,15 @@ test('a matrix probe turns its beam, and the limit of its rows is shown', async 
   ).setFiles({
     name: 'matrix.json',
     mimeType: 'application/json',
-    buffer: Buffer.from(writeProject({ ...plate, groups: [group] })),
+    buffer: Buffer.from(
+      writeProject({ ...plate, groups: [group], flaws: [newFlaw(plate, 'crack', 'Crack')] }),
+    ),
   });
   await expect(page.getByRole('textbox', { name: 'Project name' })).toHaveValue('Matrix');
+};
+
+test('a matrix probe turns its beam, and the limit of its rows is shown', async ({ page }) => {
+  await matrix(page);
   await command(page, 'Beam in space');
   await ready(page);
   const turn = page.getByRole('slider', { name: 'Electronic skew' });
@@ -80,4 +96,33 @@ test('a matrix probe turns its beam, and the limit of its rows is shown', async 
   await turn.fill('-15');
   await expect(limit).toHaveClass(/text-bad/);
   await axe(page);
+});
+
+test('the skew of the window is kept in the group: echoes, laws and undo know it', async ({ page }) => {
+  await matrix(page);
+  await command(page, 'Beam in space');
+  await ready(page);
+  await page.getByRole('slider', { name: 'Electronic skew' }).fill('10');
+  await ready(page);
+  await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click();
+  const signals = page.locator('section[aria-label=Signals]');
+  await expect(signals.locator('[aria-busy=false] canvas').first()).toBeVisible({ timeout: 60_000 });
+  await signals.getByText('What these signals are').click();
+  await expect(signals).toContainText('Echoes are summed in 3D');
+  await page
+    .getByRole('navigation')
+    .getByRole('button', { name: /^Groups/ })
+    .click();
+  const skew = page.locator('section').getByRole('textbox', { name: 'Electronic skew', exact: true });
+  await expect(skew).toHaveValue('10');
+  const download = page.waitForEvent('download');
+  await page.getByRole('button', { name: /Save focal laws/ }).click();
+  const rows = (await readFile(await (await download).path(), 'utf8')).trim().split('\n');
+  expect(rows[0]).toBe('beam,angle_deg,skew_deg,row,element,delay_ns');
+  // One beam: 8 elements in each of 4 rows, and the rows do not fire together.
+  expect(rows).toHaveLength(1 + 8 * 4);
+  const first = rows.slice(1).filter((r) => r.split(',')[4] === rows[1]?.split(',')[4]);
+  expect(new Set(first.map((r) => r.split(',')[5])).size).toBe(4);
+  await page.keyboard.press('Control+z');
+  await expect(skew).toHaveValue('0');
 });

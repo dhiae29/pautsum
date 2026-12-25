@@ -539,12 +539,12 @@ export function put(
 /** Which pairs of legs count: sender on leg i, receiver on leg j. */
 type Pairs = (i: number, j: number) => boolean;
 /** A flaw in the metal throws back whatever way the sound came. */
-const anyPair: Pairs = () => true;
+export const anyPair: Pairs = () => true;
 /**
  * Walls of the part: an echo of several walls is counted at one of them only, the middle one, or the one after the
  * middle. The sum over all walls then holds both directions of travel.
  */
-const wallPair: Pairs = (i, j) => i === j || i === j + 1;
+export const wallPair: Pairs = (i, j) => i === j || i === j + 1;
 
 function addEchoes(
   ears: Ears,

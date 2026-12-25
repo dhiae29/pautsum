@@ -459,3 +459,18 @@ Source: PHYSICS.md 5.2, point sources through a flat surface. Tests in `beam3d.t
 | V3D7 | Dual matrix probe: the same on both sides of the middle | pass |
 
 Not checked: a real matrix probe, and any other program. V3D4 is one model of ours against another. Left out: the pulse (one frequency only), curved surfaces, the weld with its cap, and the curve of a pipe across the beam. The lean of the wedge and the roof angle are taken one after the other, which is right for small roof angles only.
+
+## Echoes in space
+
+Source: the same point sources, sent and heard, with the Kirchhoff rule of PHYSICS.md 6 written for any direction. Tests in `echo3d.test.ts`.
+
+| Case | Against | Result |
+|---|---|---|
+| E3D1 | A face in space against the flat kernel, everything in one plane; a shear wave that moves along the face comes back whole: 2 cT cos(angle) | within 0.001 and 0.000001 |
+| E3D2 | Matrix probe without skew against one row of the same size in the 2D model: hole, disc, crack | within 0.3, 0.3 and 1.5 dB, same time |
+| E3D3 | Beam turned by 45°: a crack along the weld and one across it are mirror pictures | within 3 dB. One has the exact echo of its edges, the other the Kirchhoff one |
+| E3D4 | A small pore is found where the turned beam goes: skew 10°, electronic skew 10°, and 25° with -8° | within 1.6 mm, at 1 mm steps |
+| E3D5 | A disc square to the beam answers less when the beam is turned by 5° and 20° | at least 1 and 15 dB |
+| E3D6 | A crack across the weld, cut finer or coarser | within 1.5 dB from one to the next |
+
+Not checked: a real skewed or matrix probe, any other program, and a published number for a skewed beam. E3D2 is one model of ours against another. Left out: echoes that change wave, shadows of root and cap, curved surfaces and pipes that curve under the beam.

@@ -1,6 +1,7 @@
 import {
   canLookAlong,
   firesElements,
+  canSkewBeam,
   hasTwo,
   inSeen,
   isArray,
@@ -53,6 +54,8 @@ export interface Beam {
   /** Distance of the focus along the beam from the entry, metres. null: not focused. */
   focus: number | null;
   legs: Leg[];
+  /** Way to the side in the wedge, when the elements turn the beam: how far beside the probe it enters. */
+  aside?: number;
   /** The surface it stands on, when that is not the one of the group. */
   face?: Group['face'];
   /** Zonal scan: the piece of the fusion face this beam looks after, the way to it and the angle it is met at. */
@@ -298,10 +301,12 @@ function beamOf(set: Setting, src: Source, angle: number): Beam | null {
   const { way, skew } = frame;
   const inWedge = middle[1] > 1e-9 ? refract(angle, c, c1) : angle;
   if (inWedge === null) return null;
-  const cos = Math.cos(skew * DEG);
+  const steer = steerOf(group);
   const from = place(frame, middle);
   const under = middle[0] + middle[1] * Math.tan(inWedge * DEG);
-  let s = frame.s + way * cos * under;
+  // The probe stands turned by its skew. In the wedge its beam goes on turned by both.
+  let s =
+    frame.s + way * (Math.cos(skew * DEG) * middle[0] + Math.cos((skew + steer) * DEG) * (under - middle[0]));
   if (!flatBetween(surface, frame.s, s) && middle[1] > 1e-9 && frame.stand.radius > 0) {
     // On a curve: the place where the way from the wedge meets the normal at the right angle.
     const sin = Math.sin(inWedge * DEG);
@@ -314,7 +319,7 @@ function beamOf(set: Setting, src: Source, angle: number): Beam | null {
     s = frame.s + way * root(miss, middle[0] - room, middle[0] + room);
   }
   const at = standAt(surface, s);
-  const legs = legsFrom(set, at, way, skew, angle);
+  const legs = legsFrom(set, at, way, skew + steer, angle);
   return {
     angle,
     elements,
@@ -332,8 +337,9 @@ function beamOf(set: Setting, src: Source, angle: number): Beam | null {
         ? null
         : (aperture * Math.cos((inWedge - lean(group)) * DEG) * Math.cos(angle * DEG)) /
           Math.cos(inWedge * DEG),
-    focus: focusOf(group, angle, ((s - frame.s) * way) / cos),
+    focus: focusOf(group, angle, steer ? under : ((s - frame.s) * way) / Math.cos(skew * DEG)),
     legs,
+    ...(steer && { aside: (under - middle[0]) * Math.sin(steer * DEG) * Math.cos(skew * DEG) }),
   };
 }
 
@@ -378,6 +384,8 @@ export function fixedAngle(g: Group, c: number): number | null {
 /** Distance between two places of a moving probe on the screen. Between them everything is scanned as well. */
 const MOVE = 2e-3;
 
+/** How far a matrix probe turns its beam to the side by its elements, degrees. */
+export const steerOf = (g: Group) => (canSkewBeam(g) ? g.steer : 0);
 /** Pairs and tandems stand square to the weld. */
 export const skewOf = (g: Group) => (hasTwo(g.kind) || g.kind === 'tfm' || g.kind === 'zonal' ? 0 : g.skew);
 
@@ -399,7 +407,7 @@ export function raysBetween(project: Project, group: Group, a: Beam, b: Beam, n:
     if (i === 0) return a.legs;
     if (i === n) return b.legs;
     const at = standAt(set.surface, a.s + ((b.s - a.s) * i) / n);
-    return legsFrom(set, at, way, skewOf(group), a.angle + ((b.angle - a.angle) * i) / n);
+    return legsFrom(set, at, way, skewOf(group) + steerOf(group), a.angle + ((b.angle - a.angle) * i) / n);
   });
 }
 
@@ -534,7 +542,7 @@ function planFree(project: Project, group: Group, laws?: readonly Beam[]): Group
 
   if (steered) {
     const frame = frameAt(-way * group.offset, way);
-    if (skew !== 0 && frame.stand.radius > 0) return stop({ code: 'skewOnCurve' });
+    if ((skew !== 0 || steerOf(group) !== 0) && frame.stand.radius > 0) return stop({ code: 'skewOnCurve' });
     addShape(frame);
     if (group.kind === 'tfm') {
       plan.stand = { stand: frame.s, way };

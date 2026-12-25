@@ -1,14 +1,14 @@
-import { sizeOf } from '@ultrasim/core';
-import { canSkewBeam, depths3, type Beam3, type Map3 } from '@ultrasim/physics';
+import { canSkewBeam, LIMITS, sizeOf } from '@ultrasim/core';
+import { depths3, type Beam3, type Map3 } from '@ultrasim/physics';
 import { paint } from '@ultrasim/render';
 import { Dialog } from 'radix-ui';
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { sameJob, useBeam3, wantBeam3 } from './beam3d.ts';
+import { nearJob, sameJob, useBeam3, wantBeam3 } from './beam3d.ts';
 import { plain, Window } from './Dialogs.tsx';
 import { plansOf } from './plan.ts';
 import { BAR, drawAxes, drawBar, inside, Plot } from './Plot.tsx';
-import { activeIndex, useProject } from './store.ts';
+import { activeIndex, setField, useProject } from './store.ts';
 import { Trust } from './Trust.tsx';
 import { usePrefs, useUi } from './ui.ts';
 import { factText } from './words.ts';
@@ -43,8 +43,11 @@ function Slider(props: {
   step: number;
   value: number;
   onChange: (v: number) => void;
+  /** Changes the project: one pull of the slider is one step to undo. */
+  stored?: boolean;
 }) {
-  const { label, text, onChange, ...range } = props;
+  const { label, text, onChange, stored, ...range } = props;
+  const { beginDrag, endDrag } = useProject.getState();
   return (
     <label className="flex min-w-0 flex-col gap-1">
       <span className="flex justify-between gap-2">
@@ -55,6 +58,13 @@ function Slider(props: {
         className="w-full accent-(--color-accent) pointer-coarse:h-11"
         aria-valuetext={text}
         {...range}
+        {...(stored && {
+          onPointerDown: (e) => {
+            e.currentTarget.setPointerCapture(e.pointerId);
+            beginDrag();
+          },
+          onLostPointerCapture: endDrag,
+        })}
         onChange={(e) => onChange(Number(e.target.value))}
       />
     </label>
@@ -68,7 +78,6 @@ function Field() {
   const unit = usePrefs((s) => s.unit);
   const first = useUi((s) => s.beam);
   const [chosen, setBeam] = useState(first);
-  const [steer, setSteer] = useState(0);
   const [deep, setDepth] = useState<number | null>(null);
   const { got, of, want } = useBeam3();
   const group = project.groups[active];
@@ -79,15 +88,14 @@ function Field() {
   const start = reach && line ? Math.min(reach.most, focusDepth(line) ?? reach.wall ?? reach.most) : 0;
   const depth = Math.min(reach?.most ?? 0, deep ?? start);
   const skews = !!group && canSkewBeam(group);
-  const asked = skews ? steer : 0;
-  useEffect(() => wantBeam3({ beam, steer: asked, depth }), [project, active, beam, asked, depth]);
+  useEffect(() => wantBeam3({ beam, depth }), [project, active, beam, depth]);
 
   const length = (v: number) => factText(v, 'length', unit, i18n.language);
   // Adding zero turns -0 into 0.
   const angle = (v: number) => factText(Math.round(v * 10) / 10 + 0, 'angle', unit, i18n.language);
   if (!group || !line || !reach) return <p className="mt-3 text-base">{t('beam3d.none.noBeams')}</p>;
   const busy = !sameJob(want, of);
-  const seen = got && typeof got === 'object' && of?.project === project && of.index === active ? got : null;
+  const seen = got && typeof got === 'object' && nearJob(want, of) ? got : null;
   return (
     <>
       <p className="mt-1 max-w-prose text-base text-mute">{t('beam3d.intro')}</p>
@@ -117,12 +125,16 @@ function Field() {
         {skews ? (
           <Slider
             label={t('beam3d.steer')}
-            text={angle(steer)}
-            min={-30}
-            max={30}
+            text={angle(group.steer)}
+            min={LIMITS['group.steer'][0]}
+            max={LIMITS['group.steer'][1]}
             step={1}
-            value={steer}
-            onChange={setSteer}
+            value={group.steer}
+            stored
+            onChange={(v) => {
+              const store = useProject.getState();
+              store.change(setField(store.project, 'group.steer', v));
+            }}
           />
         ) : (
           <p className="text-mute">{t('beam3d.oneRow')}</p>

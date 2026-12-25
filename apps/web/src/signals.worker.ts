@@ -37,13 +37,17 @@ const ROWS = 160;
 function signalsOf(project: Project, index: number): Answered | Mute {
   const key = readyKey(project, index);
   let now = kept.get(index);
+  // The flaws come after the walls. Walls that are known already take no part of the bar.
+  const walls = now?.key === key ? 0 : 0.6;
   if (now?.key !== key) {
-    const ready = prepareGroup(project, index, (share) => send({ what: 'progress', share }));
+    const ready = prepareGroup(project, index, (share) => send({ what: 'progress', share: walls * share }));
     now = { key, ready };
     kept.set(index, now);
   }
   const { ready } = now;
-  const signals = groupSignals(project, index, ready);
+  const signals = groupSignals(project, index, ready, (share) =>
+    send({ what: 'progress', share: walls + (1 - walls) * share }),
+  );
   if (typeof signals === 'string' || typeof ready === 'string') return signals as Mute;
   const group = project.groups[index] as Group;
   const screen = screenOf(project, group, signals);

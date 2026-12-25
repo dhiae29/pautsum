@@ -277,6 +277,7 @@
     "group.offset": "Centre to probe front",
     "group.travel": "Moves back by",
     "group.skew": "Skew",
+    "group.steer": "Electronic skew",
     "group.first": "First element",
     "group.active": "Active elements",
     "group.step": "Elements per step",
@@ -494,7 +495,7 @@
     "flawOutside": "Flaw does not lie in the metal",
     "flawOutsideDo": "It gives no echo. Move it, or change its size",
     "flawFlatOn": "A crack across the weld gives no echo here",
-    "flawFlatOnDo": "The beams look across the weld, along the face of this crack. It needs a scan along the weld",
+    "flawFlatOnDo": "The beams look across the weld, along the face of this crack. It needs a scan along the weld, or a beam turned by its skew",
     "flawSmall": "Flaw is small for this model",
     "flawSmallDo": "Under {{least}} the height of its echo is only a rough guess. Its place and time are right",
     "noAccess": "The probe cannot get there",
@@ -547,7 +548,7 @@
     "old": "Old picture. The new one is on its way.",
     "noGroup": "Signals need a group: a probe with its beams. Make one under Groups, or start from a template.",
     "mute": {
-      "skew": "No signals: the model cannot turn a probe sideways yet. Set the skew to 0.",
+      "skew": "No signals: here the model cannot follow a beam that goes sideways. It needs a level surface and a level far wall, no dynamic focusing, and a scan square to the beam. Set the skew to 0, or change those.",
       "noDensity": "No signals: the density or a speed of the material is not known. Fill it in under Material.",
       "noSize": "No signals: the frequency or the size of the probe is not known. Fill it in under Probe and wedge.",
       "kind": "No signals: curved and annular arrays, and waves along the surface, are not in this model yet.",
@@ -559,7 +560,8 @@
       "wedge": "Shear speed and density of the wedge are not in its data: those of a common wedge plastic are used.",
       "exitPoint": "Only the exit point of the probe is known: it is taken as a flat face there.",
       "dual": "Roof angle of the dual probe is not known: it is taken as one probe.",
-      "loss": "No loss numbers for this material: the part takes nothing away."
+      "loss": "No loss numbers for this material: the part takes nothing away.",
+      "space": "Echoes are summed in 3D. Tips and holes are taken as straight lines, the edges of a crack across the weld are less exact, and nothing hides behind the root or the cap."
     },
     "interrupted": "No lateral wave: the surface between the probes is not flat.",
     "turned": "The weld is taken as ground flush, and a curved wall as flat.",
@@ -1380,6 +1382,7 @@
     "laws": "Focal laws",
     "lawsText": "Firing delay of each element in ns, from the first active element to the last.",
     "law": "Beam {{n}}, {{angle}}, elements {{from}} to {{to}}",
+    "lawRow": "Beam {{n}}, {{angle}}, skew {{skew}}, row {{row}}, elements {{from}} to {{to}}",
     "indications": "Kept indications"
   },
   "space": {
@@ -1565,7 +1568,6 @@
     "none": {
       "noBeams": "No beam to show. Choose a group with a probe and a beam.",
       "kind": "Not for this kind of probe or group: TFM, surface waves, curved and annular arrays.",
-      "exitPoint": "The wedge is not known well enough. Fill in its angle, speed, height and front.",
       "noSize": "The size of the element is missing.",
       "noDensity": "The density of the material is missing.",
       "curve": "The surface under this beam is curved or sloped. This model needs a flat one."
@@ -2018,7 +2020,7 @@
     },
     "echoes": {
       "grade": "formulas only",
-      "checked": "Published formulas for holes, discs, walls and tips: within 0.5 dB. Crack tips against our own full-wave solver: within 0.6 dB.",
+      "checked": "Published formulas for holes, discs, walls and tips: within 0.5 dB. Crack tips against our own full-wave solver: within 0.6 dB. Skewed and matrix probes: the 3D sum against our 2D model, holes and discs within 0.3 dB, cracks within 1.5 dB.",
       "open": "Real steel, real flaws and a real instrument. A crack met about 30° off square: up to 3.5 dB between two of our own models. Loss in the steel, unless you type it."
     },
     "tfm": {

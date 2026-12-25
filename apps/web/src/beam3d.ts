@@ -25,7 +25,11 @@ export const sameJob = (a: Job | null, b: Job | null) =>
   !!b &&
   a.project === b.project &&
   a.index === b.index &&
-  (['beam', 'steer', 'depth'] as const).every((k) => a.ask[k] === b.ask[k]);
+  (['beam', 'depth'] as const).every((k) => a.ask[k] === b.ask[k]);
+
+/** The same part under the same group: its last picture may stay, paled, until the new one is there. */
+export const nearJob = (a: Job | null, b: Job | null) =>
+  !!a && !!b && a.index === b.index && a.project.part === b.project.part;
 
 /** The beam in space is worked out next to the screen, only while its window is open. */
 export function startBeam3() {

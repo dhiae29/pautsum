@@ -308,3 +308,53 @@ export function faceEcho(
   const sign = waveA === waveB ? 1 : -s;
   return times(plus(times(ux, force[0]), times(uz, force[1])), sign);
 }
+
+export type Vector = readonly [number, number, number];
+const dot = (a: Vector, b: Vector) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+
+/**
+ * The same in space, for one kind of wave that arrives along a and is heard along b. ua and ub: the directions in which
+ * they move, length 1. A shear wave that meets the face aslant is split: the part that moves in the plane of the ray
+ * and the normal reflects as above, the part that moves along the face reflects whole (Auld 1979; PHYSICS.md 6.2).
+ */
+export function faceEcho3(
+  solid: Solid,
+  wave: Wave,
+  a: Vector,
+  ua: Vector,
+  b: Vector,
+  ub: Vector,
+  n: Vector,
+): Complex {
+  // Into the flaw, away from the side where a comes from.
+  const side = dot(a, n) > 0 ? 1 : -1;
+  const N: Vector = [n[0] * side, n[1] * side, n[2] * side];
+  const deep = Math.min(1, dot(a, N));
+  const flat: Vector = [a[0] - deep * N[0], a[1] - deep * N[1], a[2] - deep * N[2]];
+  const sin = Math.hypot(...flat);
+  // Struck squarely, every direction along the face is as good: the one of the movement.
+  const from: Vector = sin > 1e-6 ? flat : wave === 'T' ? ua : Math.abs(N[0]) < 0.9 ? [1, 0, 0] : [0, 1, 0];
+  const over = dot(from, N);
+  const raw: Vector = [from[0] - over * N[0], from[1] - over * N[1], from[2] - over * N[2]];
+  const l = Math.hypot(...raw) || 1;
+  const t: Vector = [raw[0] / l, raw[1] / l, raw[2] / l];
+  const h: Vector = [N[1] * t[2] - N[2] * t[1], N[2] * t[0] - N[0] * t[2], N[0] * t[1] - N[1] * t[0]];
+  const { cL, cT } = solid;
+  const c = speed(solid, wave);
+  const p = sin / c;
+  const [RL, RT] = reflection(solid, wave, Math.acos(deep));
+  const m = moves(wave, sin, deep);
+  const inPlane = wave === 'L' ? 1 : m[0] * dot(ua, t) + m[1] * dot(ua, N);
+  const beside = wave === 'L' ? 0 : 2 * dot(ua, h);
+  const qL = rootOf(1 / cL ** 2 - p * p);
+  const qT = rootOf(1 / cT ** 2 - p * p);
+  const ut = times(plus(plus([m[0], 0], times(RL, p * cL)), times(mul(RT, qT), -cT)), inPlane);
+  const uN = times(plus(plus([m[1], 0], times(mul(RL, qL), -cL)), times(RT, -p * cT)), inPlane);
+  // Force of wave b on the face.
+  const bN = dot(b, N);
+  const on = (v: Vector) =>
+    wave === 'L'
+      ? ((cL * cL - 2 * cT * cT) * dot(N, v) + 2 * cT * cT * bN * dot(b, v)) / cL
+      : cT * (bN * dot(ub, v) + dot(ub, N) * dot(b, v));
+  return plus(plus(times(ut, on(t)), times(uN, on(N))), [beside * on(h), 0]);
+}

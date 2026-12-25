@@ -1,6 +1,8 @@
 import {
   arcOf,
   flawShape,
+  canSkewBeam,
+  focusesDeep,
   halfLength,
   type FlawShape,
   hasTwo,
@@ -17,14 +19,19 @@ import {
   type Section,
   OPEN_ACCESS,
 } from '@ultrasim/core';
-import { planGroup, planOnBlock, type Beam, type GroupPlan } from './beams.ts';
+import { source3, type Source3 } from './beam3d.ts';
+import { planGroup, planOnBlock, skewOf, steerOf, type Beam, type GroupPlan } from './beams.ts';
 import {
+  anyPair,
   alongPart,
   earsOf,
   emptyTrace,
+  faceSpot,
   flawEchoes,
+  spotsOf,
   throughEchoes,
   wallEchoes,
+  wallPair,
   type Ears,
   type Memo,
   type Patch,
@@ -34,9 +41,10 @@ import {
   type Trace,
   type Wall,
 } from './echo.ts';
+import { echoes3, type Ears3, type Spot3, type Stand3 } from './echo3d.ts';
 import { lateralEcho } from './lateral.ts';
 import { stationsOf, type Filled, type Mute, type Station } from './probe.ts';
-import { levelBetween, surfaceOf } from './surface.ts';
+import { levelBetween, nearestTo, standAt, surfaceOf, type Surface } from './surface.ts';
 import { DEG } from './waves.ts';
 
 /** Echoes of one thing for all beams: beam after beam, each `samples` long, carrier taken out. */
@@ -184,6 +192,114 @@ const keep = (sheet: Sheet, beam: number, samples: number, { re, im }: Trace) =>
   sheet.im.set(im, beam * samples);
 };
 
+/** Beams whose echoes are summed in space, with their numbers in the plan. They send from the same elements. */
+type Space = Omit<Ears3, 'pulse' | 'legs'> & { sources: Source3[]; beams: number[] };
+
+/** Thickness of the part under a beam, where the far wall is level with the surface as far as the beam goes. */
+function levelWall(section: Section, group: Group, beam: Beam): number | null {
+  const other = { top: 'bottom', bottom: 'top', left: 'right', right: 'left' } as const;
+  const [here, there] = [surfaceOf(section, group.face), surfaceOf(section, other[group.face])];
+  if (!here || !there) return null;
+  const at = standAt(here, beam.s);
+  const on = (p: Point) => nearestTo(there, p);
+  const ends = beam.legs.flatMap((l) => [on(l.a), on(l.b)]);
+  const under = standAt(there, on(at.p));
+  if (under.radius > 0 || Math.abs(under.ahead[0] * at.into[0] + under.ahead[1] * at.into[1]) > 1e-4)
+    return null;
+  if (!levelBetween(there, Math.min(...ends), Math.max(...ends))) return null;
+  const deep = (under.p[0] - at.p[0]) * at.into[0] + (under.p[1] - at.p[1]) * at.into[1];
+  return deep > 1e-4 ? deep : null;
+}
+
+/**
+ * The beams of a group that needs echoes in space: its probe is turned, or has rows. null: the quick way in the plane
+ * of the drawing is right for it. A word: this set-up is turned and cannot be followed.
+ */
+function spaceOf(project: Project, group: Group, plan: GroupPlan): Space[] | Mute | null {
+  const turned = skewOf(group) !== 0 || steerOf(group) !== 0;
+  if ((!turned && !canSkewBeam(group)) || group.kind === 'surface') return null;
+  if (focusesDeep(group) || scansBeam(group)) return 'skew';
+  const section = sectionOf(project);
+  const surface = surfaceOf(section, group.face);
+  const made: Space[] = [];
+  for (const [i, beam] of plan.beams.entries()) {
+    const source = source3(project, group, plan, i);
+    const wall = levelWall(section, group, beam);
+    // Without a level far wall the legs after the first one would be missing.
+    const bent = source === 'curve' || !surface || (wall === null && beam.legs.length > 1);
+    if (bent) return turned ? 'skew' : null;
+    if (typeof source === 'string') return source as Mute;
+    const { p, ahead, into } = standAt(surface, beam.stand);
+    const last = made.at(-1);
+    if (
+      last &&
+      !plan.moves &&
+      last.wall === wall &&
+      last.sources[0]?.own[0]?.pieces === source.own[0]?.pieces
+    ) {
+      last.sources.push(source);
+      last.beams.push(i);
+    } else
+      made.push({
+        sources: [source],
+        beams: [i],
+        wall,
+        stand: { p, ahead, into, way: beam.way, skew: skewOf(group) * DEG, y: 0 },
+      });
+  }
+  // The place of the scan is where the middle beam enters the part, also when the probe stands turned.
+  const middle = made.flatMap((m) => m.sources)[plan.beams.length >> 1];
+  for (const { stand, sources } of made)
+    stand.y = -((plan.moves ? sources[0] : middle)?.exit[0] ?? 0) * Math.sin(stand.skew);
+  return made.length ? made : 'noBeams';
+}
+
+/** What a flaw is for the sum in space. A crack across the weld counts here too: a turned beam sees it. */
+function spots3Of(
+  section: Section,
+  flaw: Flaw,
+  solid: Parameters<typeof spotsOf>[1],
+  wave: Group['wave'],
+  f0: number,
+) {
+  const shape = flawShape(section, flaw);
+  if (shape?.kind === 'sheet') {
+    const [a, b, , d] = shape.points as [Point, Point, Point, Point];
+    const step = (wave === 'L' ? solid.cL : solid.cT) / f0 / 2.5;
+    const [wide, high] = [b[0] - a[0], d[1] - a[1]];
+    const [nx, nz] = [Math.ceil(wide / step), Math.ceil(high / step)];
+    const flat = [wide / nx, high / nz] as const;
+    return Array.from({ length: nx * nz }, (_, i): Spot3 => ({
+      p: [a[0] + ((i % nx) + 0.5) * flat[0], a[1] + (Math.floor(i / nx) + 0.5) * flat[1]],
+      half: 0,
+      y: 0,
+      back: () => [],
+      face: { n: [0, 0], size: 0, lit: false, ...(flaw.roughness && { rough: flaw.roughness }) },
+      flat,
+    }));
+  }
+  const made = reflectorsOf(section, flaw);
+  return made
+    ? made.parts.flatMap((r): Spot3[] => spotsOf(r, solid, [wave, wave], f0, made.half, wave, 2.5))
+    : [];
+}
+
+/**
+ * A level wall sends a slanting beam away from the probe, so only its ends count: where the weld begins, or a step. The
+ * rest is left out, and fades out over 8 mm, many waves long, so that the cut itself sends nothing back.
+ */
+function nearBends(walls: Wall[], angle: number, { ahead }: Stand3): Wall[] {
+  if (angle < 20) return walls;
+  const level = ({ n }: Wall) => Math.abs(n[0] * ahead[0] + n[1] * ahead[1]) < 1e-3;
+  const bends = walls.filter((w) => !level(w));
+  const FADE = 8e-3;
+  return walls.flatMap((w) => {
+    if (!level(w)) return [w];
+    const away = bends.reduce((m, v) => Math.min(m, Math.hypot(v.p[0] - w.p[0], v.p[1] - w.p[1])), Infinity);
+    return away < FADE ? [{ ...w, size: w.size * (0.5 + 0.5 * Math.cos((Math.PI * away) / FADE)) }] : [];
+  });
+}
+
 /** A very thick, very wide flat block: the reference hole lies in it at any depth. */
 const blockOf = (project: Project): Project =>
   ({
@@ -223,9 +339,20 @@ export function holesOn(
 ): number[][] | Mute {
   const block = blockOf(project);
   // The same probe on the block. One place is enough for a probe that moves.
-  const still: Group = { ...inSeen(group), face: 'top', skew: 0, travel: 0, side: 'before', offset: 0 };
+  const still: Group = {
+    ...inSeen(group),
+    face: 'top',
+    skew: 0,
+    steer: 0,
+    travel: 0,
+    side: 'before',
+    offset: 0,
+  };
   // Tandem: the reference is what one of its probes hears alone.
   if (still.kind === 'tandem') still.kind = 'conventional';
+  // The reference is worked out by the same rule as the echoes.
+  const inSpace =
+    still.kind !== 'zonal' && !hasTwo(still.kind) && spaceOf(project, group, planGroup(project, group));
   const blockPlan =
     still.kind === 'zonal'
       ? planOnBlock(block, still, planGroup(project, group).beams)
@@ -236,6 +363,32 @@ export function holesOn(
   const least = pair ? group.pcs / 2 : 0;
   const memo: Memo = new Map();
   const heights: number[][] = [];
+  if (Array.isArray(inSpace)) {
+    for (const [i, beam] of blockPlan.beams.entries()) {
+      const source = source3(block, still, blockPlan, i);
+      if (typeof source === 'string') return 'noBeams';
+      const { p, ahead, into } = standAt(surfaceOf(sectionOf(block), 'top') as Surface, beam.stand);
+      const stand: Stand3 = { p, ahead, into, way: beam.way, skew: 0, y: 0 };
+      const ears: Ears3 = { sources: [source], stand, wall: null, legs: 1, pulse: made.pulse };
+      heights.push(
+        only !== undefined && only !== i
+          ? []
+          : holes.map((hole) => {
+              const spots = spotsOf(
+                targetOf(beam, hole),
+                source.layers.part,
+                [still.wave, still.wave],
+                source.f,
+                Infinity,
+              );
+              const from = 2 * source.zero + (2 * hole.path) / c - 4e-6;
+              const t = echoes3(ears, spots, [0], anyPair, [from], 8e-6)[0]?.[0];
+              return t ? Math.max(...t.re.map((v, k) => Math.hypot(v, t.im[k] as number))) : 0;
+            }),
+      );
+    }
+    return heights;
+  }
   for (const { tx, rx, shots, zero } of made.stations) {
     const ears = earsOf(tx, rx, group.wave, 1, made.pulse);
     shots.forEach((shot, i) => {
@@ -244,22 +397,10 @@ export function holesOn(
         return;
       }
       const beam = blockPlan.beams[heights.length] as Beam;
-      const [a, b] = [(beam.legs[0] as Beam['legs'][number]).a, (beam.legs[0] as Beam['legs'][number]).b];
-      const l = Math.hypot(b[0] - a[0], b[1] - a[1]);
       heights.push(
-        holes.map(({ path, radius, flat }) => {
-          const [dx, dz] = [(b[0] - a[0]) / l, (b[1] - a[1]) / l];
-          const way = flat ? path : path + radius;
-          const at: Point = pair
-            ? [0, Math.sqrt(path * path - least * least)]
-            : [a[0] + dx * way, a[1] + dz * way];
-          const target: Reflector = flat
-            ? {
-                kind: 'disc',
-                a: [at[0] + dz * radius, at[1] - dx * radius],
-                b: [at[0] - dz * radius, at[1] + dx * radius],
-              }
-            : { kind: 'hole', at, radius };
+        holes.map((hole) => {
+          const { path } = hole;
+          const target = targetOf(beam, hole, least);
           const time = (2 * path) / c;
           const local = emptyTrace(made.pulse, (zero[i] as number) + time - 4e-6, 8e-6);
           flawEchoes(ears, [shot], [local], [target], Infinity, memo);
@@ -269,6 +410,22 @@ export function holesOn(
     });
   }
   return heights;
+}
+
+/** A reference reflector in the middle of a beam. */
+function targetOf(beam: Beam, { path, radius, flat }: HoleAt, least = 0): Reflector {
+  const { a, b } = beam.legs[0] as Beam['legs'][number];
+  const l = Math.hypot(b[0] - a[0], b[1] - a[1]);
+  const [dx, dz] = [(b[0] - a[0]) / l, (b[1] - a[1]) / l];
+  const way = flat ? path : path + radius;
+  const at: Point = least ? [0, Math.sqrt(path * path - least * least)] : [a[0] + dx * way, a[1] + dz * way];
+  return flat
+    ? {
+        kind: 'disc',
+        a: [at[0] + dz * radius, at[1] - dx * radius],
+        b: [at[0] - dz * radius, at[1] + dx * radius],
+      }
+    : { kind: 'hole', at, radius };
 }
 
 /** Heights of the reference hole, lying in the middle of each beam at several places along its path. */
@@ -316,6 +473,8 @@ export interface Ready {
   base: Omit<GroupSignals, 'flaws' | 'reference'>;
   /** Height of the reference hole for a beam at a sound path. */
   hole: (beam: number, path: number) => number;
+  /** The beams, when their echoes are summed in space. */
+  space: Space[] | null;
   stations: { ears: Ears; station: Station }[];
   memo: Memo;
   /** Flaws worked out before. */
@@ -340,7 +499,9 @@ export function prepareGroup(
 ): Ready | Mute {
   const [project, group] = lookOf(whole, index);
   const plan = planGroup(project, group);
-  const made = stationsOf(project, group, plan);
+  const space = spaceOf(project, group, plan);
+  if (typeof space === 'string') return space;
+  const made = stationsOf(project, space ? { ...group, skew: 0, steer: 0 } : group, plan);
   if (typeof made === 'string') return made;
   const { stations, pulse, filled } = made;
   const section = sectionOf(project);
@@ -355,7 +516,27 @@ export function prepareGroup(
   const walls = none(beams * samples);
   const memo: Memo = new Map();
   let lateral: GroupSignals['lateral'] = 'none';
-  const heard = stations.map((station, n) => {
+  let [done, share] = [0, 0];
+  for (const one of space ?? []) {
+    const [source] = one.sources as [Source3];
+    const far = ((samples * dt * c) / 2) * 1.1;
+    const { wave } = group;
+    const own = one.beams.map((b) => plan.beams[b] as Beam);
+    const steep = Math.min(...own.map((b) => Math.abs(b.angle)));
+    const entries = own.map((b) => b.entry);
+    const cut = wallsOf(section, entries, far, c / pulse.f0 / 2.5);
+    const spots = nearBends(cut, steep, one.stand).map((w) =>
+      faceSpot(source.layers.part, [wave, wave], w.p, w.n, w.size, Infinity),
+    );
+    const starts = one.sources.map((s) => 2 * s.zero);
+    echoes3({ ...one, legs, pulse }, spots, [0], wallPair, starts, (samples - 1) * dt, (part) => {
+      const now = (0.7 * (done + part)) / (space as Space[]).length;
+      // Not more often than the screen can show.
+      if (now - share > 0.01) progress((share = now));
+    }).forEach(([trace], i) => trace && keep(walls, one.beams[i] as number, samples, trace));
+    done++;
+  }
+  const heard = (space ? [] : stations).map((station, n) => {
     const { tx, rx, shots, beams: own } = station;
     const ears = earsOf(tx, rx, group.wave, legs, pulse);
     const entries = own.map((b) => (plan.beams[b] as Beam).entry);
@@ -390,10 +571,11 @@ export function prepareGroup(
       walls,
       hole: curve.slice(0, beams * samples),
       disc: isDgs(project, group),
-      filled,
+      filled: space ? [...filled, 'space'] : filled,
       lateral,
     },
     hole: at,
+    space,
     stations: heard,
     memo,
     known: new Map(),
@@ -505,9 +687,10 @@ export function groupSignals(
   whole: Project,
   index: number,
   ready: Ready | Mute = prepareGroup(whole, index),
+  progress: (share: number) => void = () => {},
 ): GroupSignals | Mute {
   if (typeof ready === 'string') return ready;
-  const { plan, pulse, base, stations, memo, known } = ready;
+  const { plan, pulse, base, stations, memo, known, space } = ready;
   const { dt, samples, beams, c } = base;
   const [project, group] = lookOf(whole, index);
   const section = sectionOf(project);
@@ -531,7 +714,9 @@ export function groupSignals(
   };
   const moving = scansBeam(whole.groups[index] as Group);
   const placeAt = (k: number) => -length / 2 + k * step;
-  const flaws = project.flaws.map((flaw) => {
+  const legs = group.legTo;
+  const flaws = project.flaws.map((flaw, n) => {
+    if (space) return besideSpace(flaw, space, (part) => progress((n + part) / project.flaws.length));
     const key = JSON.stringify([{ ...flaw, name: '', y: 0 }, moving && [length, step]]);
     let sheets = known.get(key);
     if (!sheets) {
@@ -546,6 +731,43 @@ export function groupSignals(
       ? { sheet, along: passing(flaw, sheets), each: sheets }
       : { sheet, along: besideOf(flaw, sheet, (k) => flaw.y - placeAt(k)) };
   });
+
+  /** In space every place of the scan has echoes of its own. Places where nothing comes back share one empty sheet. */
+  function besideSpace(flaw: Flaw, beamsOf: readonly Space[], onPart: (share: number) => void) {
+    const key = JSON.stringify(['space', { ...flaw, name: '' }, length, step]);
+    let sheets = known.get(key);
+    if (!sheets) {
+      const empty = none(beams * samples);
+      const made = Array.from({ length: places }, () => empty);
+      const centres = made.map((_, k) => flaw.y - placeAt(k));
+      const { part } = (beamsOf[0]?.sources[0] as Source3).layers;
+      const spots = spots3Of(section, flaw, part, group.wave, pulse.f0);
+      let shown = 0;
+      for (const [n, one] of beamsOf.entries()) {
+        const starts = one.sources.map((s) => 2 * s.zero);
+        const tell = (part: number) => {
+          const now = (n + part) / beamsOf.length;
+          if (now - shown > 0.01) onPart((shown = now));
+        };
+        echoes3({ ...one, legs, pulse }, spots, centres, anyPair, starts, (samples - 1) * dt, tell).forEach(
+          (traces, i) =>
+            traces.forEach((trace, k) => {
+              if (!trace) return;
+              if (made[k] === empty) made[k] = none(beams * samples);
+              keep(made[k] as Sheet, one.beams[i] as number, samples, trace);
+            }),
+        );
+      }
+      known.set(key, (sheets = made));
+    }
+    const all = sheets;
+    const heights = new Map(all.map((s) => [s, 0]));
+    for (const s of heights.keys()) heights.set(s, peakOf(s, samples)?.h ?? 0);
+    const sheet = all.reduce((a, s) => ((heights.get(s) as number) > (heights.get(a) as number) ? s : a));
+    const along = new Float32Array(2 * places);
+    all.forEach((s, k) => (along[2 * k] = heights.get(s) ? 1 : 0));
+    return { sheet, along, each: all };
+  }
 
   /** The scan line lies over the middle of the part: a flaw beside it is weaker at every place of the scan. */
   function passing(flaw: Flaw, sheets: readonly Sheet[]) {

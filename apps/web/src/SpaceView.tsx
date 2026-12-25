@@ -1,5 +1,5 @@
 import { looksAlong, pointsOf, sectionOf, type Group, type Point, type Project } from '@ultrasim/core';
-import { skewOf, type GroupPlan } from '@ultrasim/physics';
+import { skewOf, steerOf, type GroupPlan } from '@ultrasim/physics';
 import { useEffect, useRef, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -157,14 +157,14 @@ function linesOf(project: Project, plans: GroupPlan[], sweep: Sweep, leg: number
   plans.forEach((plan, i) => {
     const group = project.groups[i] as Group;
     const along = placeIn(project, group, sweep);
-    const tan = Math.tan((skewOf(group) * Math.PI) / 180);
-    for (const { legs } of plan.beams) {
+    const tan = Math.tan(((skewOf(group) + steerOf(group)) * Math.PI) / 180);
+    for (const { legs, aside = 0 } of plan.beams) {
       // Off the section a skewed beam goes as far as it goes forwards, times tan(skew).
       const first = legs[0]?.a[0] ?? 0;
       const l = legs[leg];
       if (!l) continue;
       for (const p of [l.a, l.b])
-        at.push(...(along ? along(p) : ([p[0], -p[1], Math.abs(p[0] - first) * tan] as const)));
+        at.push(...(along ? along(p) : ([p[0], -p[1], aside + Math.abs(p[0] - first) * tan] as const)));
     }
   });
   const lines = new BufferGeometry();

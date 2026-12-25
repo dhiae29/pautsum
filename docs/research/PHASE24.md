@@ -26,7 +26,7 @@ A plate piece of 60 x 40 x 20 mm at 5 MHz shear (wavelength 0.648 mm) with 8 cel
 
 ## Order, if the owner agrees
 
-1. 3D beam field of matrix and skewed probes. The owner agreed on 2026-12-23. Built: the field (window "Beam in space"). Open: echoes of flaws.
+1. 3D beam field of matrix and skewed probes. The owner agreed on 2026-12-23. Built: the field (window "Beam in space"), and echoes of flaws.
 2. STL.
 3. POD calculator.
 4. Lessons: beam bending in coarse grain, speed ratio for HTHA, speed curves of plate waves.

@@ -1,6 +1,7 @@
 import {
   CHOICES,
   defaultProject,
+  fromTemplate,
   newFlaw,
   sectionOf,
   SIMPLE_FLAWS,
@@ -31,6 +32,15 @@ test('every kind has reflectors, or says that it gives no echo', () => {
       expect(reviewFlaws({ ...project, flaws: [flaw] })).toEqual([{ flaw: 0, code: 'flawFlatOn' }]);
     } else expect(found.parts.length, kind).toBeGreaterThan(0);
   }
+});
+
+test('a beam turned by its skew meets a crack across the weld, so nothing is said', () => {
+  const plate = fromTemplate('plate', 'x');
+  const flaws = [newFlaw(plate, 'transverse', 'A')];
+  const codes = (skew: number) =>
+    reviewFlaws({ ...plate, flaws, groups: plate.groups.map((g) => ({ ...g, skew })) }).map((n) => n.code);
+  expect(codes(0)).toContain('flawFlatOn');
+  expect(codes(20)).not.toContain('flawFlatOn');
 });
 
 // PHYSICS.md 6: flat faces with tips, a hole, a flat-bottom hole. All others are simplified shapes and must say so.

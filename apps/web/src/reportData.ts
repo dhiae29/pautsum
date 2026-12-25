@@ -11,7 +11,7 @@ import {
   type ReportSection,
   type Units,
 } from '@ultrasim/core';
-import { delaysOf, type Coverage } from '@ultrasim/physics';
+import { rowDelays, type Coverage } from '@ultrasim/physics';
 import type { TFunction } from 'i18next';
 import { factsOf } from './facts.ts';
 import { noteText, notesOf } from './notes.ts';
@@ -148,20 +148,23 @@ export function reportOf(
       ]),
     });
   groups.forEach((g, i) => {
-    const rows = (plans[i] as (typeof plans)[number]).beams.flatMap((beam, n): Rows => {
-      const delays = delaysOf(project, g, beam);
-      if (!delays || !beam.elements) return [];
-      return [
-        [
-          t('report.law', {
-            n: n + 1,
-            angle: factText(beam.angle, 'angle', unit, language),
-            from: beam.elements[0],
-            to: beam.elements[1],
-          }),
-          delays.map((d) => marked((d * 1e9).toFixed(0), unit, language)).join('  '),
-        ],
-      ];
+    const plan = plans[i] as (typeof plans)[number];
+    const rows = plan.beams.flatMap((beam, n): Rows => {
+      const { elements } = beam;
+      const laws = rowDelays(project, g, plan, n);
+      if (!laws || !elements) return [];
+      const words = {
+        n: n + 1,
+        angle: factText(beam.angle, 'angle', unit, language),
+        from: elements[0],
+        to: elements[1],
+      };
+      return laws.map((delays, r) => [
+        laws.length > 1
+          ? t('report.lawRow', { ...words, row: r + 1, skew: factText(g.steer, 'angle', unit, language) })
+          : t('report.law', words),
+        delays.map((d) => marked((d * 1e9).toFixed(0), unit, language)).join('  '),
+      ]);
     });
     if (rows.length)
       blocks.push({

@@ -1,10 +1,11 @@
-import { firesElements, hasTwo, type Group, type Project } from '@ultrasim/core';
-import { elementsOf, type Beam, type GroupPlan } from './beams.ts';
+import { canSkewBeam, firesElements, sectionOf, type Group, type Project } from '@ultrasim/core';
+import { delaysOf, elementsOf, steerOf, type Beam, type GroupPlan } from './beams.ts';
 import { contactDirectivity } from './fan.ts';
 import { lossAt } from './field.ts';
 import { atInterface, type Medium } from './interface.ts';
 import { delaysFrom } from './law.ts';
 import { weightsOf } from './pulser.ts';
+import { levelBetween, standAt, surfaceOf } from './surface.ts';
 import { DEG, refract, type Wave } from './waves.ts';
 
 /*
@@ -31,6 +32,8 @@ export interface Layers {
   /** Sound leaves the wedge between these two x only. */
   foot: readonly [from: number, to: number] | null;
   loss: readonly [a1: number, a4: number] | null;
+  /** The pieces send the same to all sides, because only the exit point of the probe is known. */
+  plain?: boolean;
 }
 
 /**
@@ -38,7 +41,7 @@ export interface Layers {
  * the faster medium: the distance grows with it along a curve that bends down only, so Newton's rule cannot miss,
  * whatever it starts from.
  */
-function crossing(far: number, h: number, z: number, c1: number, c2: number, start: number): number {
+export function crossing(far: number, h: number, z: number, c1: number, c2: number, start: number): number {
   const fast = c1 > c2;
   const [a, b] = fast ? [h, z] : [z, h];
   const g = fast ? c2 / c1 : c1 / c2;
@@ -59,11 +62,31 @@ function crossing(far: number, h: number, z: number, c1: number, c2: number, sta
 const sinc = (x: number) => (Math.abs(x) < 1e-4 ? 1 : Math.sin(x) / x);
 
 /** A complex value for each slowness p from 0 to `top`, in straight lines between 2048 steps. */
-const STEPS = 2048;
+export const STEPS = 2048;
 function sheetOf(top: number, make: (p: number) => readonly [number, number]) {
   const t = new Float64Array(2 * (STEPS + 2));
   for (let i = 0; i <= STEPS + 1; i++) t.set(make(Math.min(i / STEPS, 1 - 1e-9) * top), 2 * i);
   return t;
+}
+
+/** What a flat wave loses at the surface and at the free wall, for each slowness along them. */
+export function tablesOf({ above, part, wave, wall, plain }: Layers) {
+  const c = wave === 'L' ? part.cL : part.cT;
+  const c1 = above?.cL ?? c;
+  const top = 1 / Math.max(c, c1);
+  const through = sheetOf(top, (p) => {
+    if (plain) return [1, 0];
+    if (!above) return contactDirectivity(wave, Math.asin(p * c), part);
+    const { amplitude } = atInterface(above, part, 'L', p);
+    return wave === 'L' ? amplitude.TL : amplitude.TT;
+  });
+  const back = wall
+    ? sheetOf(top, (p) => {
+        const { amplitude } = atInterface(part, null, wave, p);
+        return wave === 'L' ? amplitude.RL : amplitude.RT;
+      })
+    : null;
+  return { c, c1, top, through, back };
 }
 
 /**
@@ -79,21 +102,8 @@ export function field3d(
   f: number,
   places: Float64Array,
 ): Float64Array {
-  const { above, part, wave, wall, foot, loss } = layers;
-  const c = wave === 'L' ? part.cL : part.cT;
-  const c1 = above?.cL ?? c;
-  const top = 1 / Math.max(c, c1);
-  const through = sheetOf(top, (p) => {
-    if (!above) return contactDirectivity(wave, Math.asin(p * c), part);
-    const { amplitude } = atInterface(above, part, 'L', p);
-    return wave === 'L' ? amplitude.TL : amplitude.TT;
-  });
-  const back = wall
-    ? sheetOf(top, (p) => {
-        const { amplitude } = atInterface(part, null, wave, p);
-        return wave === 'L' ? amplitude.RL : amplitude.RT;
-      })
-    : null;
+  const { wave, wall, foot, loss, above } = layers;
+  const { c, c1, top, through, back } = tablesOf(layers);
   const n = places.length / 3;
   const parts = wave === 'L' ? 1 : 3;
   const sum = new Float64Array(2 * parts * n);
@@ -200,12 +210,10 @@ export function field3d(
 }
 
 /** Why a group has no beam in space. */
-export type Mute3 = 'noBeams' | 'kind' | 'exitPoint' | 'noSize' | 'noDensity' | 'curve';
+export type Mute3 = 'noBeams' | 'kind' | 'noSize' | 'noDensity' | 'curve';
 export interface Ask3 {
   /** Which beam of the plan, counted from 0. */
   beam: number;
-  /** Electronic skew, degrees. Only a matrix probe can do it. */
-  steer: number;
   /** Depth of the level cut, metres. Deeper than the wall: after reflections, the part folded open. */
   depth: number;
 }
@@ -230,7 +238,7 @@ export interface Beam3 {
   /** Size of an echo there at -6 dB, metres, along the beam and across it. null: wider than the picture. */
   along: number | null;
   across: number | null;
-  asked: Ask3;
+  asked: Ask3 & { steer: number };
   /** Largest skew, degrees, before the lobe on the other side is the stronger one. null: no rows, or no limit. */
   limit: number | null;
   wall: number | null;
@@ -238,10 +246,6 @@ export interface Beam3 {
   fired: number;
   pieces: number;
 }
-
-const canSkew = (g: Group) =>
-  g.probe !== null && (g.probe.kind === 'matrix' || g.probe.kind === 'dual-matrix') && firesElements(g);
-export { canSkew as canSkewBeam };
 
 /** How deep the beam can be followed: the wall, once for each leg while the walls stay parallel. */
 export function depths3(beam: Beam): { wall: number | null; most: number } {
@@ -267,8 +271,19 @@ export function depths3(beam: Beam): { wall: number | null; most: number } {
 /** A probe right on the part is cut fine enough from this depth on, as in `probe.ts`. */
 const NEAREST = 8e-3;
 
-/** One side of the probe as small pieces, and the middle of each element. side: -1 or 1 for the halves of a dual. */
+const cuts = new WeakMap<Group, Map<string, ReturnType<typeof cutPieces>>>();
+/** Beams of the same elements get the very same pieces, so that they can share the rays from them. */
 function piecesOf(group: Group, c1: number, first: number, last: number, side: -1 | 0 | 1) {
+  let known = cuts.get(group);
+  if (!known) cuts.set(group, (known = new Map()));
+  const key = `${c1} ${first} ${last} ${side}`;
+  let made = known.get(key);
+  if (made === undefined) known.set(key, (made = cutPieces(group, c1, first, last, side)));
+  return made;
+}
+
+/** One side of the probe as small pieces, and the middle of each element. side: -1 or 1 for the halves of a dual. */
+function cutPieces(group: Group, c1: number, first: number, last: number, side: -1 | 0 | 1) {
   const { probe, wedge } = group;
   const row = elementsOf(group);
   if (!probe?.frequency || row.needs.length) return null;
@@ -285,10 +300,11 @@ function piecesOf(group: Group, c1: number, first: number, last: number, side: -
       ? probe.diameter
       : (row.size ?? probe.length);
   if (!high || !long) return null;
-  // Narrow enough to look like a point from the first place the sound reaches (the rule of `cut`, case B06).
-  const near = wedge ? Math.max(0, Math.min(...row.at.slice(first - 1, last).map(([, h]) => h))) : NEAREST;
+  // So narrow that its edges are less than a quarter radian off a flat wave, from 8 mm deep in the part on.
+  const near =
+    NEAREST + (wedge ? Math.max(0, Math.min(...row.at.slice(first - 1, last).map(([, h]) => h))) : 0);
   const wavelength = c1 / probe.frequency;
-  const most = Math.max(wavelength / 2, Math.sqrt((near * wavelength) / 6));
+  const most = Math.max(wavelength / 2, Math.sqrt((near * wavelength) / 3.5));
   const [nx, ny] = [Math.ceil(long / most), Math.ceil(high / most)].map((n) =>
     round ? Math.max(12, n) : n,
   ) as [number, number];
@@ -330,43 +346,125 @@ function piecesOf(group: Group, c1: number, first: number, last: number, side: -
   };
 }
 
-/** The field of one beam of the plan, sent and received, as two cuts. */
-export function beam3d(project: Project, group: Group, plan: GroupPlan, ask: Ask3): Beam3 | Mute3 {
+/** One side of the probe with one law: what `field3d` needs, and what the screen shows. */
+export interface Half3 {
+  pieces: Pieces;
+  delays: Float64Array;
+  weights: number[];
+}
+/** The probe behind one beam, x forwards from the reference point of its wedge. */
+export interface Source3 {
+  /** One, or the sending and the receiving half of a dual probe. */
+  own: Half3[];
+  layers: Omit<Layers, 'wall'>;
+  f: number;
+  /** Speed and angle (radians) of the beam in the part, and its electronic skew. */
+  c: number;
+  angle: number;
+  steer: number;
+  /** Where the beam enters the part. */
+  exit: readonly [number, number];
+  /** Time from the first firing until the middle of the beam enters the part. */
+  zero: number;
+  /** Elements that fire, and their rows. */
+  fired: number;
+  rows: number;
+}
+
+/** A crystal of which only the exit point is known: a flat face in the surface, that sends the same to all sides. */
+function facePieces(group: Group, angle: number, c: number): Half3 | null {
+  const { probe } = group;
+  const round = probe?.diameter != null;
+  const long = round ? probe.diameter : (probe?.length ?? null);
+  const high = round ? probe.diameter : (probe?.elevation ?? probe?.width ?? null);
+  if (!probe?.frequency || !long || !high) return null;
+  const most = Math.max(c / probe.frequency / 2, Math.sqrt((NEAREST * c) / probe.frequency / 6));
+  const [nx, ny] = [Math.max(12, Math.ceil(long / most)), Math.max(12, Math.ceil(high / most))];
+  const cos = Math.cos(angle);
+  const [at, element, delays]: [number[], number[], number[]] = [[], [], []];
+  for (let i = 0; i < nx; i++) {
+    const u = ((i + 0.5) / nx - 0.5) * long;
+    delays.push(((u + long / 2) * Math.sin(angle)) / cos / c);
+    for (let j = 0; j < ny; j++) {
+      const v = ((j + 0.5) / ny - 0.5) * high;
+      if (round && u * u + v * v > (long / 2) ** 2) continue;
+      at.push(u / cos, v, 0, (long * high) / nx / ny);
+      element.push(i);
+    }
+  }
+  return {
+    pieces: {
+      at: Float64Array.from(at),
+      element: Int32Array.from(element),
+      sides: [
+        [long / nx / cos, 0, 0],
+        [0, high / ny, 0],
+      ],
+    },
+    delays: Float64Array.from(delays),
+    weights: delays.map(() => 1),
+  };
+}
+
+/** Is the place of the crystal known? The rule of `probe.ts`. */
+const placed = (group: Group, beam: Beam) =>
+  !elementsOf(group).needs.length &&
+  !(group.wedge === null && group.probe?.elements === null && beam.angle !== 0);
+
+/** The probe of one beam of the plan, with the delays that make the beam. */
+export function source3(project: Project, group: Group, plan: GroupPlan, index: number): Source3 | Mute3 {
   const { probe, wedge } = group;
   const { material } = project;
-  const beam = plan.beams[ask.beam];
+  const beam = plan.beams[index];
   if (!probe?.frequency || !beam) return 'noBeams';
   if (group.kind === 'surface' || group.kind === 'tfm' || probe.kind === 'curved' || probe.kind === 'annular')
     return 'kind';
   if (!material.cL || !material.cT) return 'noBeams';
   if (material.density === null) return 'noDensity';
-  if (elementsOf(group).needs.length || (!wedge && probe.elements === null && beam.angle !== 0))
-    return 'exitPoint';
   const straight = beam.legs[0];
   // The model knows a level surface only: the far way of the first leg must agree with the angle of the beam.
   if (!straight) return 'noBeams';
-  const [lx, lz] = [straight.b[0] - straight.a[0], straight.b[1] - straight.a[1]];
-  const seen = Math.atan(Math.tan(beam.angle * DEG) * Math.cos((hasTwo(group.kind) ? 0 : group.skew) * DEG));
-  if (Math.abs(Math.atan2(Math.abs(lx), Math.abs(lz)) - Math.abs(seen)) > 1e-3) return 'curve';
+  const surface = surfaceOf(sectionOf(project), beam.face ?? group.face);
+  if (!surface || standAt(surface, beam.s).radius > 0 || !levelBetween(surface, beam.stand, beam.s))
+    return 'curve';
 
   const f = probe.frequency;
   const { wave, c } = plan;
   const part: Medium = { rho: material.density, cL: material.cL, cT: material.cT };
+  const known = placed(group, beam);
   // Shear speed and density of a wedge are never in the data sheet: a common wedge plastic (PHYSICS.md 0).
-  const above: Medium | null = !wedge?.velocity
-    ? null
-    : wedge.velocity < 1600
-      ? { rho: 1000, cL: wedge.velocity, cT: 0 }
-      : { rho: 1050, cL: wedge.velocity, cT: (wedge.velocity * 1157) / 2337 };
+  const above: Medium | null =
+    !wedge?.velocity || !known
+      ? null
+      : wedge.velocity < 1600
+        ? { rho: 1000, cL: wedge.velocity, cT: 0 }
+        : { rho: 1050, cL: wedge.velocity, cT: (wedge.velocity * 1157) / 2337 };
   const c1 = above?.cL ?? c;
-  const steer = canSkew(group) ? ask.steer * DEG : 0;
+  const angle = beam.angle * DEG;
+  const lossOf = wave === 'L' ? [material.attL1, material.attL4] : [material.attT1, material.attT4];
+  const front = wedge?.front;
+  const layers: Source3['layers'] = {
+    above,
+    part,
+    wave,
+    foot: above && front != null && wedge?.length != null ? [front - wedge.length, front] : null,
+    loss: lossOf.some((v) => v !== null) ? [lossOf[0] ?? 0, lossOf[1] ?? 0] : null,
+    plain: !known,
+  };
+  if (!known) {
+    const face = facePieces(group, angle, c);
+    if (!face) return 'noSize';
+    const n = face.delays.length;
+    const zero = ((face.delays[0] as number) + (face.delays[n - 1] as number)) / 2;
+    return { own: [face], layers, f, c, angle, steer: 0, exit: [0, 0], zero, fired: 1, rows: 1 };
+  }
+  const steer = steerOf(group) * DEG;
   const [first, last] = beam.elements ?? [1, probe.elements ?? 1];
   const two = probe.kind.startsWith('dual') && wedge?.roof != null && wedge.side != null && above;
   const halves = (two ? ([-1, 1] as const) : ([0] as const)).map((s) => piecesOf(group, c1, first, last, s));
   const one = halves[0];
   if (!one) return 'noSize';
 
-  const angle = beam.angle * DEG;
   const [px, py] = [
     (Math.sin(angle) * Math.cos(steer)) / c,
     (Math.sin(angle) * Math.sin(steer)) / c,
@@ -382,7 +480,7 @@ export function beam3d(project: Project, group: Group, plan: GroupPlan, ask: Ask
 
   const fixed = !firesElements(group);
   const heights = fixed ? null : weightsOf(group, first, last);
-  const own = halves.map((half) => {
+  const own = halves.map((half): Half3 => {
     const { middles, rows, roof, pieces } = half as NonNullable<typeof half>;
     const times = middles.map(([x, y, h]) => {
       if (fixed) return 0;
@@ -407,23 +505,47 @@ export function beam3d(project: Project, group: Group, plan: GroupPlan, ask: Ask
     });
     return {
       pieces,
-      delays: delaysFrom(times),
+      delays: Float64Array.from(delaysFrom(times)),
       weights: middles.map((_, i) => heights?.[Math.floor(i / rows)] ?? 1),
     };
   });
+  // The middle one or two of the elements, and of their rows.
+  const { rows } = one;
+  const n = last - first + 1;
+  const mids = (k: number) => [Math.floor((k - 1) / 2), Math.ceil((k - 1) / 2)];
+  const { delays } = own[0] as Half3;
+  const four = mids(n).flatMap((i) => mids(rows).map((r) => delays[i * rows + r] as number));
+  const zero = four.reduce((x, y) => x + y, 0) / 4 + (above ? mh / Math.cos(inWedge * DEG) / c1 : 0);
+  return { own, layers, f, c, angle, steer, exit, zero, fired: used.length, rows };
+}
 
+/**
+ * Firing delays of one beam as rows of elements, seconds. A probe with one row has one. The rows of a matrix probe fire
+ * at other times when the beam is skewed or focused. Where that model cannot follow, all rows fire together, and a
+ * beam skewed by its rows has no delays at all: null.
+ */
+export function rowDelays(project: Project, group: Group, plan: GroupPlan, index: number): number[][] | null {
+  const beam = plan.beams[index];
+  const flat = beam ? delaysOf(project, group, beam) : null;
+  if (!flat || !canSkewBeam(group)) return flat && [flat];
+  const source = source3(project, group, plan, index);
+  if (typeof source === 'string') return steerOf(group) ? null : [flat];
+  const { delays } = source.own[0] as Half3;
+  return Array.from({ length: source.rows }, (_, r) =>
+    Array.from({ length: delays.length / source.rows }, (_, i) => delays[i * source.rows + r] as number),
+  );
+}
+
+/** The field of one beam of the plan, sent and received, as two cuts. */
+export function beam3d(project: Project, group: Group, plan: GroupPlan, ask: Ask3): Beam3 | Mute3 {
+  const beam = plan.beams[ask.beam];
+  const source = source3(project, group, plan, ask.beam);
+  if (typeof source === 'string') return source;
+  if (!beam || !group.probe) return 'noBeams';
+  const { own, f, c, angle, steer, exit } = source;
   const { wall, most } = depths3(beam);
   const depth = Math.max(1e-3, Math.min(most, ask.depth));
-  const front = wedge?.front;
-  const lossOf = wave === 'L' ? [material.attL1, material.attL4] : [material.attT1, material.attT4];
-  const layers: Layers = {
-    above,
-    part,
-    wave,
-    wall,
-    foot: above && front != null && wedge?.length != null ? [front - wedge.length, front] : null,
-    loss: lossOf.some((v) => v !== null) ? [lossOf[0] ?? 0, lossOf[1] ?? 0] : null,
-  };
+  const layers: Layers = { ...source.layers, wall };
   /** Heard after there and back: what the sender gives times what the receiver hears. */
   const echo = (places: Float64Array) => {
     const all = own.map((s) => field3d(s.pieces, layers, s.delays, s.weights, f, places));
@@ -501,7 +623,9 @@ export function beam3d(project: Project, group: Group, plan: GroupPlan, ask: Ask
   };
   // The lobe stands one wavelength / row pitch beside the beam (PHYSICS.md 4.1). The nearer to the middle is stronger.
   const nearest =
-    canSkew(group) && probe.rowPitch ? c / f / (2 * probe.rowPitch * Math.sin(Math.abs(angle))) : 1;
+    canSkewBeam(group) && group.probe.rowPitch
+      ? c / f / (2 * group.probe.rowPitch * Math.sin(Math.abs(angle)))
+      : 1;
   const [cs, sn] = [Math.cos(turned), Math.sin(turned) * Math.sign(peak[0] || 1)];
   return {
     side,
@@ -510,10 +634,10 @@ export function beam3d(project: Project, group: Group, plan: GroupPlan, ask: Ask
     skew: turned / DEG,
     along: width(cs, sn),
     across: width(-sn, cs),
-    asked: { ...ask, depth },
+    asked: { ...ask, depth, steer: steer / DEG },
     limit: nearest < 1 ? Math.asin(nearest) / DEG : null,
     wall,
-    fired: used.length,
-    pieces: one.pieces.element.length,
+    fired: source.fired,
+    pieces: (own[0] as Half3).pieces.element.length,
   };
 }
