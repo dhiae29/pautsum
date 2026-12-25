@@ -17,7 +17,13 @@ test('job data goes into the report and stays after a reload', async ({ page }) 
   await start(page);
   await template(page, /^Plate, single V/);
   const busy = page.getByText('Working out the echoes');
-  await expect(busy).toBeHidden({ timeout: 30_000 });
+  // Wait for the picture: right after the template the text is not there yet.
+  await expect(
+    page.getByRole('region', { name: 'Signals' }).locator('[aria-busy=false] canvas').first(),
+  ).toBeVisible({
+    timeout: 30_000,
+  });
+  await expect(busy).toBeHidden();
   await step(page, /^Job/);
   await put(page, 'Client', 'Harbour works');
   // A name in the report changes no echo.
