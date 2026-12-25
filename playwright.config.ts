@@ -8,7 +8,8 @@ export default defineConfig({
   testDir: 'apps/web/e2e',
   timeout: 45_000,
   forbidOnly: !!process.env.CI,
-  reporter: [['list']],
+  // On GitHub each failed test is also a note on the run: the log itself needs a sign-in.
+  reporter: process.env.CI ? [['list'], ['github']] : [['list']],
   use: { baseURL: 'http://localhost:4173/', trace: 'retain-on-failure', ...channel },
   webServer: {
     command: 'npm run preview',
