@@ -45,7 +45,7 @@ function workerOf() {
     else if (data.what === 'end') useWaves.setState({ state: 'done' });
     else {
       let top = useWaves.getState().top;
-      for (const v of data.values) top = Math.max(top, Math.abs(v));
+      for (let k = 0; k < data.values.length; k++) top = Math.max(top, Math.abs(data.values[k] as number));
       const { values, step, seconds } = data;
       useWaves.setState({ frame: { values, step, seconds }, top });
     }

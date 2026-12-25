@@ -304,7 +304,7 @@ export function pictureOf(wave: Wave2D, field: WaveField, out = new Float32Array
     for (let i = 1, k = j * nx + 1; i < nx - 1; i++, k++)
       out[k] =
         field === 'speed'
-          ? Math.hypot(g(vx, k), g(vz, k))
+          ? Math.sqrt(g(vx, k) * g(vx, k) + g(vz, k) * g(vz, k))
           : field === 'L'
             ? g(vx, k + 1) - g(vx, k) + g(vz, k) - g(vz, k - nx)
             : g(vx, k + nx) - g(vx, k) - g(vz, k) + g(vz, k - 1);

@@ -206,3 +206,5 @@ Sensible defaults chosen without asking. Earlier decisions for the old version a
 | 201 | The POD window has no number of flaws that a trial must have. It names MIL-HDBK-1823A | Standards by name and clause only | A warning below a fixed count |
 | 202 | Grain, HTHA and plate waves are lessons only, not signals | PHASE24.md: no grain map, no crack counts, a model of its own | None |
 | 203 | A size past the largest flaw of the trial is not given as a number. The window says it lies above that flaw | There the curve is a guess: 22 readings up to 10 mm gave an a90/95 of 55 mm | Show the number |
+| 204 | The loops of the full-wave solver are WebAssembly SIMD, put together in `waveFast.ts` without a tool or library. The plain loops stay for browsers without it and as the check | 8 times faster with the same numbers. Two small loops do not need a compiler in the build | Several workers with shared memory: GitHub Pages cannot send the headers it needs |
+| 205 | The groups that are not dragged are kept as one picture. The closed checklist does no work | They were drawn and translated again at every step of the mouse | Draw fewer beams while dragging |

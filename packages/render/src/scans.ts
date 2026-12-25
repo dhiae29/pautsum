@@ -158,17 +158,22 @@ export function paint({ width, height, value }: Heights, look: 'echo' | 'wave' |
   [canvas.width, canvas.height] = [Math.max(1, width), Math.max(1, height)];
   const g = canvas.getContext('2d') as CanvasRenderingContext2D;
   const data = g.createImageData(canvas.width, canvas.height);
-  value.forEach((v, i) => {
-    if (Number.isNaN(v)) return;
+  // Bytes one by one, without a list for each cell: a film of 180 000 cells is painted 30 times a second.
+  const out = data.data;
+  for (let i = 0, k = 0; i < value.length; i++, k += 4) {
+    const v = value[i] as number;
+    if (Number.isNaN(v)) continue;
     if (look === 'wave') {
-      const grey = 128 + 1.27 * Math.max(-100, Math.min(100, v));
-      data.data.set([grey, grey, grey, 255], 4 * i);
-      return;
+      out[k] = out[k + 1] = out[k + 2] = 128 + 1.27 * Math.max(-100, Math.min(100, v));
+      out[k + 3] = 255;
+      continue;
     }
     const at = 3 * Math.round(2.55 * Math.max(0, Math.min(100, v)));
-    const alpha = look === 'echo' ? 255 : v < 6 ? 0 : Math.min(235, 90 + 3 * v);
-    data.data.set([COLORS[at] as number, COLORS[at + 1] as number, COLORS[at + 2] as number, alpha], 4 * i);
-  });
+    out[k] = COLORS[at] as number;
+    out[k + 1] = COLORS[at + 1] as number;
+    out[k + 2] = COLORS[at + 2] as number;
+    out[k + 3] = look === 'echo' ? 255 : v < 6 ? 0 : Math.min(235, 90 + 3 * v);
+  }
   g.putImageData(data, 0, 0);
   return canvas;
 }

@@ -128,7 +128,7 @@ function WavePlot(props: { name: string; field: WaveField; values: Float32Array;
     if (!info) return null;
     const scale = top > 0 ? 100 / top : 0;
     return paint(
-      { width: info.nx, height: info.nz, value: Float32Array.from(values, (v) => v * scale) },
+      { width: info.nx, height: info.nz, value: values.map((v) => v * scale) },
       signed ? 'wave' : 'echo',
     );
   }, [info, values, top, signed]);

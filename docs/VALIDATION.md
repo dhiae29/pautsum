@@ -106,7 +106,9 @@ Solver tests in `packages/physics/test/wave.test.ts`, `waveFaces.test.ts`, `wave
 
 Not checked: W10 (energy in a closed box), W03 (stability limit) and W04 (dispersion table) have no test yet.
 
-Speed (this computer, one processor thread, no GPU): 10 million cell updates per second on a 540 000 cell grid (52 ms per step). The preview (570 000 cells, about 5 500 steps for 30 us) needs about 5 minutes on the processor, so it does **not** reach 30 pictures per second here. GPU speed is not measured (no GPU in this environment). The software GPU in the browser is slower and is only used for the check.
+Speed (this computer, i5-4200M, no GPU), measured 2026-12-25 on the preview of the processor: 30 mm x 25 mm, 178 718 cells, 3 304 steps, 11 steps for each picture. The loops now run as WebAssembly SIMD (`waveFast.ts`). The calculation and its 301 pictures take 7 s, not 77 s. On the screen: Edge 29 pictures per second, Firefox 18 to 29, depending on what else the computer does. The program never shows more than 30. The larger preview for a GPU (60 mm x 40 mm) is not measured: no GPU here. The software GPU in the browser is slower and is only used for the check.
+
+The fast loops against the old ones: `waveFast.test.ts`, within 3e-6 of the highest value of the run (weld with a hole and a crack; water on steel). Against the same solver with 64-bit numbers, 1 650 steps: the fast loops 5.7e-7, the old ones 6.0e-7 at most. W02, W05, W06 and W09 pass with their old limits. Grids that repeat from left to right, used by tests of plane waves only, still take the plain loops; so do browsers without WebAssembly SIMD.
 
 GPU and processor agree: the check runs a 160-cell piece on both. The e2e test prints the difference.
 
@@ -191,7 +193,7 @@ Installed Firefox 162.0.1, driven by Playwright 1.66.1 over WebDriver BiDi (chan
 | Move a panel | The driver loses the release of the mouse, so no drop arrives | With a drop event sent, the panel moves. Moving a border works and survives a reload |
 | Calibration on a block | The tab crashed under the driver | Passes when the table is read cell by cell |
 | TFM, GPU against processor | Firefox gives no GPU adapter on this computer | Not checked. The TFM tests on the processor pass |
-| Drag with eight groups, 16.7 ms wanted | Slower: median 21 ms alone, up to 36 ms under load | **Open.** Edge passes. The limit is not loosened |
+| Drag with eight groups, 16.7 ms wanted | Was slower: median 18 to 21 ms. Now 14 to 16 ms in most runs, 19 ms when the computer is busy (measured without the test, with the same steps) | Better, close to the limit. Edge: 9 ms. The limit is not loosened |
 
 Accessibility: 27 axe scans in Firefox without the driver, no violation and no page error.
 

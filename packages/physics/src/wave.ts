@@ -1,3 +1,5 @@
+import { fastWave, FIELDS, type FastWave, type Field } from './waveFast.ts';
+
 /**
  * Full-wave model, level 4: 2D elastic waves (P and SV, plane strain) on a staggered grid, second order
  * (Virieux 1986; PHYSICS.md 10). Fourth order (Levander 1988) where the cell and all cells up to two away hold the
@@ -70,17 +72,26 @@ export class Wave2D {
   readonly four: Uint8Array;
   /** Steps to the columns 2 and 1 to the left and 1 and 2 to the right; they wrap round. */
   private readonly cols: [Int32Array, Int32Array, Int32Array, Int32Array];
+  private readonly fast: FastWave | null;
+  /** Runs of cells, first and one past the last: those with one metal all round, for the fast loops. */
+  private readonly runs: Int32Array;
+  /** The other cells that are not empty; each run lies in one row. */
+  private readonly rest: Int32Array;
   steps = 0;
 
-  constructor(grid: WaveGrid) {
+  /** plain: without the fast loops, as in a browser that lacks them. */
+  constructor(grid: WaveGrid, plain = false) {
     const { nx, nz, cells, media, edge } = grid;
     [this.nx, this.nz, this.edge, this.round] = [nx, nz, edge, !!grid.round];
     const n = nx * nz;
-    const make = () => new Float32Array(n);
-    [this.vx, this.vz, this.sxx, this.szz, this.sxz] = [make(), make(), make(), make(), make()];
-    [this.bx, this.bz, this.m, this.l, this.mu] = [make(), make(), make(), make(), make()];
-    [this.mz, this.lz] = [make(), make()];
-    this.psi = Array.from({ length: 8 }, make);
+    // The columns at both sides of a grid that repeats are neighbours, which the fast loops do not know.
+    this.fast = plain || grid.round ? null : fastWave(nx, nz, WAVE_DT, C1, C2);
+    const own =
+      this.fast?.fields ??
+      (Object.fromEntries(FIELDS.map((f) => [f, new Float32Array(n)])) as Record<Field, Float32Array>);
+    ({ vx: this.vx, vz: this.vz, sxx: this.sxx, szz: this.szz, sxz: this.sxz } = own);
+    ({ bx: this.bx, bz: this.bz, m: this.m, l: this.l, mz: this.mz, lz: this.lz, mu: this.mu } = own);
+    this.psi = [own.p0, own.p1, own.p2, own.p3, own.p4, own.p5, own.p6, own.p7];
     const c = Math.max(...media.map((d) => d.cL));
     const r = Math.max(...media.map((d) => d.rho));
     const rho = media.map((d) => d.rho / r);
@@ -131,6 +142,9 @@ export class Wave2D {
           for (let p = -2; p <= 2 && same; p++) same = at(i + p, j + q) === own;
         this.four[j * nx + i] = same ? 1 : 0;
       }
+    own.near.set(Float32Array.from(this.four, (v) => (v ? C1 : 1)));
+    own.far.set(Float32Array.from(this.four, (v) => (v ? C2 : 0)));
+    [this.runs, this.rest] = this.sort();
     this.cols = [-2, -1, 1, 2].map((s) =>
       Int32Array.from({ length: nx }, (_, i) => ((i + s + 2 * nx) % nx) - i),
     ) as [Int32Array, Int32Array, Int32Array, Int32Array];
@@ -154,9 +168,79 @@ export class Wave2D {
     this.edges = [profile(nx, 0), profile(nx, 0.5), profile(nz, 0), profile(nz, 0.5)];
     if (this.round)
       for (const e of this.edges.slice(0, 2)) [e.a, e.b] = [new Float32Array(nx), new Float32Array(nx)];
+    const [w, half] = this.edges as [Edge, Edge];
+    this.fast?.across.wa.set(w.a);
+    this.fast?.across.wb.set(w.b);
+    this.fast?.across.ha.set(half.a);
+    this.fast?.across.hb.set(half.b);
+  }
+
+  /** Which cells go which way. A cell with no metal at any of its places stays 0 for ever and is left out. */
+  private sort(): [Int32Array, Int32Array] {
+    const { nx, nz, edge, four, bx, bz, m, mz, mu } = this;
+    const [runs, rest]: [number[], number[]] = [[], []];
+    const side = Math.max(edge, 2);
+    const [from, to] = this.round ? [0, nx] : [1, nx - 1];
+    for (let j = 1; j < nz - 1; j++) {
+      const row = j * nx;
+      const inside = this.fast && j >= side && j < nz - 1 - side;
+      let open = false;
+      for (let k = row + from; k < row + to; k++) {
+        let end = k;
+        if (inside && k >= row + side)
+          while (
+            end < row + nx - 1 - side &&
+            four[end] &&
+            m[end] === m[k] &&
+            bx[end] === bx[k] &&
+            mu[end] === mu[k]
+          )
+            end++;
+        end -= (end - k) % 4;
+        if (end > k) {
+          runs.push(k, end);
+          k = end - 1;
+          open = false;
+        } else if (bx[k] || bz[k] || m[k] || mz[k] || mu[k]) {
+          if (open) rest[rest.length - 1] = k + 1;
+          else rest.push(k, k + 1);
+          open = true;
+        } else open = false;
+      }
+    }
+    return [Int32Array.from(runs), Int32Array.from(rest)];
   }
 
   step() {
+    if (this.fast) this.stepFast(this.fast);
+    else this.stepPlain();
+    this.steps++;
+  }
+
+  private stepFast(fast: FastWave) {
+    const { nx, dt, runs, rest, bx, bz, m, l, mu } = this;
+    const g = (a: F | Int32Array, k: number) => a[k] as number;
+    const [, , zw, zh] = this.edges as [Edge, Edge, Edge, Edge];
+    const others = (loop: FastWave['anySpeeds']) => {
+      for (let r = 0; r < rest.length; r += 2) {
+        const k = g(rest, r);
+        const j = Math.floor(k / nx);
+        loop(k, g(rest, r + 1), k - j * nx, g(zw.b, j), g(zw.a, j), g(zh.b, j), g(zh.a, j));
+      }
+    };
+    for (let r = 0; r < runs.length; r += 2) {
+      const k = g(runs, r);
+      fast.speeds(k, g(runs, r + 1), dt * g(bx, k), dt * g(bz, k));
+    }
+    others(fast.anySpeeds);
+    for (let r = 0; r < runs.length; r += 2) {
+      const k = g(runs, r);
+      fast.stresses(k, g(runs, r + 1), dt * g(m, k), dt * g(l, k), dt * g(mu, k));
+    }
+    others(fast.anyStresses);
+  }
+
+  private stepPlain() {
     const { nx, nz, dt, vx, vz, sxx, szz, sxz, bx, bz, m, l, mz, lz, mu, psi, edge, four } = this;
     const [cm2, cm1, cp1, cp2] = this.cols;
     const n2 = 2 * nx;
@@ -236,7 +320,6 @@ export class Wave2D {
         sxz[k] = g(sxz, k) + dt * g(mu, k) * (bxz + bzx);
       }
     }
-    this.steps++;
   }
 }
 type F = Float32Array;

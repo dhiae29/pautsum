@@ -116,11 +116,11 @@ async function start(project: Project, index: number, exact: boolean) {
   const gpu: WaveGpu | null = fast ? await waveGpu(fast, scene, cpu) : null;
   const began = performance.now();
   let done = 0;
+  let due = began;
   try {
     while (done < steps && mine === run) {
       if (pause) await new Promise<void>((go) => (paused = go));
       if (mine !== run) break;
-      const frame = performance.now();
       const now = Math.min(scene.every, steps - done);
       if (gpu) await gpu.run(now);
       else
@@ -133,9 +133,11 @@ async function start(project: Project, index: number, exact: boolean) {
       send({ what: 'frame', values, step: done, seconds: (performance.now() - began) / 1000 }, [
         values.buffer,
       ]);
-      const left = 1000 / PICTURES_PER_SECOND - (performance.now() - frame);
+      // A steady beat: a picture that was late is made up for, up to a tenth of a second.
+      const clock = performance.now();
+      due = Math.max(due + 1000 / PICTURES_PER_SECOND, clock - 100);
       // Also lets the messages in: pause, stop, another field.
-      await wait(exact ? 0 : Math.max(0, left));
+      await wait(exact ? 0 : Math.max(0, due - clock));
     }
   } finally {
     gpu?.destroy();

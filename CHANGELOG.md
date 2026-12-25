@@ -1,5 +1,10 @@
 # Changelog
 
+## Faster full wave and dragging (2026-12-25)
+
+- The full-wave preview on the processor plays about 8 times faster: about 29 pictures per second in Edge and 18 to 29 in Firefox on the owner's computer. The exact run gains as well. The physics is the same.
+- Dragging a probe with eight groups takes about a quarter less time for each step.
+
 ## Firefox (2026-12-25)
 
 - The browser tests were run in Firefox 162 for the first time. The app works there, also offline. Results: docs/VALIDATION.md.

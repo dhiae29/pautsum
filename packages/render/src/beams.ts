@@ -59,14 +59,18 @@ function drawShape(
   // The elements, the active ones filled.
   const used = beam?.elements;
   const size = Math.max(1.5, Math.min(4, v.scale * 0.00025));
-  shape.elements.forEach((at, i) => {
-    const on = !used || (i + 1 >= used[0] && i + 1 <= used[1]);
-    g.fillStyle = color(on ? 'ink' : 'line');
-    const [x, y] = toScreen(v, at);
+  // One path for each colour: hundreds of single dots are slow while a probe is dragged.
+  for (const active of [false, true]) {
+    g.fillStyle = color(active ? 'ink' : 'line');
     g.beginPath();
-    g.arc(x, y, size, 0, 7);
+    shape.elements.forEach((at, i) => {
+      if ((!used || (i + 1 >= used[0] && i + 1 <= used[1])) !== active) return;
+      const [x, y] = toScreen(v, at);
+      g.moveTo(x + size, y);
+      g.arc(x, y, size, 0, 7);
+    });
     g.fill();
-  });
+  }
   if (!beam || plan.shapes.length !== 1) return;
   g.lineWidth = 1;
   g.strokeStyle = color('mute');
@@ -110,6 +114,40 @@ export function drawObstructions(g: CanvasRenderingContext2D, project: Project, 
   }
 }
 
+const resting = new WeakMap<
+  HTMLCanvasElement,
+  { key: string; plans: GroupPlan[]; image: HTMLCanvasElement }
+>();
+const COLORS = [...LEGS, 'panel', 'mute', 'ink', 'line', 'accent', 'field'];
+
+/** The groups behind the active one, as one picture: while a probe is dragged the others stay as they are. */
+function drawResting(
+  g: CanvasRenderingContext2D,
+  plans: GroupPlan[],
+  v: View,
+  color: Colors,
+  chosen: number,
+) {
+  const { width, height } = g.canvas;
+  const at = g.getTransform();
+  const key = [width, height, at.toString(), v.scale, v.x, v.y, chosen, ...COLORS.map(color)].join();
+  let kept = resting.get(g.canvas);
+  if (kept?.key !== key || kept.plans.length !== plans.length || plans.some((p, i) => p !== kept?.plans[i])) {
+    const image = kept?.image ?? document.createElement('canvas');
+    // Setting the size also wipes the picture.
+    [image.width, image.height] = [width, height];
+    const into = image.getContext('2d') as CanvasRenderingContext2D;
+    into.setTransform(at);
+    for (const plan of plans) drawGroup(into, plan, v, color, false, chosen);
+    kept = { key, plans, image };
+    resting.set(g.canvas, kept);
+  }
+  g.save();
+  g.resetTransform();
+  g.drawImage(kept.image, 0, 0);
+  g.restore();
+}
+
 /** Middle lines of the beams. Model level 1: rays. The width of a beam is not drawn. */
 export function drawBeams(
   g: CanvasRenderingContext2D,
@@ -119,44 +157,53 @@ export function drawBeams(
   active: number,
   chosen: number,
 ) {
-  const order = plans.map((_, i) => i).sort((a, b) => Number(a === active) - Number(b === active));
-  for (const i of order) {
-    const plan = plans[i] as GroupPlan;
-    const strong = i === active;
-    const every = Math.ceil(plan.beams.length / MOST_LINES);
-    const beams = plan.beams.filter((_, k) => k % every === 0 || k === plan.beams.length - 1);
-    const beam = plan.beams[Math.min(chosen, plan.beams.length - 1)] ?? null;
-    g.save();
-    // The chosen beam stands out, the others stay behind it.
-    g.globalAlpha = strong && !beam ? 0.6 : 0.28;
-    g.lineWidth = 1;
-    strokeLegs(g, v, beams, color);
-    g.globalAlpha = strong ? 0.6 : 0.28;
-    if (plan.cone) drawCone(g, v, plan, color);
-    g.globalAlpha = 1;
-    if (strong && beam) {
-      g.lineWidth = 2.5;
-      strokeLegs(g, v, plan.shapes.length > 1 ? plan.beams : [beam], color);
-      beam.legs.forEach((leg, l) => number(g, v, leg, l, color));
-    }
-    g.globalAlpha = strong ? 1 : 0.75;
-    for (const shape of plan.shapes) drawShape(g, v, shape, plan, beam, color, strong);
-    for (const { zone } of plan.beams)
-      if (zone) {
-        // One mark for each zone, on the fusion face.
-        g.fillStyle = color('accent');
-        g.beginPath();
-        g.arc(...toScreen(v, zone.at), zone === beam?.zone ? 5 : 2.5, 0, 7);
-        g.fill();
-      }
-    if (plan.zone) {
-      const [x, y] = toScreen(v, plan.zone);
-      g.strokeStyle = color('accent');
-      g.lineWidth = 2;
-      g.strokeRect(x - 6, y - 6, 12, 12);
-    }
-    g.restore();
+  const others = plans.filter((_, i) => i !== active);
+  if (others.length) drawResting(g, others, v, color, chosen);
+  const plan = plans[active];
+  if (plan) drawGroup(g, plan, v, color, true, chosen);
+}
+
+function drawGroup(
+  g: CanvasRenderingContext2D,
+  plan: GroupPlan,
+  v: View,
+  color: Colors,
+  strong: boolean,
+  chosen: number,
+) {
+  const every = Math.ceil(plan.beams.length / MOST_LINES);
+  const beams = plan.beams.filter((_, k) => k % every === 0 || k === plan.beams.length - 1);
+  const beam = plan.beams[Math.min(chosen, plan.beams.length - 1)] ?? null;
+  g.save();
+  // The chosen beam stands out, the others stay behind it.
+  g.globalAlpha = strong && !beam ? 0.6 : 0.28;
+  g.lineWidth = 1;
+  strokeLegs(g, v, beams, color);
+  g.globalAlpha = strong ? 0.6 : 0.28;
+  if (plan.cone) drawCone(g, v, plan, color);
+  g.globalAlpha = 1;
+  if (strong && beam) {
+    g.lineWidth = 2.5;
+    strokeLegs(g, v, plan.shapes.length > 1 ? plan.beams : [beam], color);
+    beam.legs.forEach((leg, l) => number(g, v, leg, l, color));
   }
+  g.globalAlpha = strong ? 1 : 0.75;
+  for (const shape of plan.shapes) drawShape(g, v, shape, plan, beam, color, strong);
+  for (const { zone } of plan.beams)
+    if (zone) {
+      // One mark for each zone, on the fusion face.
+      g.fillStyle = color('accent');
+      g.beginPath();
+      g.arc(...toScreen(v, zone.at), zone === beam?.zone ? 5 : 2.5, 0, 7);
+      g.fill();
+    }
+  if (plan.zone) {
+    const [x, y] = toScreen(v, plan.zone);
+    g.strokeStyle = color('accent');
+    g.lineWidth = 2;
+    g.strokeRect(x - 6, y - 6, 12, 12);
+  }
+  g.restore();
 }
 
 /** The number of the leg on its line, so that colour is never the only sign. */
@@ -232,11 +279,15 @@ export function drawCoverage(g: CanvasRenderingContext2D, coverage: Coverage, v:
     const [ok, gap] = [rgb(into, color('ok')), rgb(into, color('gap'))];
     // Stripes about 1.5 mm apart.
     const stripe = Math.max(3, Math.round(0.0015 / grid.step));
+    // A colour as one number, in the byte order of the picture.
+    const one = (c: number[], alpha: number) =>
+      new Uint32Array(new Uint8Array([...c, alpha]).buffer)[0] as number;
+    const [seenColor, stripeColor, betweenColor] = [one(ok, 46), one(gap, 225), one(gap, 70)];
+    const cells = new Uint32Array(data.data.buffer);
     grid.kind.forEach((kind, i) => {
       if (!kind) return;
       const striped = ((i % grid.nx) + Math.floor(i / grid.nx)) % stripe < stripe / 2;
-      const [r, gr, b] = seen[i] ? ok : gap;
-      data.data.set([r, gr, b, seen[i] ? 46 : striped ? 225 : 70], i * 4);
+      cells[i] = seen[i] ? seenColor : striped ? stripeColor : betweenColor;
     });
     into.putImageData(data, 0, 0);
     picture = { key, image };

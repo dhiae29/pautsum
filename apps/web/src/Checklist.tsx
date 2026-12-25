@@ -13,11 +13,25 @@ const input = 'min-h-8 w-full rounded border border-line bg-field px-2 pointer-c
 /** The set-up values of one technique, from the project. The clause and the limit are the user's own. */
 export function Checklist() {
   const { t } = useTranslation();
-  const tr = t as unknown as (key: string) => string;
   const open = useUi((s) => s.dialog === 'checklist');
+  const [chosen, setChosen] = useState<Technique | null>(null);
+  return (
+    <Window
+      open={open}
+      className="top-[4vh] !w-[min(50rem,calc(100vw-2rem))]"
+      title={<Dialog.Title className="text-lg font-semibold">{t('checklist.title')}</Dialog.Title>}
+    >
+      <Rows chosen={chosen} setChosen={setChosen} />
+    </Window>
+  );
+}
+
+/** Its own part, so that a closed window has no work while a probe is dragged. */
+function Rows({ chosen, setChosen }: { chosen: Technique | null; setChosen: (k: Technique) => void }) {
+  const { t } = useTranslation();
+  const tr = t as unknown as (key: string) => string;
   const project = useProject((s) => s.project);
   const unit = usePrefs((s) => s.unit);
-  const [chosen, setChosen] = useState<Technique | null>(null);
   const active = groupAt(project);
   const technique = chosen ?? (active ? TECHNIQUE[active.kind] : 'ut');
   const rows = checklistOf(project, technique);
@@ -27,11 +41,7 @@ export function Checklist() {
     useProject.getState().change(withNote(useProject.getState().project, technique, id, change));
 
   return (
-    <Window
-      open={open}
-      className="top-[4vh] !w-[min(50rem,calc(100vw-2rem))]"
-      title={<Dialog.Title className="text-lg font-semibold">{t('checklist.title')}</Dialog.Title>}
-    >
+    <>
       <p className="mt-2 text-base text-mute">{t('checklist.intro')}</p>
       <div role="group" aria-label={t('checklist.technique')} className="mt-3 flex flex-wrap gap-2">
         {TECHNIQUES.map((k) => (
@@ -99,6 +109,6 @@ export function Checklist() {
           </div>
         </>
       )}
-    </Window>
+    </>
   );
 }
