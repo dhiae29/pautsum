@@ -16,7 +16,7 @@ import {
   type Role,
 } from './geometry.ts';
 import { EXTRAS, type WeldKind } from './parts.ts';
-import { Impossible, type Dimension, type Section } from './section.ts';
+import { Impossible, type Dimension, type Section } from './sectionTypes.ts';
 
 const rad = (deg: number) => (deg * Math.PI) / 180;
 

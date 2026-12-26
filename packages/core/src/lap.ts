@@ -1,5 +1,5 @@
 import { arcEdge, hasLength, line, lines, mapEdges, type Edge, type Point } from './geometry.ts';
-import { Impossible, type Dimension, type Section } from './section.ts';
+import { Impossible, type Dimension, type Section } from './sectionTypes.ts';
 
 interface Fillet {
   weld: Edge[];

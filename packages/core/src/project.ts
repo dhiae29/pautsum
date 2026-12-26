@@ -8,23 +8,12 @@ import { materialSchema, type Probe, type Wedge } from './library/records.ts';
 import { defaultMaterial } from './library/materials.ts';
 import { EXTRAS, PARTS, WELDS, weldsFor, type PartKind, type WeldKind } from './parts.ts';
 import { focusOf, Impossible, sectionOf, type Reason } from './section.ts';
-import type { Corner } from './solids.ts';
+import type { Part, Weld } from './partTypes.ts';
+
+export type { Part, Weld } from './partTypes.ts';
 
 // zod would otherwise try to build code from text, which the security policy of the page blocks.
 z.config({ jitless: true });
-
-/** The numbers of a table row as types: numbers stay numbers, words become their list of choices. */
-type Shape<T, G extends string> = {
-  -readonly [K in keyof T]: T[K] extends number
-    ? number
-    : `${G}.${K & string}` extends ChoiceField
-      ? (typeof CHOICES)[`${G}.${K & string}`][number]
-      : never;
-};
-export type Part =
-  | { [K in PartKind]: { kind: K } & Shape<(typeof PARTS)[K], 'part'> }[PartKind]
-  | { kind: 'profile'; loops: Corner[][] };
-export type Weld = { [K in WeldKind]: { kind: K } & Shape<(typeof WELDS)[K], 'weld'> }[WeldKind];
 
 const schemaOf = (group: 'part' | 'weld', table: Record<string, object>) =>
   Object.entries(table).map(([kind, row]) =>

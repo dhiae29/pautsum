@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { CHOICES, LIMITS, type ChoiceField, type Field } from './fields.ts';
 import { arcOf, distance, hits, pointsOf, type Edge, type Point } from './geometry.ts';
-import type { Project } from './project.ts';
+import type { Part, Weld } from './partTypes.ts';
 import { metalAt, type Section } from './section.ts';
 
 const number = (field: Field) => {
@@ -83,7 +83,7 @@ export const SIMPLE_FLAWS: readonly FlawKind[] = [
 
 const mm = (v: number) => v / 1000;
 /** A new flaw in a place where it makes sense. The sizes are first values to change. */
-export function newFlaw(project: Project, kind: FlawKind, name: string): Flaw {
+export function newFlaw(project: { part: Part; weld: Weld | null }, kind: FlawKind, name: string): Flaw {
   const part = { ...project.part } as { thickness?: number };
   const thick = part.thickness ?? mm(20);
   const weld = { rootFace: mm(2), ...project.weld };

@@ -9,7 +9,7 @@ import {
   type Edge,
   type Point,
 } from './geometry.ts';
-import { Impossible, type Dimension, type Section } from './section.ts';
+import { Impossible, type Dimension, type Section } from './sectionTypes.ts';
 
 type Values = Record<string, number> & { kind: string };
 
