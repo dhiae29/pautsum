@@ -20,7 +20,13 @@ const webRoot = app.isPackaged
 
 function serve(request) {
   const url = new URL(request.url);
-  const name = decodeURIComponent(url.pathname === '/' ? '/index.html' : url.pathname);
+  let name;
+  try {
+    name = decodeURIComponent(url.pathname === '/' ? '/index.html' : url.pathname);
+  } catch {
+    // A broken address such as /%E0%A4%A.
+    return new Response('Not found', { status: 404 });
+  }
   const file = path.normalize(path.join(webRoot, name));
   if (!file.startsWith(webRoot + path.sep)) return new Response('Not found', { status: 404 });
   return net.fetch(pathToFileURL(file).href);
