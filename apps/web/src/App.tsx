@@ -1,5 +1,5 @@
 import { Direction } from 'radix-ui';
-import { lazy, Suspense, useEffect } from 'react';
+import { lazy, Suspense, useEffect, type ComponentType } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Bar, type Layout } from './Bar.tsx';
 import { startShortcuts, type Command } from './commands.ts';
@@ -8,10 +8,6 @@ import { CommandWindow, Message, ProjectsWindow, TemplateWindow, Welcome } from 
 import { direction } from './i18n/index.ts';
 import { Report } from './Report.tsx';
 import { Checklist } from './Checklist.tsx';
-import { BeamWindow } from './BeamWindow.tsx';
-import { PodWindow } from './PodWindow.tsx';
-import { StlWindow } from './StlWindow.tsx';
-import { Compare } from './Compare.tsx';
 import { Help } from './Help.tsx';
 import { ExamWindow } from './ExamWindow.tsx';
 import { Glossary } from './Glossary.tsx';
@@ -19,23 +15,49 @@ import { LanguageWindow } from './LanguageWindow.tsx';
 import { Lessons } from './Lessons.tsx';
 import { Questions } from './Questions.tsx';
 import { Wizard } from './Wizard.tsx';
-import { useMedia, useUi } from './ui.ts';
+import { useMedia, useUi, type DialogName } from './ui.ts';
 import { UnitsWindow } from './UnitsWindow.tsx';
 import { WedgeWindow } from './WedgeWindow.tsx';
 
-// The library is large and opens rarely: it loads on first use.
 // The dock is the desk layout only: phones and tablets do not download it.
 const Dock = lazy(() => import('./Dock.tsx').then((m) => ({ default: m.Dock })));
+// Large windows that open rarely load on first use.
+const BeamWindow = lazy(() => import('./BeamWindow.tsx').then((m) => ({ default: m.BeamWindow })));
 const BlocksWindow = lazy(() => import('./BlocksWindow.tsx').then((m) => ({ default: m.BlocksWindow })));
+const Compare = lazy(() => import('./Compare.tsx').then((m) => ({ default: m.Compare })));
 const LibraryWindow = lazy(() => import('./LibraryWindow.tsx').then((m) => ({ default: m.LibraryWindow })));
+const PodWindow = lazy(() => import('./PodWindow.tsx').then((m) => ({ default: m.PodWindow })));
+const StlWindow = lazy(() => import('./StlWindow.tsx').then((m) => ({ default: m.StlWindow })));
+
+/** Only the window that is open is mounted. The command window is not here: a chosen command runs after it closes. */
+const WINDOWS: Record<Exclude<DialogName, 'commands'>, ComponentType> = {
+  projects: ProjectsWindow,
+  library: LibraryWindow,
+  templates: TemplateWindow,
+  checklist: Checklist,
+  lessons: Lessons,
+  help: Help,
+  compare: Compare,
+  beam3d: BeamWindow,
+  units: UnitsWindow,
+  blocks: BlocksWindow,
+  wedge: WedgeWindow,
+  wizard: Wizard,
+  exam: ExamWindow,
+  questions: Questions,
+  language: LanguageWindow,
+  glossary: Glossary,
+  stl: StlWindow,
+  pod: PodWindow,
+};
 
 const allows = (layout: Layout) => (c: Command) =>
   (!c.dock || layout === 'desk') && (!c.edit || layout !== 'phone');
 
 export function App() {
   const { t } = useTranslation();
-  const blocksOpen = useUi((s) => s.dialog === 'blocks');
-  const libraryOpen = useUi((s) => s.dialog === 'library');
+  const dialog = useUi((s) => s.dialog);
+  const OpenWindow = dialog && dialog !== 'commands' ? WINDOWS[dialog] : null;
   // A phone on its side is wide but not high.
   const small = useMedia('(max-width: 699px), (max-height: 479px) and (pointer: coarse)');
   const touch = useMedia('(max-width: 1023px), (pointer: coarse)');
@@ -63,33 +85,13 @@ export function App() {
         </footer>
       </div>
       <CommandWindow allowed={allows(layout)} />
-      <ProjectsWindow />
-      {libraryOpen && (
-        <Suspense fallback={null}>
-          <LibraryWindow />
-        </Suspense>
-      )}
-      <TemplateWindow />
       <Message />
       <Welcome />
+      {/* Not a window: it waits for the print event and must have the page ready at once, so it is always there. */}
       <Report />
-      <Checklist />
-      <Compare />
-      <BeamWindow />
-      <Lessons />
-      <Questions />
-      <Glossary />
-      <LanguageWindow />
-      <ExamWindow />
-      <Wizard />
-      <Help />
-      <UnitsWindow />
-      <WedgeWindow />
-      <StlWindow />
-      <PodWindow />
-      {blocksOpen && (
+      {OpenWindow && (
         <Suspense fallback={null}>
-          <BlocksWindow />
+          <OpenWindow />
         </Suspense>
       )}
     </Direction.Provider>

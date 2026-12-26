@@ -1,5 +1,12 @@
 # Changelog
 
+## Cleanup (2026-12-26)
+
+- Rules in CLAUDE.md that keep the code small and tidy. README and ARCHITECTURE describe what is built.
+- Fixed: the desktop app answers "not found" to a broken address instead of an error.
+- No file imports itself in a circle any more.
+- A window is built only when it opens, and starts fresh each time: the numbers typed in a lesson go back to the first ones when the window closes.
+
 ## Published measurements and French sentences (2026-12-26)
 
 - First comparison with measured echoes on steel, from a published page: within 1.6 dB before the focus, up to 4.2 dB too low from the focus on, with parts of the set-up not printed. At 45° with five depths of focus: 39 of 40 holes within 2.7 dB. Details: docs/VALIDATION.md.

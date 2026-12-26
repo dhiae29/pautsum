@@ -91,31 +91,33 @@ const applyTheme = (p: Prefs) => {
 applyTheme(usePrefs.getState());
 usePrefs.subscribe(applyTheme);
 
+/** The windows that open over the screen. */
+export type DialogName =
+  | 'commands'
+  | 'projects'
+  | 'library'
+  | 'templates'
+  | 'checklist'
+  | 'lessons'
+  | 'help'
+  | 'compare'
+  | 'beam3d'
+  | 'units'
+  | 'blocks'
+  | 'wedge'
+  | 'wizard'
+  | 'exam'
+  | 'questions'
+  | 'language'
+  | 'glossary'
+  | 'stl'
+  | 'pod';
+
 interface Ui {
   selected: Section;
   /** Tablet: the checks are shown instead of the fields. */
   checks: boolean;
-  dialog:
-    | 'commands'
-    | 'projects'
-    | 'library'
-    | 'templates'
-    | 'checklist'
-    | 'lessons'
-    | 'help'
-    | 'compare'
-    | 'beam3d'
-    | 'units'
-    | 'blocks'
-    | 'wedge'
-    | 'wizard'
-    | 'exam'
-    | 'questions'
-    | 'language'
-    | 'glossary'
-    | 'stl'
-    | 'pod'
-    | null;
+  dialog: DialogName | null;
   /** The 3D part that is open. It is not kept: only the outline goes into the project. */
   stl: { mesh: Mesh; name: string } | null;
   /** Where the wizard starts: at the part, or at the plan when only offset and angles are asked for. */

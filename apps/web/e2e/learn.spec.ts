@@ -31,6 +31,20 @@ test('help says what the app is and is not, and links to the lessons', async ({ 
   await axe(page);
 });
 
+test('a window that is opened again starts fresh, and the shortcuts still work', async ({ page }) => {
+  await plate(page);
+  await command(page, 'Guided lessons');
+  const near = page
+    .getByRole('dialog', { name: 'Guided lessons' })
+    .getByRole('button', { name: 'Near field' });
+  await near.click();
+  await expect(near).toHaveAttribute('aria-pressed', 'true');
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await command(page, 'Guided lessons');
+  await expect(near).toHaveAttribute('aria-pressed', 'false');
+});
+
 test('each lesson computes its results from the numbers in it', async ({ page }) => {
   await plate(page);
   await command(page, 'Guided lessons');
