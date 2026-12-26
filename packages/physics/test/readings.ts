@@ -35,20 +35,24 @@ const ASIDE = Array.from({ length: 25 }, (_, i) => (i - 12) * 0.5e-3);
 export function gainsOf(project: Project, rows: Omit<Readings['rows'][number], 'gain'>[]): number[] {
   const group = project.groups[0] as Group;
   const plan = planGroup(project, group);
-  return rows.map(({ angle, depth, diameter }) => {
+  const gains = Array<number>(rows.length);
+  // All holes of one angle at once: the beam is worked out one time.
+  for (const angle of new Set(rows.map((r) => r.angle))) {
     const beam = plan.beams.findIndex((b) => Math.abs(b.angle - angle) < 0.51);
     if (beam < 0) throw new Error(`no beam at ${angle} degrees`);
-    const path = depth / Math.cos((angle * Math.PI) / 180) - diameter / 2;
-    const all = holesOn(
-      project,
-      group,
-      plan.c,
-      ASIDE.map((aside) => ({ path, radius: diameter / 2, aside })),
-      beam,
-    );
+    const mine = rows.flatMap((r, i) => (r.angle === angle ? [{ ...r, i }] : []));
+    const holes = mine.flatMap(({ depth, diameter }) => {
+      const path = depth / Math.cos((angle * Math.PI) / 180) - diameter / 2;
+      return ASIDE.map((aside) => ({ path, radius: diameter / 2, aside }));
+    });
+    const all = holesOn(project, group, plan.c, holes, beam);
     if (typeof all === 'string') throw new Error(all);
-    return -20 * Math.log10(Math.max(...(all[beam] as number[])));
-  });
+    mine.forEach(({ i }, k) => {
+      const heights = (all[beam] as number[]).slice(k * ASIDE.length, (k + 1) * ASIDE.length);
+      gains[i] = -20 * Math.log10(Math.max(...heights));
+    });
+  }
+  return gains;
 }
 
 /**

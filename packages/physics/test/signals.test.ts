@@ -338,3 +338,24 @@ it('a single hole on a beam is as high as the curve of the reference hole there'
     expect(Math.abs(20 * Math.log10((all[0]?.[i] as number) / ready.hole(0, path)))).toBeLessThan(0.5),
   );
 });
+
+it('the reference hole stands where its echo is highest across the beam, at the same sound path', () => {
+  const p = fromTemplate('plate', 'T');
+  const group = { ...(p.groups[0] as Group), active: 28, first: 11, focusOn: 'depth', focus: 0.02 } as Group;
+  const plan = planGroup(p, group);
+  const radius = p.signal.hole / 2;
+  for (const beam of [0, plan.beams.length - 1])
+    for (const path of [0.015, 0.03, 0.05]) {
+      const angle = ((plan.beams[beam] as Beam).angle * Math.PI) / 180;
+      // The same search with every place typed: q metres across the beam.
+      const holes = Array.from({ length: 33 }, (_, i) => (i - 16) * 0.25e-3).map((q) => ({
+        path: path - q * Math.tan(angle),
+        radius,
+        aside: q / Math.cos(angle),
+      }));
+      const all = holesOn(p, group, plan.c, [{ path, radius }, ...holes], beam);
+      if (typeof all === 'string') throw new Error(all);
+      const [found, ...typed] = all[beam] as [number, ...number[]];
+      expect(Math.abs(20 * Math.log10(found / Math.max(...typed))), `${beam} ${path}`).toBeLessThan(0.3);
+    }
+});

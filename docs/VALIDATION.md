@@ -538,9 +538,12 @@ The first comparison of echo heights with measurements on steel. Source: [Extend
 | As printed, focus 20 mm | within 1.6 dB | up to 4.2 dB apart, ours is too low |
 | Focus 22 mm | within 1.6 dB | within 2.2 dB |
 
+A second set on the same page: 45° only, holes 4 to 32 mm deep, focus at 4, 12, 16, 20 and 24 mm as printed (the picture for 8 mm could not be read). One zero for all 40 holes, nothing adjusted: 1.3 dB rms, 39 holes within 2.7 dB, the hole at 4 mm with the focus at 4 mm 3.9 dB too high.
+
 What this says and does not say:
 
 - The page does not print the element length, the bandwidth, the height of the wedge or which 28 elements were used. We took 12 mm, 60 %, 6 mm and the middle ones. Other lengths (6 to 20 mm), heights (4 and 8 mm) and first elements (1 and 21) move the largest difference between 3.9 and 5.5 dB.
 - The page calls 20 mm the depth where the beam is strongest. The depth typed for the delays may be another one. The 22 mm were chosen after seeing the result, so that row is no proof. It shows that 2 mm of focus change these echoes by up to 4 dB.
-- So part of the difference beyond the focus is not explained. The owner's readings, with a known set-up, must decide.
-- The comparison now looks for the highest echo, as an inspector does. A hole exactly on the axis of the beam reads up to 2 dB lower beyond the focus. The reference hole of the app still lies on the axis.
+- At 45° the printed focus fits, so the focus alone does not explain the 3 to 4.2 dB at 50 to 60° beyond the focus. These beams are steered away from the 30° the wedge gives by itself. The cause is open. The owner's readings, with a known set-up, must decide.
+- The comparison now looks for the highest echo, as an inspector does. At the same depth, beyond the focus, that reads up to 2 dB more than a hole on the axis, mostly because the highest echo then has a shorter sound path.
+- The reference hole of the app (DAC, TCG, ACG, block holes) is now moved across the beam to its highest echo as well, at the same sound path (decision 211). The place is found with the sound field at seven frequencies, the echo is worked out there. Against a plain search in steps of 0.25 mm on the plate template with a strongly focused beam (28 elements, focus 20 mm): within 0.15 dB from 8 mm path on. At 6 mm and 45° the beam has two tops and the lower one is taken: 3.2 dB too low. An immersion probe: 0.7 dB too low at worst. Tried on six templates and one focused group: up to 0.5 dB at 20 mm path, up to 0.2 dB from 30 mm on; closer to the probe a focused group changes by up to 3.4 dB.

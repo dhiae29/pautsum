@@ -28,6 +28,7 @@ import {
   emptyTrace,
   faceSpot,
   flawEchoes,
+  loudAt,
   spotsOf,
   throughEchoes,
   wallEchoes,
@@ -322,15 +323,16 @@ export interface HoleAt {
   radius: number;
   /** Not a hole but the flat end of one, square to the beam: the reflector of DGS. */
   flat?: boolean;
-  /** Moved along the surface at the same depth, away from the middle of the beam. */
+  /** At this place exactly: so far along the surface from the middle of the beam, at the same depth. */
   aside?: number;
 }
 /** Is the reference of this group a flat round reflector? Pairs of probes do not look at one straight on. */
 export const isDgs = ({ signal }: Project, { kind }: Group) => signal.correction === 'dgs' && !hasTwo(kind);
 
 /**
- * Highest echo of each hole, lying in the middle of each beam: heights[beam][hole]. For pairs the hole lies half way
- * between the probes. `only`: one beam; the others stay empty.
+ * Highest echo of each hole in each beam: heights[beam][hole]. The hole is moved across the beam to where its echo is
+ * highest, as an inspector moves the probe. For pairs it lies half way between the probes; a flat one on the axis.
+ * `only`: one beam; the others stay empty.
  */
 export function holesOn(
   project: Project,
@@ -375,18 +377,20 @@ export function holesOn(
       heights.push(
         only !== undefined && only !== i
           ? []
-          : holes.map((hole) => {
-              const spots = spotsOf(
-                targetOf(beam, hole),
-                source.layers.part,
-                [still.wave, still.wave],
-                source.f,
-                Infinity,
-              );
-              const from = 2 * source.zero + (2 * hole.path) / c - 4e-6;
-              const t = echoes3(ears, spots, [0], anyPair, [from], 8e-6)[0]?.[0];
-              return t ? Math.max(...t.re.map((v, k) => Math.hypot(v, t.im[k] as number))) : 0;
-            }),
+          : holes.map((hole) =>
+              highestOf(hole, false, (across) => {
+                const spots = spotsOf(
+                  targetOf(beam, hole, 0, across),
+                  source.layers.part,
+                  [still.wave, still.wave],
+                  source.f,
+                  Infinity,
+                );
+                const from = 2 * source.zero + (2 * hole.path) / c - 4e-6;
+                const t = echoes3(ears, spots, [0], anyPair, [from], 8e-6)[0]?.[0];
+                return t ? Math.max(...t.re.map((v, k) => Math.hypot(v, t.im[k] as number))) : 0;
+              }),
+            ),
       );
     }
     return heights;
@@ -400,29 +404,61 @@ export function holesOn(
       }
       const beam = blockPlan.beams[heights.length] as Beam;
       heights.push(
-        holes.map((hole) => {
-          const { path } = hole;
-          const target = targetOf(beam, hole, least);
-          const time = (2 * path) / c;
-          const local = emptyTrace(made.pulse, (zero[i] as number) + time - 4e-6, 8e-6);
-          flawEchoes(ears, [shot], [local], [target], Infinity, memo);
-          return Math.max(...local.re.map((v, k) => Math.hypot(v, local.im[k] as number)));
-        }),
+        holes.map((hole) =>
+          highestOf(
+            hole,
+            pair,
+            (across) => {
+              const { path } = hole;
+              const target = targetOf(beam, hole, least, across);
+              const time = (2 * path) / c;
+              const local = emptyTrace(made.pulse, (zero[i] as number) + time - 4e-6, 8e-6);
+              flawEchoes(ears, [shot], [local], [target], Infinity, memo);
+              return Math.max(...local.re.map((v, k) => Math.hypot(v, local.im[k] as number)));
+            },
+            (across) => {
+              const t = targetOf(beam, hole, least, across);
+              return t.kind === 'hole' ? loudAt(ears, shot, t.at) : 0;
+            },
+          ),
+        ),
       );
     });
   }
   return heights;
 }
 
-/** A reference reflector in the middle of a beam. */
-function targetOf(beam: Beam, { path, radius, flat, aside = 0 }: HoleAt, least = 0): Reflector {
+/**
+ * Climbs on `loud` from the middle of the beam to the highest place and gives the echo there. The top is that of a
+ * parabola through three places.
+ */
+function highestOf(
+  { path, flat, aside }: HoleAt,
+  pair: boolean,
+  height: (across: number) => number,
+  loud = height,
+): number {
+  const middle = pair || flat || aside !== undefined ? 0 : loud(0);
+  if (!middle) return height(0);
+  const step = Math.max(0.5e-3, path / 40);
+  const sides = [loud(-step), loud(step)] as const;
+  const way = sides[1] > sides[0] ? 1 : -1;
+  let [before, top, after, at] = [Math.min(...sides), middle, Math.max(...sides), 0];
+  while (after > top && at < 7) [before, top, after] = [top, after, loud(way * (++at + 1) * step)];
+  const bend = before - 2 * top + after;
+  const beside = bend < 0 ? Math.max(-0.5, Math.min(0.5, (before - after) / (2 * bend))) : 0;
+  return height(way * (at + beside) * step);
+}
+
+/** A reference reflector in a beam, `across` metres beside its middle at the same sound path. */
+function targetOf(beam: Beam, { path, radius, flat, aside = 0 }: HoleAt, least = 0, across = 0): Reflector {
   const { a, b } = beam.legs[0] as Beam['legs'][number];
   const l = Math.hypot(b[0] - a[0], b[1] - a[1]);
   const [dx, dz] = [(b[0] - a[0]) / l, (b[1] - a[1]) / l];
   const way = flat ? path : path + radius;
   const at: Point = least
     ? [0, Math.sqrt(path * path - least * least)]
-    : [a[0] + dx * way + aside, a[1] + dz * way];
+    : [a[0] + dx * way + dz * across + aside, a[1] + dz * way - dx * across];
   return flat
     ? {
         kind: 'disc',

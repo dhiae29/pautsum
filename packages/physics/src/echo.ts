@@ -615,6 +615,20 @@ function addEchoes(
   });
 }
 
+/** How loud a small target at one place would be, there and back: a few frequencies, only to find the highest place. */
+export function loudAt(ears: Ears, shot: Shot, p: Point): number {
+  const { f, share } = bandOf(ears.pulse, 7);
+  const there = arriving(ears.tx, ears.fansTx, 0, p);
+  const back = ears.fansRx === ears.fansTx ? there : arriving(ears.rx, ears.fansRx, 0, p);
+  if (!there.length || !back.length) return 0;
+  const law = shot.deep ? (shot.deep.laws[deepLaw(shot.deep, back)] as Firing) : shot.rx;
+  const a = fieldAt(ears.tx, there, shot.tx, f);
+  const b = back === there && law === shot.tx ? a : fieldAt(ears.rx, back, law, f);
+  if (!a || !b) return 0;
+  const size = ({ re, im }: At, k: number) => Math.hypot(re[k] as number, im[k] as number);
+  return share.reduce((sum, s, k) => sum + s * (f[k] as number) * size(a, k) * size(b, k), 0);
+}
+
 /** Echoes of one flaw, one trace for each shot. The probe stands at the middle of the flaw along the part. */
 export function flawEchoes(
   ears: Ears,

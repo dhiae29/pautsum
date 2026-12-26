@@ -2,8 +2,9 @@
 
 ## Published measurements and French sentences (2026-12-26)
 
-- First comparison with measured echoes on steel, from a published page: within 1.6 dB before the focus, up to 4.2 dB too low from the focus on, with parts of the set-up not printed. Details: docs/VALIDATION.md.
+- First comparison with measured echoes on steel, from a published page: within 1.6 dB before the focus, up to 4.2 dB too low from the focus on, with parts of the set-up not printed. At 45° with five depths of focus: 39 of 40 holes within 2.7 dB. Details: docs/VALIDATION.md.
 - Seven French texts corrected.
+- Changed: the reference hole behind DAC, TCG, ACG and the block holes stands where its echo is highest, as on an instrument, no longer on the axis of the beam. From 20 mm sound path on it changes by 0.5 dB at most in our examples; close to the probe by up to about 3 dB.
 
 ## French and Arabic words (2026-12-26)
 
