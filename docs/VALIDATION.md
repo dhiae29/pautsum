@@ -206,14 +206,14 @@ Installed Firefox 162.0.1, driven by Playwright 1.66.1 over WebDriver BiDi (chan
 | Test that does not pass | Cause | Checked in another way |
 |---|---|---|
 | Print, 5 tests (`print.spec.ts` 3, `plan.spec.ts`, `blocks.spec.ts`) | The driver ignores the print view and sends the paper size in the wrong unit | Real A4 PDF from Firefox, read by eye: white paper, black text, notice present. One fault of the app found and fixed: headings of groups apart from their tables |
-| Move a panel | The driver loses the release of the mouse, so no drop arrives | With a drop event sent, the panel moves. Moving a border works and survives a reload |
+| Move a panel | The driver loses the release of the mouse, so no drop arrives | Since panels use pointer events (decision 206) the drag with the mouse works, and the panel keeps its place after a reload (2026-12-26, live site). Moving a border works too |
 | Calibration on a block | The tab crashed under the driver | Passes when the table is read cell by cell |
 | TFM, GPU against processor | Firefox gives no GPU adapter on this computer | Not checked. The TFM tests on the processor pass |
 | Drag with eight groups, 16.7 ms wanted | Was slower: median 18 to 21 ms. Now 14 to 16 ms in most runs, 19 ms when the computer is busy (measured without the test, with the same steps) | Better, close to the limit. Edge: 9 ms. The limit is not loosened |
 
 Accessibility: 27 axe scans in Firefox without the driver, no violation and no page error.
 
-Not run in Firefox: the tablet and phone tests, which imitate Chrome devices, and a drag of a panel by hand.
+Not run in Firefox: the tablet and phone tests, which imitate Chrome devices.
 
 ## Print: page 2 and Arabic (2026-12-19)
 
