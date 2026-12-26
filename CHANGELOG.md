@@ -1,5 +1,11 @@
 # Changelog
 
+## Safari engine (2026-12-26)
+
+- The browser tests now also run in WebKit, the engine of Safari, on a Mac at GitHub. Results: docs/VALIDATION.md.
+- Fixed: a panel could not be dragged to another place there.
+- Changed: a project link is copied in the way Safari asks for.
+
 ## Faster full wave and dragging (2026-12-25)
 
 - The full-wave preview on the processor plays about 8 times faster: about 29 pictures per second in Edge and 18 to 29 in Firefox on the owner's computer. The exact run gains as well. The physics is the same.
