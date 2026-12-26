@@ -17,13 +17,21 @@ test.beforeEach(async ({ page }) => {
 });
 test.afterEach(() => expect(problems).toEqual([]));
 
-test('a preview runs, says what model and where it runs, and can be stopped', async ({ page }) => {
+test('a preview runs, says what model and where it runs, and can be stopped', async ({
+  page,
+  browserName,
+}) => {
   test.setTimeout(120_000);
   await page.getByRole('tab', { name: 'Full wave' }).click();
   const panel = page.locator('section[aria-label="Full wave"]');
   await panel.getByRole('button', { name: 'Play preview' }).click();
   await expect(panel.getByText(/Time [\d.]+ of [\d.]+ µs/)).toBeVisible({ timeout: 60_000 });
-  await expect(panel.getByText(/No GPU: runs on the processor/)).toBeVisible();
+  // WebKit runs on a Mac, which has a GPU.
+  const where =
+    browserName === 'webkit'
+      ? /Runs on the GPU|No GPU: runs on the processor/
+      : /No GPU: runs on the processor/;
+  await expect(panel.getByText(where)).toBeVisible();
   await expect(panel.getByText(/Full-wave 2D/)).toBeVisible();
   await expect(panel.getByText(/2D: the part is taken as endless/)).toBeVisible();
   await panel.getByRole('button', { name: 'Stop' }).click();

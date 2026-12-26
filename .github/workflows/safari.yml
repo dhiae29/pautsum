@@ -9,6 +9,7 @@ on:
     paths:
       - .github/workflows/safari.yml
       - playwright.safari.config.ts
+      - apps/web/e2e/**
 
 permissions:
   contents: read

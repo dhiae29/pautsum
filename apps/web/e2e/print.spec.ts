@@ -25,8 +25,10 @@ async function printed(page: Page, format: 'A4' | 'Letter') {
 const sizeOf = (pdf: string) => /\/MediaBox\s*\[0 0 ([\d.]+) ([\d.]+)\]/.exec(pdf)?.slice(1).map(Number);
 const pagesOf = (pdf: string) => (pdf.match(/\/Type\s*\/Page\b/g) ?? []).length;
 
+const NO_PDF = 'only Chromium writes a PDF for a test';
 for (const format of ['A4', 'Letter'] as const) {
-  test(`the report prints on ${format} paper, with the notice`, async ({ page }) => {
+  test(`the report prints on ${format} paper, with the notice`, async ({ page, browserName }) => {
+    test.skip(browserName !== 'chromium', NO_PDF);
     await start(page);
     await template(page);
     const pdf = await printed(page, format);
@@ -39,7 +41,8 @@ for (const format of ['A4', 'Letter'] as const) {
   });
 }
 
-test('the report prints in right-to-left layout', async ({ page }) => {
+test('the report prints in right-to-left layout', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', NO_PDF);
   await start(page, './?dir=rtl');
   await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
   await template(page);

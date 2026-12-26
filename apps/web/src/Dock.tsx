@@ -79,6 +79,8 @@ export function Dock() {
         components={components}
         defaultTabComponent={Tab}
         disableFloatingGroups
+        // The drag and drop of the browser itself is not reliable in every Safari.
+        dndStrategy="pointer"
         announcements={false}
         onReady={(e) => start(e.api)}
       />

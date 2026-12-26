@@ -185,8 +185,15 @@ test('a saved file opens with no difference, a broken one changes nothing', asyn
   expect(same[1]?.project).toEqual(JSON.parse(text));
 });
 
-test('a link holds the project and leaves the address after opening', async ({ page, context }) => {
-  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+test('a link holds the project and leaves the address after opening', async ({
+  page,
+  context,
+  browserName,
+}) => {
+  // WebKit knows no permission to write.
+  await context.grantPermissions(
+    browserName === 'webkit' ? ['clipboard-read'] : ['clipboard-read', 'clipboard-write'],
+  );
   await start(page);
   await type(page, 'Root gap', '4.5');
   await command(page, 'Copy a link');
@@ -301,8 +308,10 @@ test('works with the keyboard only', async ({ page }) => {
 });
 
 test('a panel command given before the panels are there waits for them', async ({ page }) => {
+  let release = () => {};
+  const held = new Promise<void>((done) => (release = done));
   await page.route(/assets\/Dock-.*\.js/, async (route) => {
-    await new Promise((r) => setTimeout(r, 3000));
+    await held;
     await route.continue();
   });
   await start(page);
@@ -311,6 +320,7 @@ test('a panel command given before the panels are there waits for them', async (
   const tab = page.getByRole('tab', { name: 'Properties' });
   // It proves nothing if the panels came first.
   expect(await tab.count()).toBe(0);
+  release();
   await expect(tab).toBeVisible();
   // 300 wide at the start, at the right side of the page.
   await expect.poll(async () => 1440 - ((await tab.boundingBox())?.x ?? 0)).toBe(340);

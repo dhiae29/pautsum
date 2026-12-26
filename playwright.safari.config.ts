@@ -10,8 +10,11 @@ const as = {
 
 export default {
   ...base,
-  projects: (base.projects ?? []).map((p) => ({
-    ...p,
-    use: p.name === 'tablet' ? as.tablet : p.name === 'phone' ? as.phone : as.desktop,
-  })),
+  projects: [
+    ...(base.projects ?? []).map((p) => ({
+      ...p,
+      use: p.name === 'tablet' ? as.tablet : p.name === 'phone' ? as.phone : as.desktop,
+    })),
+    { name: 'speed', testMatch: 'speed.mac.ts', use: as.desktop },
+  ],
 };

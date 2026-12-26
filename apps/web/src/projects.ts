@@ -157,8 +157,13 @@ export function saveFile() {
 
 export async function copyLink() {
   try {
-    const url = `${location.origin}${location.pathname}#p=${await encodeLink(useProject.getState().project)}`;
-    await navigator.clipboard.writeText(url);
+    const made = encodeLink(useProject.getState().project).then(
+      (code) => `${location.origin}${location.pathname}#p=${code}`,
+    );
+    // Safari lets a page copy only in the moment of the click: so it gets the link before it is ready.
+    const text = made.then((url) => new Blob([url], { type: 'text/plain' }));
+    await navigator.clipboard.write([new ClipboardItem({ 'text/plain': text })]);
+    const url = await made;
     say(url.length > 2000 ? i18n.t('message.linkLong', { count: url.length }) : i18n.t('message.linkCopied'));
   } catch {
     say(i18n.t('message.linkFailed'), true);

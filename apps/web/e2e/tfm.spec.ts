@@ -32,7 +32,7 @@ test('the GPU and the processor give the same picture, and a hole shows where it
   // ARCHITECTURE: GPU and workers agree within 0.1 %.
   const share = /differ by ([\d.]+) %/.exec(await check.innerText())?.[1];
   expect(Number(share)).toBeLessThan(0.1);
-  await expect(panel(page).getByText(/Worked out on a GPU/)).toBeVisible();
+  await expect(panel(page).getByText(/Worked out on (a|the) GPU/)).toBeVisible();
 
   await page
     .getByRole('navigation')
