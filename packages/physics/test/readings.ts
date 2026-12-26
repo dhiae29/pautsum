@@ -28,6 +28,9 @@ export function jobOf({ probe, wedge, group, speed }: Omit<Readings, 'rows'>): P
   return { ...p, material: { ...p.material, ...speeds }, groups: [g] };
 }
 
+/** The probe is moved until the echo is highest, as on a real block: metres to each side of the middle of the beam. */
+const ASIDE = Array.from({ length: 25 }, (_, i) => (i - 12) * 0.5e-3);
+
 /** Gain that brings each hole to the same height, in dB. Only the steps between rows mean something. */
 export function gainsOf(project: Project, rows: Omit<Readings['rows'][number], 'gain'>[]): number[] {
   const group = project.groups[0] as Group;
@@ -36,9 +39,15 @@ export function gainsOf(project: Project, rows: Omit<Readings['rows'][number], '
     const beam = plan.beams.findIndex((b) => Math.abs(b.angle - angle) < 0.51);
     if (beam < 0) throw new Error(`no beam at ${angle} degrees`);
     const path = depth / Math.cos((angle * Math.PI) / 180) - diameter / 2;
-    const all = holesOn(project, group, plan.c, [{ path, radius: diameter / 2 }], beam);
+    const all = holesOn(
+      project,
+      group,
+      plan.c,
+      ASIDE.map((aside) => ({ path, radius: diameter / 2, aside })),
+      beam,
+    );
     if (typeof all === 'string') throw new Error(all);
-    return -20 * Math.log10(all[beam]?.[0] as number);
+    return -20 * Math.log10(Math.max(...(all[beam] as number[])));
   });
 }
 

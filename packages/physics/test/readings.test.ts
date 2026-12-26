@@ -29,6 +29,56 @@ it('readings: an angle the group does not have is refused', () => {
   expect(() => gainsOf(jobOf(made), [{ angle: 80, depth: 0.015, diameter: 0.003 }])).toThrow('no beam');
 });
 
+/**
+ * Echoes of 2 mm holes 5, 10, 15 ... mm deep in steel, measured by others; read from the pictures of the page to about
+ * 0.3 dB on 2026-12-26, dB against the hole at 20 mm and 45°. 28 of 48 elements, 5 MHz, pitch 0.7 mm, wedge 21°.
+ * https://www.extende.com/ndt-simulation/documentation/experimental-validation-of-civa-models/experimental-validation-of-civa-ultrasonic-models/ultrasound-calibration-defects/side-drilled-holes/ut-sdh-side-drilled-holes-at-different-depths-and-phased-array-probes/
+ */
+const PUBLISHED: [angle: number, heights: number[]][] = [
+  [45, [-13.3, -8.7, -3.8, 0, -1.5, -4.4, -7.9]],
+  [50, [-13.2, -9.7, -4.0, -0.6, -0.8, -3.8, -9.5]],
+  [55, [-14.0, -11.0, -4.8, -1.8, -3.1, -6.7]],
+  [60, [-14.4, -11.2, -5.7, -5.5, -7.5]],
+];
+/** Ours less measured. The page does not print the element length, the bandwidth or the wedge height: those are ours. */
+function againstPublished(focus: number) {
+  const project = jobOf({
+    ...made,
+    speed: 3230,
+    probe: { frequency: 5e6, bandwidth: 60, elements: 48, pitch: 0.7e-3, elevation: 12e-3 },
+    wedge: { angle: 21, velocity: 2330, height: 6e-3 },
+    group: {
+      first: 11,
+      active: 28,
+      angleFrom: 45,
+      angleTo: 60,
+      angleStep: 5,
+      focusOn: 'depth',
+      focus,
+    } as Readings['group'],
+  });
+  const rows = PUBLISHED.flatMap(([angle, heights]) =>
+    heights.map((height, i) => ({ angle, height, depth: (i + 1) * 5e-3, diameter: 2e-3 })),
+  );
+  const gains = gainsOf(project, rows);
+  return rows.map(({ depth, height }, i) => ({
+    depth,
+    off: (gains[3] as number) - (gains[i] as number) - height,
+  }));
+}
+const most = (all: { off: number }[]) => Math.max(...all.map(({ off }) => Math.abs(off)));
+
+// What was found, not a tolerance to reach: docs/VALIDATION.md.
+it('published holes, focus 20 mm as printed: close down to 15 mm, up to 4.2 dB apart from the focus on', () => {
+  const all = againstPublished(0.02);
+  expect(most(all.filter(({ depth }) => depth < 0.016))).toBeLessThan(1.7);
+  expect(most(all)).toBeLessThan(4.3);
+});
+
+it('published holes: with the focus 2 mm deeper every hole is within 2.3 dB', () => {
+  expect(most(againstPublished(0.022))).toBeLessThan(2.3);
+});
+
 // The readings of the owner. No limit yet: it comes from the spread of repeated readings, not from the result.
 for (const readings of data as Readings[])
   it(`readings: ${readings.name}, ${readings.date}`, ({ annotate }) => {

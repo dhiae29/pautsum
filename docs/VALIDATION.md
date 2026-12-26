@@ -83,7 +83,7 @@ Not validated, our own rules: the width of a beam in the coverage sum (near fiel
 
 **Not validated**
 
-- No comparison with a real instrument or a real weld yet. The signals are right against formulas and against our own full-wave solver, not against steel.
+- One comparison with published measurements on steel, with gaps in the set-up (see "Published holes" at the end). None with the owner's instrument and none with a real weld. Otherwise the signals are right against formulas and against our own full-wave solver.
 - Porosity and slag are simple models: round holes of short length, and a closed body of flat faces. Their height is a guess, their place is right.
 - Rules of our own: how strong the noise is at each depth, the 60 % bandwidth when the record has none, the plastic of a wedge when the record does not name it, the limits for "flaw is small for this model". See decisions 54 to 68.
 - Cases B02, B06, B09 and B10 belong to other ways of working out the field. They are not used here.
@@ -528,3 +528,19 @@ Tests in `stl.test.ts`, `pod.test.ts` and `plateWaves.test.ts`.
 The HTHA lesson has no model: it divides two typed speeds. The two ratios in its text are published ones (PMC9267232).
 
 Not checked: an STL file from a CAD program, the POD numbers of another program with real trials, and published values for the most bending.
+
+## Published holes (2026-12-26)
+
+The first comparison of echo heights with measurements on steel. Source: [Extende](https://www.extende.com/ndt-simulation/documentation/experimental-validation-of-civa-models/experimental-validation-of-civa-ultrasonic-models/ultrasound-calibration-defects/side-drilled-holes/ut-sdh-side-drilled-holes-at-different-depths-and-phased-array-probes/), 2 mm side-drilled holes 5 to 35 mm deep at 45, 50, 55 and 60°, transverse wave, 28 elements of 48, 5 MHz, pitch 0.7 mm, wedge 21°, focus at 20 mm. The measured points were read from the pictures, to about 0.3 dB. Zero is the hole at 20 mm and 45°. Test: `readings.test.ts`.
+
+| Set-up | Holes 5 to 15 mm | Holes 20 to 35 mm |
+|---|---|---|
+| As printed, focus 20 mm | within 1.6 dB | up to 4.2 dB apart, ours is too low |
+| Focus 22 mm | within 1.6 dB | within 2.2 dB |
+
+What this says and does not say:
+
+- The page does not print the element length, the bandwidth, the height of the wedge or which 28 elements were used. We took 12 mm, 60 %, 6 mm and the middle ones. Other lengths (6 to 20 mm), heights (4 and 8 mm) and first elements (1 and 21) move the largest difference between 3.9 and 5.5 dB.
+- The page calls 20 mm the depth where the beam is strongest. The depth typed for the delays may be another one. The 22 mm were chosen after seeing the result, so that row is no proof. It shows that 2 mm of focus change these echoes by up to 4 dB.
+- So part of the difference beyond the focus is not explained. The owner's readings, with a known set-up, must decide.
+- The comparison now looks for the highest echo, as an inspector does. A hole exactly on the axis of the beam reads up to 2 dB lower beyond the focus. The reference hole of the app still lies on the axis.

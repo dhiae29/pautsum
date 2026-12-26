@@ -322,6 +322,8 @@ export interface HoleAt {
   radius: number;
   /** Not a hole but the flat end of one, square to the beam: the reflector of DGS. */
   flat?: boolean;
+  /** Moved along the surface at the same depth, away from the middle of the beam. */
+  aside?: number;
 }
 /** Is the reference of this group a flat round reflector? Pairs of probes do not look at one straight on. */
 export const isDgs = ({ signal }: Project, { kind }: Group) => signal.correction === 'dgs' && !hasTwo(kind);
@@ -413,12 +415,14 @@ export function holesOn(
 }
 
 /** A reference reflector in the middle of a beam. */
-function targetOf(beam: Beam, { path, radius, flat }: HoleAt, least = 0): Reflector {
+function targetOf(beam: Beam, { path, radius, flat, aside = 0 }: HoleAt, least = 0): Reflector {
   const { a, b } = beam.legs[0] as Beam['legs'][number];
   const l = Math.hypot(b[0] - a[0], b[1] - a[1]);
   const [dx, dz] = [(b[0] - a[0]) / l, (b[1] - a[1]) / l];
   const way = flat ? path : path + radius;
-  const at: Point = least ? [0, Math.sqrt(path * path - least * least)] : [a[0] + dx * way, a[1] + dz * way];
+  const at: Point = least
+    ? [0, Math.sqrt(path * path - least * least)]
+    : [a[0] + dx * way + aside, a[1] + dz * way];
   return flat
     ? {
         kind: 'disc',

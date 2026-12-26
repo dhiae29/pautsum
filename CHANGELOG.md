@@ -1,5 +1,10 @@
 # Changelog
 
+## Published measurements and French sentences (2026-12-26)
+
+- First comparison with measured echoes on steel, from a published page: within 1.6 dB before the focus, up to 4.2 dB too low from the focus on, with parts of the set-up not printed. Details: docs/VALIDATION.md.
+- Seven French texts corrected.
+
 ## French and Arabic words (2026-12-26)
 
 - NDT words checked against published pages. Corrected in French: demi-bond, dédoublure, défaut d’alignement. Corrected in Arabic: نقص الانصهار. What is still open stands in docs/LANGUAGE_REVIEW.md.
