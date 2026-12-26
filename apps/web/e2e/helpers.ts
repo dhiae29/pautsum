@@ -2,12 +2,12 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page } from '@playwright/test';
 
 /** Opens the app with the first notice already read. */
-export async function start(page: Page, address = './') {
+export async function start(page: Page, address = './', waitUntil: 'load' | 'commit' = 'load') {
   await page.addInitScript(() => {
     if (!localStorage.getItem('ultrasim-prefs'))
       localStorage.setItem('ultrasim-prefs', JSON.stringify({ state: { noticeRead: true }, version: 0 }));
   });
-  await page.goto(address);
+  await page.goto(address, { waitUntil });
   await expect(page.locator('footer')).toContainText('Planning and training only');
 }
 

@@ -131,7 +131,7 @@ Mobile performance moves by a few points from run to run; one run before the las
 
 Print: `apps/web/e2e/print.spec.ts` prints the report with Chromium to A4 and to Letter (size within 1.5 points, because Chromium rounds), and in Arabic layout (right to left). The PDF is not looked at by eye here: no PDF renderer is installed.
 
-Offline: `apps/web/e2e/app.spec.ts` ("opens without internet after the first visit") passes in Edge. Also passes in Firefox 162 (2026-12-25). Not run: Safari (needs a Mac).
+Offline: `apps/web/e2e/app.spec.ts` ("opens without internet after the first visit") passes in Edge. Also passes in Firefox 162 (2026-12-25) and in WebKit, the engine of Safari, on a Mac (2026-12-26).
 
 Languages: English only. French and Arabic texts are not in the release (decision 88).
 
@@ -179,7 +179,23 @@ The `github-pages` environment only allowed `phase-0-foundations` by default, so
 | Report PDF, A4, page 1, rendered with poppler 26.09.0 | First run: dark page and dark text, unreadable. Fixed in `styles.css` print block (white paper, black ink, `color-scheme: light`). Second run: readable. |
 | Regression test `the report prints on white paper, even in the dark theme` (`print.spec.ts`) | pass |
 
-Not covered: Safari (needs a Mac). Firefox is covered below, the PDF page 2 and the Arabic print in the next section.
+Safari's engine and Firefox are covered below, the PDF page 2 and the Arabic print in the next section.
+
+## Browser tests in WebKit, the engine of Safari (2026-12-26)
+
+Playwright's WebKit on an arm64 Mac at GitHub (`.github/workflows/safari.yml`). This is the engine of Safari, not Safari itself. Tablet and phone tests imitate an iPad and an iPhone.
+
+First run: 99 of 107 pass. After the fixes: 104 pass, 3 are skipped, 1 fails because of the test itself.
+
+| Test that did not pass at first | Cause | Now |
+|---|---|---|
+| Move a panel | The browser's own drag and drop moved nothing | Panels use pointer events (decision 206). Passes |
+| Copy a link | The driver knows no permission to write to the clipboard | The test asks only for reading there, and the app hands over the link in the moment of the click. Passes |
+| Print, 3 tests | The driver writes no PDF in WebKit | Skipped. The print from Safari is not checked |
+| Full wave and TFM, 2 tests | They expected a computer without a GPU, or one in software | They allow for the GPU of the Mac. Pass |
+| Panel command before the panels are there | The test holds a file back, and WebKit counts the page as loaded only after that file | Test changed, passes in Edge. The new run in WebKit was not finished when this was written |
+
+Full wave on the GPU of that Mac: 305 pictures in 10.7 s, 28.4 per second. A piece round the probe differs from the processor by 0.0000 % of the highest speed.
 
 ## Browser tests in Firefox (2026-12-25)
 

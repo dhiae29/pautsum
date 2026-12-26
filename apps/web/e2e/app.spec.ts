@@ -314,7 +314,8 @@ test('a panel command given before the panels are there waits for them', async (
     await held;
     await route.continue();
   });
-  await start(page);
+  // WebKit counts the page as loaded only after the file that is held back.
+  await start(page, './', 'commit');
   await command(page, 'Go to panel: Properties');
   await command(page, 'Make this panel wider');
   const tab = page.getByRole('tab', { name: 'Properties' });
