@@ -1,6 +1,6 @@
 # Architecture
 
-Version for approval, 2026-12-14. Reasons for the choices are in [DECISIONS.md](DECISIONS.md).
+First written 2026-12-14; layout and project schema brought up to date 2026-12-26. Reasons for the choices are in [DECISIONS.md](DECISIONS.md).
 
 ## Modules
 
@@ -8,45 +8,59 @@ Version for approval, 2026-12-14. Reasons for the choices are in [DECISIONS.md](
 apps/web            React screens, project store, translations, offline
   | uses
 packages/render     draws 2D views and the 3D scene from plain data. No React state, no physics
-packages/physics    ray, beam, signal, tfm, fdtd. No screen code
+packages/physics    rays, beams, signals, TFM, full wave. No screen code
 packages/core       units, geometry, materials, library, project schema
+desktop/            Windows installer (Electron), outside the workspaces
 legacy/             the old version, kept for reference, not built
 ```
 
 Arrows go down only. `core` knows nothing about the others. A lint rule stops wrong imports.
 
-| Package | Folder | Job |
+The source folders are flat: most files lie directly in `src`. The main ones:
+
+| Package | Files | Job |
 |---|---|---|
-| core | `units` | SI inside, mm or inch at the edge, number reading for every language |
-| | `geometry` | closed outlines of lines and arcs, each edge with a role: scan face, back wall, bevel, bore |
-| | `components`, `welds` | parameters in, outline out |
-| | `library` | zod schemas and records with source, date and empty values |
-| | `project` | the project schema, version number, upgrade steps |
-| physics | `ray` | refraction, mode change, least-time paths, reflection at any edge |
-| | `laws` | delays per element for steering and focus |
-| | `beam` | pressure field, -6 dB envelope, focal size |
-| | `signal` | pulse, flaw response, noise, A-scan and all scans |
-| | `tfm` | element data, images per path set, sensitivity map, grid check |
-| | `fdtd` | full-wave 2D |
-| | `compute` | one job interface, with a GPU and a CPU worker version |
-| render | `section`, `heat`, `trace`, `scene3d` | drawing, the same scale and cursor for all |
+| core | `units`, `fields` | SI inside, mm or inch at the edge; limits and units of every field |
+| | `geometry`, `section` | closed outlines of lines and arcs, each edge with a role; the drawing of a project |
+| | `parts`, `butt`, `corner`, `joints`, `lap`, `solids` | parameters in, outline out |
+| | `dxf`, `stl` | readers for drawings and 3D parts |
+| | `library/` | records with source, date and empty values |
+| | `groups`, `flaws`, `job`, `indications`, `project` | the parts of a project, its schema and its upgrade steps |
+| physics | `interface`, `trace`, `law`, `beams`, `coverage` | refraction, rays, delays, beams of a group, coverage and warnings |
+| | `field`, `beam3d` | pressure field in the section and in space |
+| | `echo`, `echo3d`, `signals`, `views`, `zones` | flaw response, A-scans, all scan pictures, zonal scan |
+| | `elements`, `tfm*`, `imaging` | element data, images per path set, sensitivity map, grid check |
+| | `wave*` | full wave 2D, on the GPU or the processor |
+| | `pod`, `lessons`, `questions`, `calibrate` | training and calibration |
+| render | `section`, `beams`, `scans` | drawing on a canvas |
+| web | `store`, `ui`, `commands`, `projects` | the project with undo, the state of the screen, commands, files |
+| | `*.worker.ts` with `runner` | heavy work off the main thread |
+| | `*Panel.tsx`, `*Window.tsx`, `Dock.tsx` | panels and pop-up windows |
+| | `SpaceView.tsx` | the 3D view |
+| | `i18n/` | all texts |
 
 ## The project: one object
 
 ```ts
 interface Project {
   format: 'ultrasim-project';
-  version: 3;
+  version: 10;
   name: string;
   part: Part;               // kind + parameters
   weld: Weld | null;
+  job: Job;                 // client, codes, welding process, clock position
+  access: Access;           // sides and faces the probe can reach, obstructions
   material: Material;       // a full copy of the record, like probe and wedge
   groups: Group[];          // 0 to 8; probe, wedge, technique, scan position
-  plan: { bevelLimit: number };
+  plan: { bevelLimit: number; gridLimit: number };
+  flaws: Flaw[];
+  indications: Indication[]; // echoes the user kept
+  checklist: Record<string, { clause: string; limit: string }>;
+  signal: Signal;           // reference hole, correction, scan along the weld, noise, speed
 }
 ```
 
-Flaws and the scan along the weld join it in phase 6.
+The schema is `packages/core/src/project.ts`. It opens files of all older versions and brings them up to date step by step.
 
 Everything else is worked out from this object. Results are never stored in the file. Undo keeps earlier copies of this object.
 

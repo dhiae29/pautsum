@@ -8,7 +8,16 @@ Free scan planner and simulator for ultrasonic testing of welds: UT, PAUT, TOFD 
 
 ## State
 
-Being rebuilt. Now working: 15 components and 13 weld types, the probe library, beams and coverage, flaws, A-scans and scan pictures for UT, PAUT and TOFD, TFM pictures with path sets and sensitivity maps, and a report. The full wave model comes next. Nothing has been compared with real steel yet. Order of work: [docs/PLAN.md](docs/PLAN.md).
+The planned work is built, except cladding and high temperature. Working now:
+
+- **Planning:** components and welds, drawings from DXF, cuts through 3D parts from STL, the probe and wedge library, calibration blocks, beams, coverage, warnings, a wizard and reports for print and Word.
+- **Signals:** flaws, A-scans and scan pictures for UT, PAUT and TOFD, corrosion with a wall map, zonal scan with a strip chart, TFM with path sets and sensitivity maps.
+- **Physics views:** the beam field in 3D and the full wave in 2D.
+- **Training:** lessons, exercises, an exam with a hidden flaw, and POD from your own trials.
+- **Languages:** English. French and Arabic are drafts that no inspector has read yet.
+- **Desktop:** a Windows installer, not signed: [desktop/README.md](desktop/README.md).
+
+Echo heights are checked against formulas and against one set of published measurements on steel, not yet against the owner's instrument. What agrees and what does not: [docs/VALIDATION.md](docs/VALIDATION.md). Order of work: [docs/PLAN.md](docs/PLAN.md).
 
 The old version, with working UT, TOFD, PAUT and TFM pages, is in [legacy/](legacy/README.md). Open `legacy/UltraSim-NDT.html` with a double-click.
 
