@@ -132,6 +132,8 @@ async function openAddress(): Promise<boolean> {
 /** Puts back the project of the last visit, then opens a project from the address if there is one. */
 export async function openAtStart() {
   addEventListener('hashchange', () => void openAddress());
+  // The store is made without a page, so it does not know the language.
+  useProject.setState(({ project }) => ({ project: { ...project, name: i18n.t('newName') } }));
   try {
     const saved = JSON.parse(localStorage.getItem(OPEN) ?? 'null') as Saved | null;
     const checked = saved && readProject(JSON.stringify(saved.project));

@@ -47,6 +47,7 @@ for (const l of ['fr', 'ar'] as const)
     await page.goto(`./?lng=${l}`);
     await expect(page.locator('html')).toHaveAttribute('lang', l);
     await expect(page.locator('html')).toHaveAttribute('dir', l === 'ar' ? 'rtl' : 'ltr');
+    await expect(page.locator('header input')).toHaveValue(at(texts, 'newName'));
     const run = async (label: string) => {
       await page.keyboard.press('Control+k');
       await page.getByPlaceholder(at(texts, 'command.find')).fill(label);
