@@ -22,7 +22,6 @@ import { ReportForm } from './ReportForm.tsx';
 import { JobForm } from './JobForm.tsx';
 import { Temperature } from './Temperature.tsx';
 import { PipeSizes } from './PipeSizes.tsx';
-import { openStl } from './StlWindow.tsx';
 import { choosePart, importDxf, keepRecord, putRecord } from './library.ts';
 import { noteText, notesOf, placeOf } from './notes.ts';
 import { plansOf, useCoverage } from './plan.ts';
@@ -36,7 +35,7 @@ import {
   withRecord,
   type Section,
 } from './store.ts';
-import { usePrefs, useUi } from './ui.ts';
+import { openStl, usePrefs, useUi } from './ui.ts';
 import { percent } from './words.ts';
 import { named } from './i18n/index.ts';
 

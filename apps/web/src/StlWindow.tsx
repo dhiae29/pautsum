@@ -1,45 +1,30 @@
-import { cutStl, readStl, type Axis, type Mesh } from '@ultrasim/core';
+import { cutStl, type Axis, type Mesh } from '@ultrasim/core';
 import { Dialog } from 'radix-ui';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { create } from 'zustand';
 import { plain, Window } from './Dialogs.tsx';
-import { pickFile } from './files.ts';
 import { Choice } from './form.tsx';
-import i18n from './i18n/index.ts';
 import { putPart } from './library.ts';
 import { say, usePrefs, useUi } from './ui.ts';
 import { factText } from './words.ts';
-
-/** The mesh that is open. It is not kept: only the outline goes into the project. */
-const useMesh = create<{ mesh: Mesh | null; name: string }>()(() => ({ mesh: null, name: '' }));
 
 /** Metres in one unit. An STL file does not say its unit. */
 const SIZES = { mm: 1e-3, cm: 1e-2, m: 1, in: 0.0254 } as const;
 type Size = keyof typeof SIZES;
 const AXES = ['X', 'Y', 'Z'] as const;
 
-export function openStl() {
-  pickFile('.stl', async (file) => {
-    const mesh = file.size > 300_000_000 ? 'tooLarge' : readStl(await file.arrayBuffer());
-    if (typeof mesh === 'string') return say(i18n.t(`stl.${mesh}`), true);
-    useMesh.setState({ mesh, name: file.name });
-    useUi.setState({ dialog: 'stl' });
-  });
-}
-
 /** Cuts a 3D part with a plane. The outline becomes the component, as a drawing does. */
 export function StlWindow() {
   const { t } = useTranslation();
   const open = useUi((s) => s.dialog === 'stl');
-  const { mesh, name } = useMesh();
+  const stl = useUi((s) => s.stl);
   return (
     <Window
-      open={open && !!mesh}
+      open={open && !!stl}
       className="top-[4vh] max-h-[92vh] overflow-auto !w-[min(44rem,calc(100vw-2rem))]"
       title={<Dialog.Title className="text-lg font-semibold">{t('stl.title')}</Dialog.Title>}
     >
-      {mesh && <Cut key={name} mesh={mesh} name={name} />}
+      {stl && <Cut key={stl.name} {...stl} />}
     </Window>
   );
 }

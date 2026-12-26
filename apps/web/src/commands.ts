@@ -5,10 +5,9 @@ import { savePicture } from './exports.ts';
 import i18n from './i18n/index.ts';
 import { importDxf } from './library.ts';
 import { copyLink, newProject, openFile, saveFile } from './projects.ts';
-import { openStl } from './StlWindow.tsx';
 import { useProject } from './store.ts';
 import { PALETTES } from '@ultrasim/render';
-import { setUnits, THEMES, usePrefs, useUi, say } from './ui.ts';
+import { openStl, setUnits, THEMES, usePrefs, useUi, say } from './ui.ts';
 
 const PANELS = ['project', 'section', 'space', 'properties', 'checks', 'signals', 'wave'] as const;
 

@@ -1,9 +1,20 @@
 import type { DockviewApi } from 'dockview-react';
-import { METRIC, readUnits, US, type Drop, type RecordType, type Units } from '@ultrasim/core';
+import {
+  METRIC,
+  readStl,
+  readUnits,
+  US,
+  type Drop,
+  type Mesh,
+  type RecordType,
+  type Units,
+} from '@ultrasim/core';
 import { PALETTES, setPalette, type Palette } from '@ultrasim/render';
 import { useSyncExternalStore } from 'react';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
+import { pickFile } from './files.ts';
+import i18n from './i18n/index.ts';
 import type { Section } from './store.ts';
 
 /** The looks of the app. Each one is a list of tokens and sizes in styles.css. */
@@ -105,6 +116,8 @@ interface Ui {
     | 'stl'
     | 'pod'
     | null;
+  /** The 3D part that is open. It is not kept: only the outline goes into the project. */
+  stl: { mesh: Mesh; name: string } | null;
   /** Where the wizard starts: at the part, or at the plan when only offset and angles are asked for. */
   wizard: 'part' | 'plan';
   /** The table of the library that is open. */
@@ -140,6 +153,7 @@ export const useUi = create<Ui>()(() => ({
   selected: 'weld',
   checks: false,
   dialog: null,
+  stl: null,
   wizard: 'part',
   library: 'probe',
   message: null,
@@ -156,6 +170,14 @@ export const useUi = create<Ui>()(() => ({
 }));
 
 export const say = (text: string, bad = false) => useUi.setState({ message: { text, bad } });
+
+export function openStl() {
+  pickFile('.stl', async (file) => {
+    const mesh = file.size > 300_000_000 ? 'tooLarge' : readStl(await file.arrayBuffer());
+    if (typeof mesh === 'string') return say(i18n.t(`stl.${mesh}`), true);
+    useUi.setState({ stl: { mesh, name: file.name }, dialog: 'stl' });
+  });
+}
 
 export function useMedia(query: string): boolean {
   return useSyncExternalStore(
