@@ -185,7 +185,7 @@ Safari's engine and Firefox are covered below, the PDF page 2 and the Arabic pri
 
 Playwright's WebKit on an arm64 Mac at GitHub (`.github/workflows/safari.yml`). This is the engine of Safari, not Safari itself. Tablet and phone tests imitate an iPad and an iPhone.
 
-First run: 99 of 107 pass. After the fixes: 104 pass, 3 are skipped, 1 fails because of the test itself.
+First run: 99 of 107 pass. After the fixes: 105 pass and 3 are skipped (one of the 108 only measures speed).
 
 | Test that did not pass at first | Cause | Now |
 |---|---|---|
@@ -193,7 +193,7 @@ First run: 99 of 107 pass. After the fixes: 104 pass, 3 are skipped, 1 fails bec
 | Copy a link | The driver knows no permission to write to the clipboard | The test asks only for reading there, and the app hands over the link in the moment of the click. Passes |
 | Print, 3 tests | The driver writes no PDF in WebKit | Skipped. The print from Safari is not checked |
 | Full wave and TFM, 2 tests | They expected a computer without a GPU, or one in software | They allow for the GPU of the Mac. Pass |
-| Panel command before the panels are there | The test holds a file back, and WebKit counts the page as loaded only after that file | Test changed, passes in Edge. The new run in WebKit was not finished when this was written |
+| Panel command before the panels are there | The test holds a file back, and WebKit counts the page as loaded only after that file | Test changed. Passes |
 
 Full wave on the GPU of that Mac: 305 pictures in 10.7 s, 28.4 per second. A piece round the probe differs from the processor by 0.0000 % of the highest speed.
 
