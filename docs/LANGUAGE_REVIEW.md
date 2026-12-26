@@ -1,5 +1,7 @@
 # Reading the French and Arabic texts
 
+**Arabic is set aside (2026-12-26, decision 209).** Only the French words still wait for a reader.
+
 For the inspector who reads them. Start with the terms: they come back in all other texts. Then use the app in the language: `?lng=fr` or `?lng=ar` behind its address.
 
 Write the better word in the last column. The texts are in `apps/web/src/i18n/fr.json` and `ar.json`.
