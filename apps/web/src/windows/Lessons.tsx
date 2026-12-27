@@ -17,8 +17,8 @@ import { Dialog } from 'radix-ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Window, plain } from './Dialogs.tsx';
-import { usePrefs, useUi } from './ui.ts';
-import { factText, numberText, readNumber, unitSign, valueText } from './words.ts';
+import { usePrefs, useUi } from '../ui.ts';
+import { factText, numberText, readNumber, unitSign, valueText } from '../words.ts';
 
 import type { Units } from '@ultrasim/core';
 import type { TFunction } from 'i18next';

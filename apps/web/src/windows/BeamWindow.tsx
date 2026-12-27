@@ -4,14 +4,14 @@ import { paint } from '@ultrasim/render';
 import { Dialog } from 'radix-ui';
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { nearJob, sameJob, useBeam3, wantBeam3 } from './workers/beam3d.ts';
+import { nearJob, sameJob, useBeam3, wantBeam3 } from '../workers/beam3d.ts';
 import { plain, Window } from './Dialogs.tsx';
-import { plansOf } from './workers/plan.ts';
-import { BAR, drawAxes, drawBar, inside, Plot } from './Plot.tsx';
-import { activeIndex, setField, useProject } from './store.ts';
-import { Trust } from './Trust.tsx';
-import { usePrefs, useUi } from './ui.ts';
-import { factText } from './words.ts';
+import { plansOf } from '../workers/plan.ts';
+import { BAR, drawAxes, drawBar, inside, Plot } from '../Plot.tsx';
+import { activeIndex, setField, useProject } from '../store.ts';
+import { Trust } from '../Trust.tsx';
+import { usePrefs, useUi } from '../ui.ts';
+import { factText } from '../words.ts';
 
 /** The lowest value with a colour, dB. */
 const LOW = -30;

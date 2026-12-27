@@ -1,9 +1,9 @@
 import { blockOutline, notchLine, placeIn, type CalibrationBlock, type Point } from '@ultrasim/core';
 import { type ReactNode, type Ref } from 'react';
 import { useTranslation } from 'react-i18next';
-import { usePrefs } from './ui.ts';
-import { valueText } from './words.ts';
-import { named } from './i18n/index.ts';
+import { usePrefs } from '../ui.ts';
+import { valueText } from '../words.ts';
+import { named } from '../i18n/index.ts';
 
 const [WIDE, LEFT, TOP] = [900, 90, 34];
 

@@ -2,7 +2,7 @@ import { DECIMALS, MEASURES, SCALES, type Units } from '@ultrasim/core';
 import { Dialog } from 'radix-ui';
 import { useTranslation } from 'react-i18next';
 import { Window, plain } from './Dialogs.tsx';
-import { PROFILES, setUnits, usePrefs, useUi } from './ui.ts';
+import { PROFILES, setUnits, usePrefs, useUi } from '../ui.ts';
 
 const input = 'min-h-8 rounded border border-line bg-field px-2 pointer-coarse:min-h-11';
 

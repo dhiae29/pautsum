@@ -3,9 +3,9 @@ import { Dialog } from 'radix-ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Window, plain } from './Dialogs.tsx';
-import { groupAt, useProject } from './store.ts';
-import { usePrefs, useUi } from './ui.ts';
-import { valueText } from './words.ts';
+import { groupAt, useProject } from '../store.ts';
+import { usePrefs, useUi } from '../ui.ts';
+import { valueText } from '../words.ts';
 
 const TECHNIQUES: Technique[] = ['ut', 'pa', 'tofd', 'tfm'];
 const input = 'min-h-8 w-full rounded border border-line bg-field px-2 pointer-coarse:min-h-11';

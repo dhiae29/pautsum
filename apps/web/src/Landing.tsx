@@ -1,4 +1,4 @@
-import { LanguageButtons } from './LanguageWindow.tsx';
+import { LanguageButtons } from './windows/LanguageWindow.tsx';
 import { useTranslation } from 'react-i18next';
 
 /** The public page, at ?about. No planner is started here, so it works without loading the app. */

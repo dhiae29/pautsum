@@ -20,16 +20,16 @@ import {
   removeBlock,
   saveBlock,
   useBlocks,
-} from './blocks.ts';
+} from '../blocks.ts';
 import { Calibration } from './Calibration.tsx';
 import { ConfirmDelete, Window, plain } from './Dialogs.tsx';
-import { saveText } from './files.ts';
-import { Choice, TextField } from './form.tsx';
-import { Paper } from './Paper.tsx';
-import { usePrefs } from './ui.ts';
-import { ValueBox } from './ValueBox.tsx';
-import { valueText } from './words.ts';
-import { named } from './i18n/index.ts';
+import { saveText } from '../files.ts';
+import { Choice, TextField } from '../form.tsx';
+import { Paper } from '../Paper.tsx';
+import { usePrefs } from '../ui.ts';
+import { ValueBox } from '../ValueBox.tsx';
+import { valueText } from '../words.ts';
+import { named } from '../i18n/index.ts';
 
 type List = 'holes' | 'notches' | 'flatHoles';
 /** The letter of each list on the drawing, and its columns. */

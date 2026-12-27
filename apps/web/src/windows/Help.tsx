@@ -1,7 +1,7 @@
 import { Dialog } from 'radix-ui';
 import { useTranslation } from 'react-i18next';
 import { Window, plain } from './Dialogs.tsx';
-import { useUi } from './ui.ts';
+import { useUi } from '../ui.ts';
 
 /** What the app is, what it is not, where the data is, and its limits. Texts only; no outside links. */
 export function Help() {

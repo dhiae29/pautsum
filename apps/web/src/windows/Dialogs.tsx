@@ -3,10 +3,10 @@ import { Command as Palette } from 'cmdk';
 import { AlertDialog, Dialog } from 'radix-ui';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { commandList, keyText, type Command } from './commands.ts';
-import { deleteProject, listProjects, newProject, openSaved, type Saved } from './projects.ts';
-import { useProject } from './store.ts';
-import { say, usePrefs, useUi } from './ui.ts';
+import { commandList, keyText, type Command } from '../commands.ts';
+import { deleteProject, listProjects, newProject, openSaved, type Saved } from '../projects.ts';
+import { useProject } from '../store.ts';
+import { say, usePrefs, useUi } from '../ui.ts';
 
 // "screen": not on paper, where the page of an open window is printed instead.
 const overlay = 'screen fixed inset-0 z-[1000] bg-black/55';

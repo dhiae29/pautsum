@@ -4,30 +4,34 @@ import { useTranslation } from 'react-i18next';
 import { Bar, type Layout } from './Bar.tsx';
 import { startShortcuts, type Command } from './commands.ts';
 import { Phone, Tablet } from './Compact.tsx';
-import { CommandWindow, Message, ProjectsWindow, TemplateWindow, Welcome } from './Dialogs.tsx';
+import { CommandWindow, Message, ProjectsWindow, TemplateWindow, Welcome } from './windows/Dialogs.tsx';
 import { direction } from './i18n/index.ts';
 import { Report } from './Report.tsx';
-import { Checklist } from './Checklist.tsx';
-import { Help } from './Help.tsx';
-import { ExamWindow } from './ExamWindow.tsx';
-import { Glossary } from './Glossary.tsx';
-import { LanguageWindow } from './LanguageWindow.tsx';
-import { Lessons } from './Lessons.tsx';
-import { Questions } from './Questions.tsx';
-import { Wizard } from './Wizard.tsx';
+import { Checklist } from './windows/Checklist.tsx';
+import { Help } from './windows/Help.tsx';
+import { ExamWindow } from './windows/ExamWindow.tsx';
+import { Glossary } from './windows/Glossary.tsx';
+import { LanguageWindow } from './windows/LanguageWindow.tsx';
+import { Lessons } from './windows/Lessons.tsx';
+import { Questions } from './windows/Questions.tsx';
+import { Wizard } from './windows/Wizard.tsx';
 import { useMedia, useUi, type DialogName } from './ui.ts';
-import { UnitsWindow } from './UnitsWindow.tsx';
-import { WedgeWindow } from './WedgeWindow.tsx';
+import { UnitsWindow } from './windows/UnitsWindow.tsx';
+import { WedgeWindow } from './windows/WedgeWindow.tsx';
 
 // The dock is the desk layout only: phones and tablets do not download it.
 const Dock = lazy(() => import('./Dock.tsx').then((m) => ({ default: m.Dock })));
 // Large windows that open rarely load on first use.
-const BeamWindow = lazy(() => import('./BeamWindow.tsx').then((m) => ({ default: m.BeamWindow })));
-const BlocksWindow = lazy(() => import('./BlocksWindow.tsx').then((m) => ({ default: m.BlocksWindow })));
-const Compare = lazy(() => import('./Compare.tsx').then((m) => ({ default: m.Compare })));
-const LibraryWindow = lazy(() => import('./LibraryWindow.tsx').then((m) => ({ default: m.LibraryWindow })));
-const PodWindow = lazy(() => import('./PodWindow.tsx').then((m) => ({ default: m.PodWindow })));
-const StlWindow = lazy(() => import('./StlWindow.tsx').then((m) => ({ default: m.StlWindow })));
+const BeamWindow = lazy(() => import('./windows/BeamWindow.tsx').then((m) => ({ default: m.BeamWindow })));
+const BlocksWindow = lazy(() =>
+  import('./windows/BlocksWindow.tsx').then((m) => ({ default: m.BlocksWindow })),
+);
+const Compare = lazy(() => import('./windows/Compare.tsx').then((m) => ({ default: m.Compare })));
+const LibraryWindow = lazy(() =>
+  import('./windows/LibraryWindow.tsx').then((m) => ({ default: m.LibraryWindow })),
+);
+const PodWindow = lazy(() => import('./windows/PodWindow.tsx').then((m) => ({ default: m.PodWindow })));
+const StlWindow = lazy(() => import('./windows/StlWindow.tsx').then((m) => ({ default: m.StlWindow })));
 
 /** Only the window that is open is mounted. The command window is not here: a chosen command runs after it closes. */
 const WINDOWS: Record<Exclude<DialogName, 'commands'>, ComponentType> = {

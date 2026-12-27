@@ -4,13 +4,13 @@ import { Dialog } from 'radix-ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { plain, Window } from './Dialogs.tsx';
-import { Choice } from './form.tsx';
-import { putRecord } from './library.ts';
-import { groupAt, useProject } from './store.ts';
-import { usePrefs, useUi } from './ui.ts';
-import { ValueBox } from './ValueBox.tsx';
-import { valueText } from './words.ts';
-import { named } from './i18n/index.ts';
+import { Choice } from '../form.tsx';
+import { putRecord } from '../library.ts';
+import { groupAt, useProject } from '../store.ts';
+import { usePrefs, useUi } from '../ui.ts';
+import { ValueBox } from '../ValueBox.tsx';
+import { valueText } from '../words.ts';
+import { named } from '../i18n/index.ts';
 
 /** Rexolite, as the makers print it. The user sees it and can type another one. */
 const PLASTIC = 2330;

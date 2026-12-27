@@ -3,10 +3,10 @@ import { Dialog } from 'radix-ui';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { plain, Window } from './Dialogs.tsx';
-import { Choice } from './form.tsx';
-import { putPart } from './library.ts';
-import { say, usePrefs, useUi } from './ui.ts';
-import { factText } from './words.ts';
+import { Choice } from '../form.tsx';
+import { putPart } from '../library.ts';
+import { say, usePrefs, useUi } from '../ui.ts';
+import { factText } from '../words.ts';
 
 /** Metres in one unit. An STL file does not say its unit. */
 const SIZES = { mm: 1e-3, cm: 1e-2, m: 1, in: 0.0254 } as const;

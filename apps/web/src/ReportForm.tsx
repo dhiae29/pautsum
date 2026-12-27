@@ -1,7 +1,7 @@
 import { REPORT_FIELDS, REPORT_PICTURES, REPORT_SECTIONS } from '@ultrasim/core';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ConfirmDelete } from './Dialogs.tsx';
+import { ConfirmDelete } from './windows/Dialogs.tsx';
 import { savePicture, saveWord } from './exports.ts';
 import { button, Choice, TextField } from './form.tsx';
 import { LANGUAGES, reportLanguage, setReportLanguage, type Language } from './i18n/index.ts';

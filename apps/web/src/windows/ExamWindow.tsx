@@ -3,10 +3,10 @@ import { Dialog } from 'radix-ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { plain, Window } from './Dialogs.tsx';
-import { answerExam, startExam, useExam, usePast, type Given } from './exam.ts';
-import { useProject } from './store.ts';
-import { usePrefs, useUi } from './ui.ts';
-import { factText, readNumber, unitSign } from './words.ts';
+import { answerExam, startExam, useExam, usePast, type Given } from '../exam.ts';
+import { useProject } from '../store.ts';
+import { usePrefs, useUi } from '../ui.ts';
+import { factText, readNumber, unitSign } from '../words.ts';
 
 /** A hidden flaw to find with the own plan. The window never holds the answer before the learner gives theirs. */
 export function ExamWindow() {

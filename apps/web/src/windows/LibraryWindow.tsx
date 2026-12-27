@@ -13,11 +13,11 @@ import {
   removeOwn,
   useOwn,
   putRecord,
-} from './library.ts';
-import { groupAt, useProject, type Value } from './store.ts';
-import { usePrefs, useUi } from './ui.ts';
-import { valueText } from './words.ts';
-import { named } from './i18n/index.ts';
+} from '../library.ts';
+import { groupAt, useProject, type Value } from '../store.ts';
+import { usePrefs, useUi } from '../ui.ts';
+import { valueText } from '../words.ts';
+import { named } from '../i18n/index.ts';
 
 const TYPES: RecordType[] = ['probe', 'wedge', 'material'];
 /** The numbers that tell one record from another at a glance. */

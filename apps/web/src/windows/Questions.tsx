@@ -5,8 +5,8 @@ import { useTranslation } from 'react-i18next';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { plain, Window } from './Dialogs.tsx';
-import { usePrefs, useUi } from './ui.ts';
-import { readNumber, unitSign, valueText } from './words.ts';
+import { usePrefs, useUi } from '../ui.ts';
+import { readNumber, unitSign, valueText } from '../words.ts';
 
 type Done = Partial<Record<Topic, { right: number; all: number }>>;
 /** Answers so far, on this device only. */

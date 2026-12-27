@@ -1,8 +1,8 @@
 import { Dialog } from 'radix-ui';
 import { useTranslation } from 'react-i18next';
 import { plain, Window } from './Dialogs.tsx';
-import { language, LANGUAGES, setLanguage, type Language } from './i18n/index.ts';
-import { useUi } from './ui.ts';
+import { language, LANGUAGES, setLanguage, type Language } from '../i18n/index.ts';
+import { useUi } from '../ui.ts';
 
 /** Every language under its own name, so it is found from any other one. */
 export function LanguageButtons() {

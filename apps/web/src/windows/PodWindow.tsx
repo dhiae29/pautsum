@@ -6,9 +6,9 @@ import { useTranslation } from 'react-i18next';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { plain, Window } from './Dialogs.tsx';
-import { drawAxes, inside, Plot } from './Plot.tsx';
-import { usePrefs, useUi } from './ui.ts';
-import { factText, readNumber } from './words.ts';
+import { drawAxes, inside, Plot } from '../Plot.tsx';
+import { usePrefs, useUi } from '../ui.ts';
+import { factText, readNumber } from '../words.ts';
 
 /** What was typed. On this device only. */
 const useTyped = create<{ text: string }>()(persist(() => ({ text: '' }), { name: 'ultrasim-pod' }));

@@ -4,12 +4,12 @@ import { drawBeams, drawSection, fitView, toScreen } from '@ultrasim/render';
 import { Dialog } from 'radix-ui';
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useCompare } from './workers/compare.ts';
+import { useCompare } from '../workers/compare.ts';
 import { plain, Window } from './Dialogs.tsx';
-import { plansOf } from './workers/plan.ts';
-import { useProject } from './store.ts';
-import { usePrefs, useUi } from './ui.ts';
-import { colorsOf, factText, percent } from './words.ts';
+import { plansOf } from '../workers/plan.ts';
+import { useProject } from '../store.ts';
+import { usePrefs, useUi } from '../ui.ts';
+import { colorsOf, factText, percent } from '../words.ts';
 
 const HEIGHT = 230;
 

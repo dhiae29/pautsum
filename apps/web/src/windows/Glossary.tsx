@@ -2,9 +2,9 @@ import { Dialog } from 'radix-ui';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Window } from './Dialogs.tsx';
-import { directionOf, language, LANGUAGES, loadLanguage, type Language } from './i18n/index.ts';
-import type en from './i18n/en.json';
-import { useUi } from './ui.ts';
+import { directionOf, language, LANGUAGES, loadLanguage, type Language } from '../i18n/index.ts';
+import type en from '../i18n/en.json';
+import { useUi } from '../ui.ts';
 
 type Term = keyof typeof en.glossary.term;
 const ALL = Object.keys(LANGUAGES) as Language[];
