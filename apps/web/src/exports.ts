@@ -15,7 +15,7 @@ import type { TFunction } from 'i18next';
 import { noneCounted } from './notes.ts';
 import { saveBlob, saveText } from './files.ts';
 import i18n, { directionOf, named, reportLanguage } from './i18n/index.ts';
-import { drawnOf, useCoverage } from './plan.ts';
+import { drawnOf, useCoverage } from './workers/plan.ts';
 import { activeIndex, getField, useProject } from './store.ts';
 import { reportOf } from './reportData.ts';
 import { reportDocx } from './reportDocx.ts';

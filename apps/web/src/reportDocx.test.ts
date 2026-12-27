@@ -17,7 +17,7 @@ import { reportOf } from './reportData.ts';
 import { reportDocx } from './reportDocx.ts';
 
 // It draws on the page and reads its address, and there is no page here.
-vi.mock('./runner.ts', () => ({ runner: undefined }));
+vi.mock('./workers/runner.ts', () => ({ runner: undefined }));
 
 const i18n = i18next.createInstance();
 beforeAll(() =>

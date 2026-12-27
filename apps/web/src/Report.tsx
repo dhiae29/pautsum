@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { flushSync } from 'react-dom';
 import i18n, { directionOf, language as pageLanguage, named, reportLanguage } from './i18n/index.ts';
 import { picture, REPORT_PICTURE } from './exports.ts';
-import { useCoverage } from './plan.ts';
+import { useCoverage } from './workers/plan.ts';
 import { reportOf, type ReportBlock } from './reportData.ts';
 import { templateOf, useTemplates } from './reportTemplates.ts';
 import { useProject } from './store.ts';

@@ -1,5 +1,5 @@
-import i18n from './i18n/index.ts';
-import { say } from './ui.ts';
+import i18n from '../i18n/index.ts';
+import { say } from '../ui.ts';
 
 /**
  * Work next to the screen: one job at a time, and always on with the newest one. `done` gets each answer, or 'failed'

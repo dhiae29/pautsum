@@ -24,7 +24,7 @@ import { Temperature } from './Temperature.tsx';
 import { PipeSizes } from './PipeSizes.tsx';
 import { choosePart, importDxf, keepRecord, putRecord } from './library.ts';
 import { noteText, notesOf, placeOf } from './notes.ts';
-import { plansOf, useCoverage } from './plan.ts';
+import { plansOf, useCoverage } from './workers/plan.ts';
 import {
   activeIndex,
   fieldsOf,

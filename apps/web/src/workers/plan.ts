@@ -3,7 +3,7 @@ import { planGroup, type Coverage, type GroupPlan } from '@ultrasim/physics';
 import { create } from 'zustand';
 import { runner } from './runner.ts';
 import type { PlanAsk } from './plan.worker.ts';
-import { useProject } from './store.ts';
+import { useProject } from '../store.ts';
 
 const known = new WeakMap<Project, GroupPlan[]>();
 /** A group that did not change keeps its plan while another one is dragged. */

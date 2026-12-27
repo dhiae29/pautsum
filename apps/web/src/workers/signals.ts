@@ -13,12 +13,12 @@ import {
 } from '@ultrasim/physics';
 import { layBeams, paint, type Heights, type View } from '@ultrasim/render';
 import { create } from 'zustand';
-import { heard } from './exam.ts';
+import { heard } from '../exam.ts';
 import { plansOf, useCoverage } from './plan.ts';
 import { runner } from './runner.ts';
 import type { Answer, Answered, Ask } from './signals.worker.ts';
-import { activeIndex, sameResults, useProject } from './store.ts';
-import { usePrefs, useUi } from './ui.ts';
+import { activeIndex, sameResults, useProject } from '../store.ts';
+import { usePrefs, useUi } from '../ui.ts';
 
 /** Can a picture in the cross-section be made of this group? */
 export const isMerged = (g: Group) =>

@@ -9,7 +9,7 @@ import { frameView } from './TfmPanel.tsx';
 import { useExam } from './exam.ts';
 import { Trust } from './Trust.tsx';
 import { usePrefs } from './ui.ts';
-import { pauseWave, runWave, setWaveField, stopWave, useWaves, waveKey } from './wave.ts';
+import { pauseWave, runWave, setWaveField, stopWave, useWaves, waveKey } from './workers/wave.ts';
 import { factText, steadyText } from './words.ts';
 
 const FIELDS: WaveField[] = ['speed', 'L', 'T'];

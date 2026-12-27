@@ -15,7 +15,7 @@ import { rowDelays, type Coverage } from '@ultrasim/physics';
 import type { TFunction } from 'i18next';
 import { factsOf } from './facts.ts';
 import { noteText, notesOf } from './notes.ts';
-import { plansOf } from './plan.ts';
+import { plansOf } from './workers/plan.ts';
 import { fieldsOf, getField, SPEED_FIELDS, type Section } from './store.ts';
 import { factText, marked, percent, timeText, valueText } from './words.ts';
 

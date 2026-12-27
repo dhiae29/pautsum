@@ -20,8 +20,8 @@ import { useTranslation } from 'react-i18next';
 import { plain } from './Dialogs.tsx';
 import { Choice } from './form.tsx';
 import { Paper } from './Paper.tsx';
-import { plansOf } from './plan.ts';
-import type { Answer, Ask } from './signals.worker.ts';
+import { plansOf } from './workers/plan.ts';
+import type { Answer, Ask } from './workers/signals.worker.ts';
 import { activeIndex, useProject } from './store.ts';
 import { usePrefs, useUi } from './ui.ts';
 import { ValueBox } from './ValueBox.tsx';
@@ -78,7 +78,7 @@ function useHeights(project: Project, index: number, beam: number, c: number, kn
   useEffect(() => {
     const list = JSON.parse(holes) as { path: number; radius: number }[];
     if (!list.length) return;
-    const worker = new Worker(new URL('./signals.worker.ts', import.meta.url), { type: 'module' });
+    const worker = new Worker(new URL('./workers/signals.worker.ts', import.meta.url), { type: 'module' });
     worker.onmessage = ({ data }: MessageEvent<Answer>) => {
       if (data.what === 'holes') setHeights(data.result);
     };

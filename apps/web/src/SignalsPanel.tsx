@@ -9,7 +9,15 @@ import { Trust } from './Trust.tsx';
 import { TfmPanel } from './TfmPanel.tsx';
 import { button } from './form.tsx';
 import { AScan, ScanPlot, wallScale, whereIs, type Look, type Scan } from './scanPlots.tsx';
-import { alongOf, isMerged, placeNow, shownOf, useSignals, wantSignals, type Shown } from './signals.ts';
+import {
+  alongOf,
+  isMerged,
+  placeNow,
+  shownOf,
+  useSignals,
+  wantSignals,
+  type Shown,
+} from './workers/signals.ts';
 import { activeIndex, useProject } from './store.ts';
 import { AXES, usePrefs, useUi, type PathAxis } from './ui.ts';
 import { factText, percent } from './words.ts';

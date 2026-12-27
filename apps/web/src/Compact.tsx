@@ -2,7 +2,7 @@ import { noneCounted, tfmOnly } from './notes.ts';
 import type { Flaw, Group } from '@ultrasim/core';
 import { Tabs } from 'radix-ui';
 import { useTranslation } from 'react-i18next';
-import { useCoverage } from './plan.ts';
+import { useCoverage } from './workers/plan.ts';
 import { ChecksPanel, PropertiesPanel, STEPS } from './panels.tsx';
 import { SectionView } from './SectionView.tsx';
 import { SignalsPanel } from './SignalsPanel.tsx';

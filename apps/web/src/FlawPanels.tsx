@@ -21,11 +21,11 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { Explain } from './Explain.tsx';
 import { button, Fields, TextField, ValueField } from './form.tsx';
-import { useField } from './signals.ts';
+import { useField } from './workers/signals.ts';
 import { activeIndex, flawIndex, signalFields, SPEED_FIELDS, useProject, withFlaw } from './store.ts';
 import { say, usePrefs, useUi } from './ui.ts';
 import { mostPace, mostPrf, shotsOf } from '@ultrasim/physics';
-import { plansOf } from './plan.ts';
+import { plansOf } from './workers/plan.ts';
 import { problemText, valueText } from './words.ts';
 
 const setFlaws = (flaws: Flaw[], flaw: number) => {

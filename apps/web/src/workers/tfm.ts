@@ -1,11 +1,11 @@
 import type { Group, Project } from '@ultrasim/core';
 import { dataKey, type Mute, type Target, type TfmMaps } from '@ultrasim/physics';
 import { create } from 'zustand';
-import { heard } from './exam.ts';
+import { heard } from '../exam.ts';
 import { runner } from './runner.ts';
 import type { Answer, Ask, Picture } from './tfm.worker.ts';
-import { activeIndex, useProject } from './store.ts';
-import { useUi } from './ui.ts';
+import { activeIndex, useProject } from '../store.ts';
+import { useUi } from '../ui.ts';
 
 type Result<T> = T | Mute | 'failed';
 interface Tfm {

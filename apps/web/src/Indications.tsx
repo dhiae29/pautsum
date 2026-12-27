@@ -3,7 +3,7 @@ import { indicationsOf } from '@ultrasim/physics';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { button } from './form.tsx';
-import type { Shown } from './signals.ts';
+import type { Shown } from './workers/signals.ts';
 import { useProject } from './store.ts';
 import { say, usePrefs, useUi } from './ui.ts';
 import { factText, numberText, readNumber } from './words.ts';

@@ -5,12 +5,12 @@ import { App } from './App.tsx';
 import { Landing } from './Landing.tsx';
 import { loadOwn } from './library.ts';
 import { watchExam } from './exam.ts';
-import { startBeam3 } from './beam3d.ts';
-import { startCompare } from './compare.ts';
-import { startCoverage } from './plan.ts';
-import { startMissed } from './missed.ts';
-import { keepResults, startSignals } from './signals.ts';
-import { startTfm } from './tfm.ts';
+import { startBeam3 } from './workers/beam3d.ts';
+import { startCompare } from './workers/compare.ts';
+import { startCoverage } from './workers/plan.ts';
+import { startMissed } from './workers/missed.ts';
+import { keepResults, startSignals } from './workers/signals.ts';
+import { startTfm } from './workers/tfm.ts';
 import { openAtStart, startAutosave } from './projects.ts';
 import './styles.css';
 

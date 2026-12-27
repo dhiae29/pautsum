@@ -25,7 +25,7 @@ import {
 import { useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { axisText, BAR, drawAxes, drawBar, inside, Plot, ticks, type Axis, type Frame } from './Plot.tsx';
-import { drawEchoes, echoesAt, mergedOf, useSignals, wayTo, type Shown } from './signals.ts';
+import { drawEchoes, echoesAt, mergedOf, useSignals, wayTo, type Shown } from './workers/signals.ts';
 import { usePrefs, useUi } from './ui.ts';
 
 /** Lines over a picture. The echo colours are the same in both themes, so these are too. */

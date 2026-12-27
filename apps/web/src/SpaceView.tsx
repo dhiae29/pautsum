@@ -30,7 +30,7 @@ import {
 } from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import i18n from './i18n/index.ts';
-import { plansOf } from './plan.ts';
+import { plansOf } from './workers/plan.ts';
 import { useProject } from './store.ts';
 import { say, usePrefs } from './ui.ts';
 import { colorsOf } from './words.ts';

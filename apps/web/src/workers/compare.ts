@@ -2,8 +2,8 @@ import type { Project } from '@ultrasim/core';
 import type { TechniqueName, TechniqueResult } from '@ultrasim/physics';
 import { create } from 'zustand';
 import { runner } from './runner.ts';
-import { useProject } from './store.ts';
-import { useUi } from './ui.ts';
+import { useProject } from '../store.ts';
+import { useUi } from '../ui.ts';
 
 interface Result {
   rows: Partial<Record<TechniqueName, TechniqueResult>>;

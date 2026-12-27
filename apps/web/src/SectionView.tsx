@@ -32,8 +32,16 @@ import {
 import { useTranslation } from 'react-i18next';
 import { noneCounted } from './notes.ts';
 import { NumberField } from './NumberField.tsx';
-import { drawnOf, useCoverage } from './plan.ts';
-import { drawEchoes, echoesAt, placeNow, shownOf, useField, useSignals, wantSignals } from './signals.ts';
+import { drawnOf, useCoverage } from './workers/plan.ts';
+import {
+  drawEchoes,
+  echoesAt,
+  placeNow,
+  shownOf,
+  useField,
+  useSignals,
+  wantSignals,
+} from './workers/signals.ts';
 import { activeIndex, flawIndex, getField, useProject, withFlaw, withGroup } from './store.ts';
 import { usePrefs, useUi } from './ui.ts';
 import { colorsOf, steadyText, valueText } from './words.ts';
