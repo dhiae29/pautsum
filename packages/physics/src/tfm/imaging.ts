@@ -1,8 +1,8 @@
 import type { Group } from '@ultrasim/core';
 import { pairAt, type ElementData } from './elements.ts';
-import { flatDelays, type Element } from './beams/law.ts';
+import { flatDelays, type Element } from '../beams/law.ts';
 import { realPart, samplesAt, tfmRows, type Pixels } from './tfm.ts';
-import { DEG } from './waves.ts';
+import { DEG } from '../waves.ts';
 
 /** How the signals of the elements are added into a picture. */
 export interface Sum {

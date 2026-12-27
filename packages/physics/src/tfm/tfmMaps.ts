@@ -1,5 +1,5 @@
 import { metalAt, type Point, type Section } from '@ultrasim/core';
-import type { Complex } from './complex.ts';
+import type { Complex } from '../complex.ts';
 import {
   alongPart,
   bandOf,
@@ -10,12 +10,12 @@ import {
   type Memo,
   type Pulse,
   type Spot,
-} from './signals/echo.ts';
+} from '../signals/echo.ts';
 import type { ElementRow, Path } from './elements.ts';
-import type { Lattice } from './beams/fan.ts';
-import { fieldAt } from './beams/field.ts';
-import type { Solid } from './scatter.ts';
-import { DEG, type Wave } from './waves.ts';
+import type { Lattice } from '../beams/fan.ts';
+import { fieldAt } from '../beams/field.ts';
+import type { Solid } from '../scatter.ts';
+import { DEG, type Wave } from '../waves.ts';
 
 /**
  * The sound of every element at one place along one path, at the centre frequency (PHYSICS.md 9). Slowness: the way

@@ -1,5 +1,5 @@
 import { sectionOf, type Point, type Project, type Section } from '@ultrasim/core';
-import { planGroup } from './beams/beams.ts';
+import { planGroup } from '../beams/beams.ts';
 import {
   alongPart,
   bandOf,
@@ -13,13 +13,13 @@ import {
   type Spot,
   type Wall,
   roughLoss,
-} from './signals/echo.ts';
-import { arrivalsAt, fanOf, firstTimes, type Arrival, type Fan, type Lattice } from './beams/fan.ts';
-import { fieldAt, type Emitter } from './beams/field.ts';
-import { stationsOf, type Filled, type Mute } from './signals/probe.ts';
-import { faceEcho, type Solid } from './scatter.ts';
-import { reflectorsOf, wallsOf } from './signals/signals.ts';
-import { DEG, type Wave } from './waves.ts';
+} from '../signals/echo.ts';
+import { arrivalsAt, fanOf, firstTimes, type Arrival, type Fan, type Lattice } from '../beams/fan.ts';
+import { fieldAt, type Emitter } from '../beams/field.ts';
+import { stationsOf, type Filled, type Mute } from '../signals/probe.ts';
+import { faceEcho, type Solid } from '../scatter.ts';
+import { reflectorsOf, wallsOf } from '../signals/signals.ts';
+import { DEG, type Wave } from '../waves.ts';
 
 /** The waves of the legs of one way, from the probe to the place: the direct way, or with one skip. */
 export type Path = readonly Wave[];
