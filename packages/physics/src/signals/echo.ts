@@ -1,6 +1,6 @@
 import type { Group, Point } from '@ultrasim/core';
-import { mul, sub, times, turn, type Complex } from './complex.ts';
-import type { Arrival, Fan } from './beams/fan.ts';
+import { mul, sub, times, turn, type Complex } from '../complex.ts';
+import type { Arrival, Fan } from '../beams/fan.ts';
 import {
   acrossAt,
   arriving,
@@ -12,10 +12,10 @@ import {
   type At,
   type Emitter,
   type Firing,
-} from './beams/field.ts';
-import { filterAt, squareAt } from './pulser.ts';
-import { faceEcho, holeChanged, holeScatter, tipScatter, type Solid } from './scatter.ts';
-import type { Wave } from './waves.ts';
+} from '../beams/field.ts';
+import { filterAt, squareAt } from '../pulser.ts';
+import { faceEcho, holeChanged, holeScatter, tipScatter, type Solid } from '../scatter.ts';
+import type { Wave } from '../waves.ts';
 
 /**
  * The signal model (PHYSICS.md 7, after Auld 1979 and Schmerr 2016). An echo is the sound the sending beam brings to a

@@ -2,8 +2,8 @@ import type { Point, Project } from '@ultrasim/core';
 import { planGroup, type Beam } from './beams/beams.ts';
 import { size as sizeOf } from './complex.ts';
 import { acrossAt, arriving, fansOf, fieldAt } from './beams/field.ts';
-import { stationsOf, type Mute } from './probe.ts';
-import { lookOf } from './signals.ts';
+import { stationsOf, type Mute } from './signals/probe.ts';
+import { lookOf } from './signals/signals.ts';
 
 /** The sound of one beam, on lines across its path (PHYSICS.md 5.2). One frequency: the middle of the pulse. */
 export interface BeamField {

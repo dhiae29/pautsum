@@ -7,8 +7,8 @@ import {
   type Layers,
   type Pieces,
   type Source3,
-} from './beams/beam3d.ts';
-import { mul, times, type Complex } from './complex.ts';
+} from '../beams/beam3d.ts';
+import { mul, times, type Complex } from '../complex.ts';
 import {
   bandOf,
   bandsFor,
@@ -20,8 +20,8 @@ import {
   type Spot,
   type Trace,
 } from './echo.ts';
-import { lossAt } from './beams/field.ts';
-import { faceEcho3, type Vector } from './scatter.ts';
+import { lossAt } from '../beams/field.ts';
+import { faceEcho3, type Vector } from '../scatter.ts';
 
 /*
  * Echoes in space, for a beam that points beside the plane of the drawing: the probe is turned, or a matrix probe

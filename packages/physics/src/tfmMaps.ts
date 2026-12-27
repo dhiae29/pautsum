@@ -10,7 +10,7 @@ import {
   type Memo,
   type Pulse,
   type Spot,
-} from './echo.ts';
+} from './signals/echo.ts';
 import type { ElementRow, Path } from './elements.ts';
 import type { Lattice } from './beams/fan.ts';
 import { fieldAt } from './beams/field.ts';

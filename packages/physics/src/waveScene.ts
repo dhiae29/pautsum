@@ -1,8 +1,8 @@
 import { boxOf, flawShape, metalAt, sectionOf, type Point, type Project, type Section } from '@ultrasim/core';
 import { planGroup } from './beams/beams.ts';
-import type { Pulse } from './echo.ts';
-import type { Mute } from './probe.ts';
-import { lookOf } from './signals.ts';
+import type { Pulse } from './signals/echo.ts';
+import type { Mute } from './signals/probe.ts';
+import { lookOf } from './signals/signals.ts';
 import { WAVE_DT, type Wave2D, type WaveGrid } from './wave.ts';
 import type { Wave } from './waves.ts';
 

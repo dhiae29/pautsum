@@ -32,7 +32,7 @@ import {
   type GroupPlan,
   type SetupNote,
 } from '../src/index.ts';
-import { bandOf, bandsFor } from '../src/echo.ts';
+import { bandOf, bandsFor } from '../src/signals/echo.ts';
 
 const plate = fromTemplate('plate', 'T');
 const both = fromTemplate('tofd', 'T');

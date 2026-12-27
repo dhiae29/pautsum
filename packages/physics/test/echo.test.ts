@@ -11,7 +11,7 @@ import {
   type Reflector,
   type Trace,
   type Wall,
-} from '../src/echo.ts';
+} from '../src/signals/echo.ts';
 import type { Emitter } from '../src/beams/field.ts';
 import { metalOf, type Wave } from '../src/index.ts';
 

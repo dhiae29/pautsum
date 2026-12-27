@@ -10,7 +10,7 @@ import {
   type Point,
 } from '@ultrasim/core';
 import { expect, test } from 'vitest';
-import { faceSpot } from '../src/echo.ts';
+import { faceSpot } from '../src/signals/echo.ts';
 import { reflectorsOf, reviewFlaws } from '../src/index.ts';
 
 const sure = <T>(v: T | null | undefined): T => {

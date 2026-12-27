@@ -33,7 +33,7 @@ import {
   type Pixels,
   type Sum,
 } from '../src/index.ts';
-import { earsOf, emptyTrace, flawEchoes, type Shot } from '../src/echo.ts';
+import { earsOf, emptyTrace, flawEchoes, type Shot } from '../src/signals/echo.ts';
 
 vi.setConfig({ testTimeout: 120_000 });
 const mm = (v: number) => v / 1000;

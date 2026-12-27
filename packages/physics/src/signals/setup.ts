@@ -1,9 +1,9 @@
 import { hasTwo, usesElements, type Group, type Project } from '@ultrasim/core';
-import { elementsOf, type GroupPlan } from './beams/beams.ts';
-import { filterAt, squareAt, weightsOf } from './pulser.ts';
+import { elementsOf, type GroupPlan } from '../beams/beams.ts';
+import { filterAt, squareAt, weightsOf } from '../pulser.ts';
 import { listen } from './signals.ts';
-import { leastLayer } from './techniques.ts';
-import { DEG, nearFieldRect, refract } from './waves.ts';
+import { leastLayer } from '../techniques.ts';
+import { DEG, nearFieldRect, refract } from '../waves.ts';
 
 /** Something a person should know about the pulser, the receiver and the scan. */
 export type SetupNote =

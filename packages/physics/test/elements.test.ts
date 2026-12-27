@@ -10,7 +10,7 @@ import {
   stationsOf,
   type Beam,
 } from '../src/index.ts';
-import { earsOf, emptyTrace, envelope, flawEchoes } from '../src/echo.ts';
+import { earsOf, emptyTrace, envelope, flawEchoes } from '../src/signals/echo.ts';
 
 vi.setConfig({ testTimeout: 120_000 });
 

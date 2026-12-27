@@ -19,8 +19,8 @@ import {
   type Section,
   OPEN_ACCESS,
 } from '@ultrasim/core';
-import { source3, type Source3 } from './beams/beam3d.ts';
-import { planGroup, planOnBlock, skewOf, steerOf, type Beam, type GroupPlan } from './beams/beams.ts';
+import { source3, type Source3 } from '../beams/beam3d.ts';
+import { planGroup, planOnBlock, skewOf, steerOf, type Beam, type GroupPlan } from '../beams/beams.ts';
 import {
   anyPair,
   alongPart,
@@ -45,8 +45,8 @@ import {
 import { echoes3, type Ears3, type Spot3, type Stand3 } from './echo3d.ts';
 import { lateralEcho } from './lateral.ts';
 import { stationsOf, type Filled, type Mute, type Station } from './probe.ts';
-import { levelBetween, nearestTo, standAt, surfaceOf, type Surface } from './surface.ts';
-import { DEG } from './waves.ts';
+import { levelBetween, nearestTo, standAt, surfaceOf, type Surface } from '../surface.ts';
+import { DEG } from '../waves.ts';
 
 /** Echoes of one thing for all beams: beam after beam, each `samples` long, carrier taken out. */
 export interface Sheet {

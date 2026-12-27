@@ -11,7 +11,7 @@ import {
   type Point,
   type Project,
 } from '@ultrasim/core';
-import type { Beam, GroupPlan } from './beams/beams.ts';
+import type { Beam, GroupPlan } from '../beams/beams.ts';
 import { halfDrop, gatesOf, heights, placeOn, readGate, signalAt, type Scans, type Screen } from './views.ts';
 
 /** One echo of the scan with its size as an inspector reads it. */

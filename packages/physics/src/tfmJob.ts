@@ -9,7 +9,7 @@ import {
   type Share,
 } from './elements.ts';
 import type { Lattice } from './beams/fan.ts';
-import type { Mute } from './probe.ts';
+import type { Mute } from './signals/probe.ts';
 import { flatWaves, foundSurface, imageRows, plainSum, type Sum } from './imaging.ts';
 import { elementsOf } from './beams/beams.ts';
 import { inSamples, metalMask, pixelsOf, viewOf, viewTimes, type Pixels, type View } from './tfm.ts';

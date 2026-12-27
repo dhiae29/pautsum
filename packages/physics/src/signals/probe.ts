@@ -8,15 +8,15 @@ import {
   type Frame,
   type GroupPlan,
   type Row,
-} from './beams/beams.ts';
+} from '../beams/beams.ts';
 import type { Pulse, Shot } from './echo.ts';
-import type { Scene, Strip } from './beams/fan.ts';
-import { cut, type Emitter, type Firing } from './beams/field.ts';
-import type { Medium } from './interface.ts';
-import { weightsOf } from './pulser.ts';
-import { standAt, surfaceOf, type Surface } from './surface.ts';
-import { metalOf } from './trace.ts';
-import { DEG } from './waves.ts';
+import type { Scene, Strip } from '../beams/fan.ts';
+import { cut, type Emitter, type Firing } from '../beams/field.ts';
+import type { Medium } from '../interface.ts';
+import { weightsOf } from '../pulser.ts';
+import { standAt, surfaceOf, type Surface } from '../surface.ts';
+import { metalOf } from '../trace.ts';
+import { DEG } from '../waves.ts';
 
 /** Why a group has beams but no signals. */
 export type Mute = 'skew' | 'noDensity' | 'noSize' | 'kind' | 'noBeams';
