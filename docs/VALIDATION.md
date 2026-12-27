@@ -151,7 +151,7 @@ Checklists, guided lessons, help and the landing page were added later the same 
 
 | Check | Source | Test | Result |
 |---|---|---|---|
-| Live home page returns 200 and title "UltraSim NDT" | Decision 94 | `curl` on https://dhiae29.github.io/pautsum/ (2026-12-19) | pass |
+| Live home page returns 200 and title "UltraSim NDT" (site offline since 2026-12-27) | Decision 94 | `curl` on https://dhiae29.github.io/pautsum/ (2026-12-19) | pass |
 | Live `?about` returns 200 | Decision 93 | `curl` and built-in browser text read | pass |
 | Unknown address opens the app (404 status, `404.html` fallback) | Decision 94 | `curl` on `/pautsum/nope` | status 404, app title shown |
 | App files load from the site itself | CLAUDE.md (no outside requests) | Built-in browser network list: index, JS, CSS, fonts all 200 from dhiae29.github.io | pass (list was partly dropped by the tab buffer) |

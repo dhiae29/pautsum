@@ -2,6 +2,8 @@
 
 ## Publishing (2026-12-27)
 
+- The public site is offline. The code stays public.
+- The files of the physics package and of the web app are grouped into folders. Only paths changed.
 - The public site is updated only after all tests pass at GitHub. When one fails, the old site stays online.
 
 ## Cleanup (2026-12-26)

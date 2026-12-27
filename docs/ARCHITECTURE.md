@@ -16,7 +16,7 @@ legacy/             the old version, kept for reference, not built
 
 Arrows go down only. `core` knows nothing about the others. A lint rule stops wrong imports.
 
-The source folders are flat: most files lie directly in `src`. The main ones:
+The main files. A name with a slash is a folder in `src`; the others lie directly in `src`:
 
 | Package | Files | Job |
 |---|---|---|
@@ -26,18 +26,20 @@ The source folders are flat: most files lie directly in `src`. The main ones:
 | | `dxf`, `stl` | readers for drawings and 3D parts |
 | | `library/` | records with source, date and empty values |
 | | `groups`, `flaws`, `job`, `indications`, `project` | the parts of a project, its schema and its upgrade steps |
-| physics | `interface`, `trace`, `law`, `beams`, `coverage` | refraction, rays, delays, beams of a group, coverage and warnings |
-| | `field`, `beam3d` | pressure field in the section and in space |
-| | `echo`, `echo3d`, `signals`, `views`, `zones` | flaw response, A-scans, all scan pictures, zonal scan |
-| | `elements`, `tfm*`, `imaging` | element data, images per path set, sensitivity map, grid check |
-| | `wave*` | full wave 2D, on the GPU or the processor |
-| | `pod`, `lessons`, `questions`, `calibrate` | training and calibration |
+| physics | `waves`, `interface`, `trace`, `scatter` | base files: speeds, refraction, rays, echo of simple shapes |
+| | `beams/`: `law`, `beams`, `coverage`, `zones` | delays, beams of a group, coverage and warnings, zonal scan |
+| | `beams/`: `field`, `beam3d` | pressure field in the section and in space |
+| | `signals/`: `echo`, `echo3d`, `signals`, `views` | flaw response, A-scans, all scan pictures |
+| | `tfm/`: `elements`, `tfm*`, `imaging` | element data, images per path set, sensitivity map, grid check |
+| | `wave/` | full wave 2D, on the GPU or the processor |
+| | `training/`: `pod`, `lessons`, `questions`; `calibrate` | training and calibration |
 | render | `section`, `beams`, `scans` | drawing on a canvas |
 | web | `store`, `ui`, `commands`, `projects` | the project with undo, the state of the screen, commands, files |
-| | `*.worker.ts` with `runner` | heavy work off the main thread |
-| | `*Panel.tsx`, `*Window.tsx`, `Dock.tsx` | panels and pop-up windows |
-| | `SpaceView.tsx` | the 3D view |
+| | `workers/` | heavy work off the main thread, and what starts it |
+| | `panels/`, `windows/` | panels and pop-up windows |
 | | `i18n/` | all texts |
+
+Inside physics the folders use each other one way only: base files, then `beams`, `signals`, `tfm`, `wave`. `compare` stands on top.
 
 ## The project: one object
 
