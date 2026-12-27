@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { grainBend, grainSpeed, platePulse, plateSpeed } from '../src/plateWaves.ts';
+import { grainBend, grainSpeed, platePulse, plateSpeed } from '../src/training/plateWaves.ts';
 
 describe('one even grain direction', () => {
   it('GRN1: gives the closed forms along the grain and at 45 degrees', () => {

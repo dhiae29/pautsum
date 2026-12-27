@@ -1,4 +1,4 @@
-import { DEG } from './waves.ts';
+import { DEG } from '../waves.ts';
 
 /**
  * Length of one leg of a beam in the part, metres, from one face to the next: T / cos(angle). The beam keeps its angle

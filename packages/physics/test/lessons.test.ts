@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { legLength, skipSpacing } from '../src/lessons.ts';
+import { legLength, skipSpacing } from '../src/training/lessons.ts';
 
 // Golden values by hand. Thickness 20 mm (SI: metres).
 test('one leg of the beam: T / cos(angle)', () => {

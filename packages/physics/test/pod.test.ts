@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { podOf, type Pod, type Try } from '../src/pod.ts';
+import { podOf, type Pod, type Try } from '../src/training/pod.ts';
 
 const fit = (tries: Try[], raw = false): Pod => {
   const made = podOf(tries, raw);

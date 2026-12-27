@@ -1,6 +1,6 @@
 import { legLength, skipSpacing } from './lessons.ts';
-import { pcsFor, tipTime } from './tofd.ts';
-import { DEG, nearFieldRound, refract } from './waves.ts';
+import { pcsFor, tipTime } from '../tofd.ts';
+import { DEG, nearFieldRound, refract } from '../waves.ts';
 
 /** A number of a question, in SI. `as` is a field with the same quantity: the screen takes the unit from it. */
 export interface Given {

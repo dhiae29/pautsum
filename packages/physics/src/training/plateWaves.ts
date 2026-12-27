@@ -1,4 +1,4 @@
-import { DEG } from './waves.ts';
+import { DEG } from '../waves.ts';
 
 /**
  * Type 308 weld steel: elastic constants along the cube axes, Pa, and density. Connolly, thesis, Imperial College
