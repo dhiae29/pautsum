@@ -80,6 +80,7 @@ export function tfmPlan(project: Project, index: number, known: Known = new Map(
   const key = JSON.stringify([
     project.part,
     project.weld,
+    project.clad,
     project.material,
     { ...own1, gain: 0, paths: 0, method: 0, envelope: 0, angleFrom: 0, angleTo: 0, angleStep: 0 },
   ]);
@@ -152,8 +153,8 @@ export const dataKey = (project: Project, index: number) => {
   // Nor how they are added up.
   const { method, envelope, surface, angleFrom, angleTo, angleStep, ...rest } = more;
   void [method, envelope, surface, angleFrom, angleTo, angleStep];
-  const { part, weld, access, material, flaws, signal } = project;
-  return JSON.stringify([part, weld, access, material, flaws, signal, rest]);
+  const { part, weld, clad, access, material, flaws, signal } = project;
+  return JSON.stringify([part, weld, clad, access, material, flaws, signal, rest]);
 };
 
 /** Element data of walls and flaws, or of one share of them. */

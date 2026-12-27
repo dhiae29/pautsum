@@ -8,7 +8,7 @@ import {
   type Project,
 } from '@ultrasim/core';
 import { skewOf, steerOf, type Beam, type GroupPlan, type Trouble } from './beams.ts';
-import { keptShare } from '../trace.ts';
+import { keptShare, speedsAt } from '../trace.ts';
 import { DEG, gratingLobe, refract } from '../waves.ts';
 
 /** Something a person should know about the beams of one group. */
@@ -77,7 +77,8 @@ export function review(project: Project, plans: readonly GroupPlan[]): Note[] {
     for (const { legs } of plan.beams)
       for (const leg of legs.slice(0, -1)) {
         if (!WALLS.includes(leg.end)) continue;
-        const share = keptShare(plan.wave, leg.angle, cL, cT);
+        const at = speedsAt(project, leg);
+        const share = keptShare(plan.wave, leg.angle, at.cL ?? cL, at.cT ?? cT);
         if (!least || share < least.share) least = { angle: leg.angle, share };
       }
     if (least && least.share < 0.5) notes.push({ group: index, code: 'modeChange', ...least });

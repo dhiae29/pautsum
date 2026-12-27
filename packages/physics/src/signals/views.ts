@@ -1,5 +1,6 @@
 import { isPair, seeded, type Drop, type Group, type Project } from '@ultrasim/core';
 import type { Beam, GroupPlan } from '../beams/beams.ts';
+import { piecesOf, pointOn } from '../trace.ts';
 import { placesOf, type GroupSignals } from './signals.ts';
 
 /**
@@ -265,11 +266,12 @@ export function readGate(gate: Gate, height: ArrayLike<number>, dt: number, c: n
 /** Where a beam is after this sound path: the place, its leg, and its depth below the scan surface. */
 export function placeOn(beam: Beam, path: number): { x: number; z: number; leg: number } | null {
   let left = path;
-  for (const [i, { a, b }] of beam.legs.entries()) {
-    const l = Math.hypot(b[0] - a[0], b[1] - a[1]);
+  for (const [i, leg] of beam.legs.entries()) {
+    const l = piecesOf(leg).reduce((sum, { a, b }) => sum + Math.hypot(b[0] - a[0], b[1] - a[1]), 0);
     if (left <= l || i === beam.legs.length - 1) {
       if (left > l * 1.02 + 1e-3) return null;
-      return { x: a[0] + ((b[0] - a[0]) * left) / l, z: a[1] + ((b[1] - a[1]) * left) / l, leg: i };
+      const [x, z] = pointOn(leg, left / l);
+      return { x, z, leg: i };
     }
     left -= l;
   }

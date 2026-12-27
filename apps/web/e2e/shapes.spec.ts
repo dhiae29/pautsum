@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { CHOICES } from '@ultrasim/core';
-import { axe, start } from './helpers.ts';
+import { axe, command, start } from './helpers.ts';
 
 const step = (page: Page, name: RegExp) => page.getByRole('navigation').getByRole('button', { name }).click();
 const choose = (page: Page, field: string, value: string) =>
@@ -66,4 +66,41 @@ test('a flaw kept in the own list can be put into another project', async ({ pag
   await page.getByRole('combobox', { name: 'Type' }).first().selectOption({ label: 'Transverse crack' });
   await page.getByRole('button', { name: 'Add a flaw' }).click();
   await expect(page.getByText('A crack across the weld gives no echo here')).toBeVisible();
+});
+
+test('a clad on the inside: drawn, in the signals, and TFM says that it does not know it', async ({
+  page,
+}) => {
+  await start(page);
+  await command(page, 'New from a template');
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: /^Plate, single V/ })
+    .click();
+  await step(page, /^Component/);
+  await page.getByLabel('Metal of the clad').selectOption('Stainless steel 347');
+  const thick = page.locator('section').getByRole('textbox', { name: 'Clad thickness', exact: true });
+  await thick.fill('5');
+  await thick.press('Enter');
+  await expect(page.getByText(/^The clad is part of the wall thickness/)).toBeVisible();
+  await axe(page);
+  const signals = page.locator('section[aria-label=Signals]');
+  await expect(signals.locator('[aria-busy=false] canvas').first()).toBeVisible({ timeout: 30_000 });
+  // In the folded list of what was filled in.
+  await expect(signals.getByText(/^The clad is taken as even metal/)).toHaveCount(1);
+  // A clad as thick as the wall is refused.
+  await thick.fill('90');
+  await thick.press('Enter');
+  await expect(page.getByText('The clad must be thinner than the wall')).toBeVisible();
+  // A typed speed makes it an own metal.
+  const speed = page.locator('section').getByRole('textbox', { name: 'Clad: speed of T waves', exact: true });
+  await speed.fill('3000');
+  await speed.press('Enter');
+  await expect(page.getByLabel('Metal of the clad')).toHaveValue('own');
+  await step(page, /^Groups/);
+  await page.locator('[id="form-group.kind"]').selectOption('tfm');
+  await expect(page.getByText('Not worked out on a clad part')).toBeVisible();
+  await step(page, /^Component/);
+  await page.getByLabel('Metal of the clad').selectOption('none');
+  await expect(thick).toHaveCount(0);
 });

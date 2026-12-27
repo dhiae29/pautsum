@@ -23,7 +23,7 @@ function strokeLegs(g: CanvasRenderingContext2D, v: View, beams: readonly Beam[]
       const leg = legs[l];
       if (!leg) continue;
       g.moveTo(...toScreen(v, leg.a));
-      g.lineTo(...toScreen(v, leg.b));
+      for (const p of [...(leg.via ?? []), leg.b]) g.lineTo(...toScreen(v, p));
     }
     g.strokeStyle = legColor(color, l);
     g.stroke();

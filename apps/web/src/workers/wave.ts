@@ -30,7 +30,14 @@ export const useWaves = create<Waves>()(() => ({
 
 /** All a run depends on. */
 export const waveKey = (project: Project, index: number) =>
-  JSON.stringify([project.part, project.weld, project.material, project.flaws, project.groups[index]]);
+  JSON.stringify([
+    project.part,
+    project.weld,
+    project.clad,
+    project.material,
+    project.flaws,
+    project.groups[index],
+  ]);
 
 let worker: Worker | null = null;
 const tell = (ask: Ask) => worker?.postMessage(ask);

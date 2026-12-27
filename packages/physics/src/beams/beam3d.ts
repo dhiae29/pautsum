@@ -210,7 +210,7 @@ export function field3d(
 }
 
 /** Why a group has no beam in space. */
-export type Mute3 = 'noBeams' | 'kind' | 'noSize' | 'noDensity' | 'curve';
+export type Mute3 = 'clad' | 'noBeams' | 'kind' | 'noSize' | 'noDensity' | 'curve';
 export interface Ask3 {
   /** Which beam of the plan, counted from 0. */
   beam: number;
@@ -538,6 +538,7 @@ export function rowDelays(project: Project, group: Group, plan: GroupPlan, index
 
 /** The field of one beam of the plan, sent and received, as two cuts. */
 export function beam3d(project: Project, group: Group, plan: GroupPlan, ask: Ask3): Beam3 | Mute3 {
+  if (project.clad) return 'clad';
   const beam = plan.beams[ask.beam];
   const source = source3(project, group, plan, ask.beam);
   if (typeof source === 'string') return source;

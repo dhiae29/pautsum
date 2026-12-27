@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { canClad } from './clad.ts';
 import { CHOICES, LIMITS, type ChoiceField, type Field } from './fields.ts';
 import { flawSchema, MOST_FLAWS } from './flaws.ts';
 import { groupSchema, MOST_GROUPS, newGroup, START, type GroupReason } from './groups.ts';
@@ -63,10 +64,19 @@ const MOST_STEPS = 1000;
 export const projectSchema = z
   .object({
     format: z.literal('ultrasim-project'),
-    version: z.literal(10),
+    version: z.literal(11),
     name: z.string().trim().min(1).max(120),
     part: partSchema,
     weld: weldSchema.nullable(),
+    /** Another metal on the inside of the wall. null: none. */
+    clad: z
+      .object({
+        thickness: ranged('clad.thickness'),
+        cL: ranged('clad.cL'),
+        cT: ranged('clad.cT'),
+        density: ranged('clad.density'),
+      })
+      .nullable(),
     job: jobSchema,
     access: accessSchema,
     material: materialSchema,
@@ -108,12 +118,12 @@ export const projectSchema = z
       })
       .refine((s) => s.length / s.step <= MOST_STEPS, { path: ['step'], message: 'tooManyPlaces' }),
   })
-  .superRefine(({ part, weld }, ctx) => {
+  .superRefine(({ part, weld, clad }, ctx) => {
     const fitting = weldsFor(part.kind);
     if (weld ? !fitting.includes(weld.kind) : fitting.length > 0)
       return ctx.addIssue({ code: 'custom', path: ['weld'], message: 'wrongValue' });
     try {
-      sectionOf({ part, weld });
+      sectionOf({ part, weld, clad });
     } catch (e) {
       if (!(e instanceof Impossible)) throw e;
       ctx.addIssue({ code: 'custom', path: e.field.split('.'), message: e.reason });
@@ -150,10 +160,11 @@ const SIGNAL: Project['signal'] = {
 
 export const defaultProject = (name: string): Project => ({
   format: 'ultrasim-project',
-  version: 10,
+  version: 11,
   name,
   part: partOf('plate'),
   weld: weldOf('single-v'),
+  clad: null,
   job: NEW_JOB,
   access: OPEN_ACCESS,
   material: defaultMaterial,
@@ -180,8 +191,12 @@ const carry = <T extends { kind: string }>(to: T, from: { kind: string } | null)
     }),
   ) as T;
 
-/** Another component. Numbers that mean the same in both are kept when the result is possible. */
-export function withPart(project: Project, kind: PartKind): Project {
+/**
+ * Another component. Numbers that mean the same in both are kept when the result is possible. A clad layer goes with
+ * the wall it lay on.
+ */
+export function withPart(old: Project, kind: PartKind): Project {
+  const project = canClad({ kind }) ? old : { ...old, clad: null };
   const fitting = weldsFor(kind);
   const first = fitting[0];
   const fresh = first
@@ -193,7 +208,9 @@ export function withPart(project: Project, kind: PartKind): Project {
     { ...project, part: carry(part, project.part), weld: kept },
     { ...project, part, weld: kept },
   ];
-  return tries.find((p) => !findProblem(p)) ?? { ...project, part, weld: first ? weldOf(first) : null };
+  return (
+    tries.find((p) => !findProblem(p)) ?? { ...project, part, weld: first ? weldOf(first) : null, clad: null }
+  );
 }
 
 /** Another weld preparation, in the same way. */
@@ -314,6 +331,7 @@ function upgrade(raw: Record<string, unknown>): unknown {
     const signal = now.signal && typeof now.signal === 'object' ? { ...SIGNAL, ...now.signal } : now.signal;
     now = { ...now, version: 10, signal, indications: [] };
   }
+  if (now.version === 10) now = { ...now, version: 11, clad: null };
   return now;
 }
 
@@ -328,7 +346,7 @@ export function readProject(text: string): ReadResult {
   }
   const head = z.looseObject({ format: z.literal('ultrasim-project'), version: z.number() }).safeParse(raw);
   if (!head.success) return { ok: false, reason: 'notProject' };
-  if (head.data.version > 10) return { ok: false, reason: 'newer' };
+  if (head.data.version > 11) return { ok: false, reason: 'newer' };
   const full = projectSchema.safeParse(upgrade(head.data));
   return full.success
     ? { ok: true, project: full.data }

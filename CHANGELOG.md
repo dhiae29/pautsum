@@ -1,5 +1,12 @@
 # Changelog
 
+## Clad on the inside (2026-12-27)
+
+- New under Component: a layer of another metal on the inside of a plate or straight pipe, with its own thickness, speeds and density. The beam bends at the bond line, and the bond line gives a small echo of its own.
+- The clad is taken as even metal, fully bonded. Its grain is not shown, and the app says so.
+- TFM, tandem, zonal, through-transmission, surface waves, skewed probes, the 3D beam field and full wave say that they do not know a clad.
+- Project files have version 11. Older files open as before.
+
 ## Publishing (2026-12-27)
 
 - The public site is offline. The code stays public.

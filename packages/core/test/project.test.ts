@@ -84,7 +84,7 @@ test('a project of version 1 opens, and nothing in it changes', () => {
   if (!read.ok) throw new Error(JSON.stringify(read));
   expect(read.project).toMatchObject({
     ...old,
-    version: 10,
+    version: 11,
     groups: [],
     plan: { bevelLimit: 10, gridLimit: 2 },
     flaws: [],

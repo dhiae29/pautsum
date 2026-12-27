@@ -205,6 +205,10 @@
     "part.setback": "Pipe end behind the face",
     "part.socketDepth": "Socket depth",
     "part.socketGap": "Gap at the bottom of the socket",
+    "clad.thickness": "Clad thickness",
+    "clad.cL": "Clad: speed of L waves",
+    "clad.cT": "Clad: speed of T waves",
+    "clad.density": "Clad: density",
     "weld.bevel": "Bevel angle",
     "weld.bevelBack": "Bevel angle, second side",
     "weld.rootGap": "Root gap",
@@ -445,7 +449,10 @@
     "backingNotFlat": "A backing strip needs a flat, level root: no hi-lo, no angle between the plates, no curve or slope over its width",
     "backingTooNarrow": "The backing strip is narrower than the root",
     "repairTooDeep": "The repair may be as deep as half its width, and must leave some wall",
-    "repairOutside": "The repair does not lie on the part"
+    "repairOutside": "The repair does not lie on the part",
+    "cladPart": "A clad layer needs a wall that is as thick everywhere: a plate or a straight pipe",
+    "cladTooThick": "The clad must be thinner than the wall",
+    "cladStep": "A clad layer needs a level wall: no hi-lo and no angle between the plates"
   },
   "read": {
     "tooLarge": "Not opened: the file is too large for a project",
@@ -532,6 +539,8 @@
     "rangeShortDo": "A gate or a counted leg ends at {{need}}. Make the range at least that long, or 0",
     "notAlong": "This part cannot be scanned like this",
     "notAlongDo": "A beam along the weld, or a scan the way of the beam, needs a butt weld or a wall without a weld",
+    "clad": "Not worked out on a clad part",
+    "cladDo": "With a clad the probe must stand on the base metal (top), without skew. Tandem, zonal, through-transmission, surface waves and TFM are not worked out. Change the group, or remove the clad under Component",
     "zoneFar_one": "One zone has no beam",
     "zoneFar_other": "{{count}} zones have no beam",
     "zoneFarDo": "The array ends before the place such a beam starts from. Change the distance to the weld, the legs or the active elements",
@@ -550,6 +559,7 @@
     "old": "Old picture. The new one is on its way.",
     "noGroup": "Signals need a group: a probe with its beams. Make one under Groups, or start from a template.",
     "mute": {
+      "clad": "No signals: this is not worked out for a part with a clad.",
       "skew": "No signals: here the model cannot follow a beam that goes sideways. It needs a level surface and a level far wall, no dynamic focusing, and a scan square to the beam. Set the skew to 0, or change those.",
       "noDensity": "No signals: the density or a speed of the material is not known. Fill it in under Material.",
       "noSize": "No signals: the frequency or the size of the probe is not known. Fill it in under Probe and wedge.",
@@ -563,7 +573,8 @@
       "exitPoint": "Only the exit point of the probe is known: it is taken as a flat face there.",
       "dual": "Roof angle of the dual probe is not known: it is taken as one probe.",
       "loss": "No loss numbers for this material: the part takes nothing away.",
-      "space": "Echoes are summed in 3D. Tips and holes are taken as straight lines, the edges of a crack across the weld are less exact, and nothing hides behind the root or the cap."
+      "space": "Echoes are summed in 3D. Tips and holes are taken as straight lines, the edges of a crack across the weld are less exact, and nothing hides behind the root or the cap.",
+      "clad": "The clad is taken as even metal, bonded all over. Its grain, its own loss and waves that change at the bond line are left out."
     },
     "interrupted": "No lateral wave: the surface between the probes is not flat.",
     "turned": "The weld is taken as ground flush, and a curved wall as flat.",
@@ -1561,6 +1572,7 @@
     "plotLabel": "Full-wave picture of group {{name}}",
     "seeIt": "See it in the full-wave view",
     "mute": {
+      "clad": "No full-wave run: the grid knows one metal only. Remove the clad to run it.",
       "skew": "No full-wave run: the probe is turned sideways. Set the skew to 0.",
       "noDensity": "No full-wave run: the density or a speed of the material is not known. Fill it in under Material.",
       "noSize": "No full-wave run: the size of the probe is not known. Fill it in under Probe and wedge.",
@@ -1612,6 +1624,7 @@
     "near": "Near the probe the strongest place can lie beside the middle of the beam.",
     "model": "Beam field in 3D, at the middle frequency only: no pulse, no echo of a flaw. Weld, cap and flaws are left out.",
     "none": {
+      "clad": "The part has a clad. This model knows one metal only.",
       "noBeams": "No beam to show. Choose a group with a probe and a beam.",
       "kind": "Not for this kind of probe or group: TFM, surface waves, curved and annular arrays.",
       "noSize": "The size of the element is missing.",
@@ -1928,6 +1941,13 @@
     "choose": "Choose a pipe size",
     "name": "Name of this size",
     "keep": "Keep this size"
+  },
+  "clad": {
+    "title": "Clad on the inside",
+    "metal": "Metal of the clad",
+    "none": "No clad",
+    "own": "Own values",
+    "text": "The clad is part of the wall thickness. The app takes it as even metal, fully bonded, with the speeds you type. Real austenitic clad has coarse grain: it is noisier and bends the beam more than shown. Measure the speeds on your own piece."
   },
   "weldMore": {
     "title": "Backing, buttering, repair, angle",

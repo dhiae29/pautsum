@@ -145,7 +145,7 @@ export function withRecord(
 }
 
 /** Parts of a project whose fields are read and set directly. */
-type Plain = 'part' | 'weld' | 'plan' | 'signal' | 'job' | 'access';
+type Plain = 'part' | 'weld' | 'clad' | 'plan' | 'signal' | 'job' | 'access';
 
 const isRecord = (top: string): top is RecordType => ['material', 'probe', 'wedge'].includes(top);
 
@@ -189,14 +189,15 @@ export function setField(project: Project, field: string, value: Value): Project
 
 /** Every field a section of this project has, in the order of the screen. */
 export function fieldsOf(project: Project, section: Section, index?: number): string[] {
-  const { part, weld } = project;
+  const { part, weld, clad } = project;
   const group = groupAt(project, index);
   const { probe = null, wedge = null } = group ?? {};
   const own = (group: string, o: object) =>
     Object.keys(o)
       .filter((k) => k !== 'kind')
       .map((k) => `${group}.${k}`);
-  if (section === 'part') return part.kind === 'profile' ? [] : own('part', PARTS[part.kind]);
+  if (section === 'part')
+    return [...(part.kind === 'profile' ? [] : own('part', PARTS[part.kind])), ...own('clad', clad ?? {})];
   if (section === 'weld') return weld ? own('weld', WELDS[weld.kind]) : [];
   if (section === 'material') return MATERIAL_FIELDS;
   if (section === 'flaws') {

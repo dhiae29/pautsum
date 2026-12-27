@@ -1,7 +1,7 @@
 import type { Point } from '@ultrasim/core';
 import { mul, size2, times, type Complex } from '../complex.ts';
 import { atInterface, type Medium } from '../interface.ts';
-import { meet, type Metal } from '../trace.ts';
+import { inClad, meet, type Metal } from '../trace.ts';
 import { DEG, type Wave } from '../waves.ts';
 
 /** A narrow strip of the probe face, so narrow that its sound spreads like that of a line. */
@@ -20,6 +20,8 @@ export interface Strip {
 export interface Scene {
   metal: Metal;
   part: Medium;
+  /** The metal beyond the bond line. Its loss is taken as that of the part. */
+  clad?: Medium | null;
   /** Wedge or water. null: the element lies on the part. */
   wedge: Medium | null;
   /** Reference direction into the part, length 1, near the probe. */
@@ -61,6 +63,10 @@ interface Sheet {
   /** For each ray x, z, w: x px + z pz + w is how far a point p lies beside it. Not a number: no ray. */
   beside: Float64Array;
   wave: Wave;
+  /** Only with a clad: the same leg after it crossed the bond line once and twice. */
+  more?: Sheet[];
+  /** Speed on this sheet, when it is not that of the part. */
+  own?: number;
 }
 export interface Fan {
   strip: Strip;
@@ -127,7 +133,7 @@ export function contactDirectivity(
  * between neighbouring rays.
  */
 export function fanOf(scene: Scene, strip: Strip, waves: readonly Wave[]): Fan {
-  const { metal, part, wedge, into, foot } = scene;
+  const { metal, part, clad = null, wedge, into, foot } = scene;
   const speed = (w: Wave) => (w === 'L' ? part.cL : part.cT);
   const first = waves[0] as Wave;
   const c = speed(first);
@@ -139,11 +145,17 @@ export function fanOf(scene: Scene, strip: Strip, waves: readonly Wave[]): Fan {
   }
   const step = new Float64Array(n);
   for (let k = 0; k + 1 < n; k++) step[k] = (launch[k + 1] as number) - (launch[k] as number);
-  const sheets = waves.map((wave): Sheet => ({
+  const sheet = (wave: Wave, own?: number): Sheet => ({
     rays: new Float64Array(n * F.count),
     step,
     beside: new Float64Array(3 * n).fill(NaN),
     wave,
+    ...(own && { own }),
+  });
+  // The first and the last piece of a leg lie in the part, the middle one in the clad.
+  const sheets = waves.map((wave): Sheet => ({
+    ...sheet(wave),
+    ...(clad && { more: [sheet(wave, wave === 'L' ? clad.cL : clad.cT), sheet(wave)] }),
   }));
   const ahead: Point = [into[1], -into[0]];
   const key = `${part.cL} ${part.cT}`;
@@ -195,30 +207,70 @@ export function fanOf(scene: Scene, strip: Strip, waves: readonly Wave[]): Fan {
       if (first === 'T' && angle < 0) amp = times(amp, -1);
     }
     let [farL, farT] = [0, 0];
+    let beyondBond = !!clad && inClad(metal, [x, z]);
     for (let leg = 0; leg < waves.length; leg++) {
       const wave = waves[leg] as Wave;
-      const v = speed(wave);
-      const hit = meet(metal.free, x, z, dx, dz);
-      const { rays, beside } = sheets[leg] as Sheet;
-      if (hit) beside.set([-dz, dx, dz * x - dx * z], 3 * k);
+      let here = beyondBond && clad ? clad : part;
+      let v = wave === 'L' ? here.cL : here.cT;
+      let hit = meet(metal.free, x, z, dx, dz);
+      const own = sheets[leg] as Sheet;
       const at = k * F.count;
-      rays[at + F.ax] = x;
-      rays[at + F.az] = z;
-      rays[at + F.dx] = dx;
-      rays[at + F.dz] = dz;
-      rays[at + F.length] = hit?.s ?? 0;
-      rays[at + F.time] = time;
-      rays[at + F.across] = across;
-      rays[at + F.re] = amp[0];
-      rays[at + F.im] = amp[1];
-      rays[at + F.farL] = farL;
-      rays[at + F.farT] = farT;
-      rays[at + F.wide] = wide / (wedge?.cL ?? c);
-      rays[at + F.ok] = hit ? 1 : 0;
-      rays[at + F.way] = way;
+      const keep = ({ rays, beside }: Sheet, length: number | null) => {
+        if (length !== null) beside.set([-dz, dx, dz * x - dx * z], 3 * k);
+        rays[at + F.ax] = x;
+        rays[at + F.az] = z;
+        rays[at + F.dx] = dx;
+        rays[at + F.dz] = dz;
+        rays[at + F.length] = length ?? 0;
+        rays[at + F.time] = time;
+        rays[at + F.across] = across;
+        rays[at + F.re] = amp[0];
+        rays[at + F.im] = amp[1];
+        rays[at + F.farL] = farL;
+        rays[at + F.farT] = farT;
+        rays[at + F.wide] = wide / (wedge?.cL ?? c);
+        rays[at + F.ok] = length === null ? 0 : 1;
+        rays[at + F.way] = way;
+      };
+      let piece = beyondBond ? 1 : 0;
+      const sheetOf = (i: number) => (i ? own.more?.[i - 1] : own);
+      for (let line = clad && meet(metal.bond, x, z, dx, dz); hit && line && line.s < hit.s;) {
+        keep(sheetOf(piece++) as Sheet, line.s);
+        const beyond = here === part ? (clad as Medium) : part;
+        const [from, was] = [here, v];
+        const through = table(`b ${[from, beyond].map((m) => [m.rho, m.cL, m.cT])} ${wave}`, (a) => {
+          const { amplitude } = atInterface(from, beyond, wave, Math.sin(a) / was, true);
+          return wave === 'L' ? amplitude.TL : amplitude.TT;
+        });
+        const straight = dx * line.nx + dz * line.nz;
+        const along = dx * -line.nz + dz * line.nx;
+        time += line.s / v;
+        across += line.s * v;
+        if (wave === 'L') farL += line.s;
+        else farT += line.s;
+        here = beyond;
+        beyondBond = !beyondBond;
+        v = wave === 'L' ? here.cL : here.cT;
+        const s2 = along * (v / was);
+        [x, z] = line.p;
+        // Past the critical angle nothing goes on. No leg crosses more than twice.
+        if (Math.abs(s2) >= 1 || !sheetOf(piece)) {
+          hit = null;
+          break;
+        }
+        const cos2 = Math.sqrt(1 - s2 * s2);
+        const T = through(Math.asin(Math.min(1, Math.abs(along))));
+        amp = times(mul(amp, T), Math.sqrt(cos2 / Math.abs(straight)));
+        dx = s2 * -line.nz + cos2 * Math.sign(straight) * line.nx;
+        dz = s2 * line.nx + cos2 * Math.sign(straight) * line.nz;
+        hit = meet(metal.free, x, z, dx, dz);
+        line = meet(metal.bond, x, z, dx, dz);
+      }
+      const last = sheetOf(piece);
+      if (last) keep(last, hit?.s ?? null);
       if (!hit || hit.role === 'side' || leg + 1 === waves.length) break;
       const next = waves[leg + 1] as Wave;
-      const out = speed(next);
+      const out = next === 'L' ? here.cL : here.cT;
       const deep = dx * hit.nx + dz * hit.nz;
       const side = Math.sign(deep);
       const [tx, tz] = [-hit.nz, hit.nx];
@@ -226,8 +278,8 @@ export function fanOf(scene: Scene, strip: Strip, waves: readonly Wave[]): Fan {
       const s2 = along * (out / v);
       if (Math.abs(s2) >= 1) break;
       const cos2 = Math.sqrt(1 - s2 * s2);
-      const back = table(`r ${key} ${wave}${next}`, (a) => {
-        const { amplitude } = atInterface({ ...part, rho: 1 }, null, wave, Math.sin(a) / v);
+      const back = table(`r ${here.cL} ${here.cT} ${wave}${next}`, (a) => {
+        const { amplitude } = atInterface({ ...here, rho: 1 }, null, wave, Math.sin(a) / v);
         return next === 'L' ? amplitude.RL : amplitude.RT;
       });
       const mirrored = (Math.sign(along) || 1) * side < 0;
@@ -266,7 +318,13 @@ export interface Arrival {
  * the amplitude follows from the distance of the two rays. A point can be met more than once, after a curved wall.
  */
 export function arrivalsAt(fan: Fan, leg: number, x: number, z: number, speed: number, into: Arrival[]) {
-  const { rays, step, beside, wave } = fan.sheets[leg] as Sheet;
+  const sheet = fan.sheets[leg] as Sheet;
+  onSheet(fan.strip, sheet, x, z, speed, into);
+  for (const s of sheet.more ?? []) onSheet(fan.strip, s, x, z, s.own ?? speed, into);
+}
+
+function onSheet(strip: Strip, sheet: Sheet, x: number, z: number, speed: number, into: Arrival[]) {
+  const { rays, step, beside, wave } = sheet;
   const n = step.length;
   const get = (i: number) => rays[i] as number;
   let before = NaN;
@@ -292,12 +350,12 @@ export function arrivalsAt(fan: Fan, leg: number, x: number, z: number, speed: n
     const bend = get(was + F.dx) * get(at + F.dz) - get(was + F.dz) * get(at + F.dx);
     const curve = (Math.abs(last * off) * Math.abs(bend)) / (2 * gap * speed);
     const opens = Math.sign(bend) === Math.sign(off - last) ? -1 : 1;
-    const tube = Math.sqrt((step[k - 1] as number) / gap) * fan.strip.width;
+    const tube = Math.sqrt((step[k - 1] as number) / gap) * strip.width;
     const dx = mix(F.dx);
     const dz = mix(F.dz);
     const l = Math.hypot(dx, dz);
     into.push({
-      strip: fan.strip,
+      strip,
       time:
         (get(was + F.time) + goWas / speed) * (1 - f) + (get(at + F.time) + go / speed) * f + opens * curve,
       re: mix(F.re) * tube,

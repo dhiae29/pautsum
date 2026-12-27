@@ -137,7 +137,7 @@ export const exportJson = (entries: Entry[]) =>
 /** Puts an outline in the place of the component. The weld goes, for it belongs to the old part. */
 export function putPart(part: Part): boolean {
   const { project, change } = useProject.getState();
-  const problem = change({ ...project, part, weld: null });
+  const problem = change({ ...project, part, weld: null, clad: null });
   if (problem) say(problemText(t, problem, usePrefs.getState().unit), true);
   else useUi.setState((s) => ({ selected: 'part', checks: false, fit: s.fit + 1 }));
   return !problem;

@@ -90,7 +90,9 @@ export type Trouble =
   /** Zones that are met more than a degree beside the angle that was asked for. */
   | { code: 'zoneOff'; count: number; worst: number }
   /** This part cannot be looked at along its weld, or scanned the way of the beam. */
-  | { code: 'notAlong' };
+  | { code: 'notAlong' }
+  /** This technique, side or turned beam is not worked out for a part with a clad. */
+  | { code: 'clad' };
 
 export interface GroupPlan {
   wave: Wave;
@@ -270,11 +272,12 @@ interface Setting {
   c: number;
   /** Speed in the wedge. Without one: that of the part, and no way through it. */
   c1: number;
+  clad: Project['clad'];
 }
 
 /** The legs of a ray that leaves the surface at an angle. */
 function legsFrom(
-  { section, group, wave, c, cL, cT }: Setting,
+  { section, group, wave, c, cL, cT, clad }: Setting,
   at: Stand,
   way: 1 | -1,
   skew: number,
@@ -290,6 +293,7 @@ function legsFrom(
     cL,
     cT,
     across: (sin * Math.sin(skew * DEG)) / c,
+    clad,
     legs: isPair(group.kind) || group.kind === 'through' ? 1 : group.legTo,
   });
 }
@@ -395,7 +399,8 @@ function settingOf(project: Project, group: Group): Setting | null {
   const surface = surfaceOf(section, group.face);
   if (!both || !surface) return null;
   const c = group.wave === 'L' ? both.cL : both.cT;
-  return { group, section, surface, wave: group.wave, ...both, c, c1: group.wedge?.velocity ?? c };
+  const { clad } = project;
+  return { group, section, surface, wave: group.wave, ...both, c, c1: group.wedge?.velocity ?? c, clad };
 }
 
 /** Rays between two neighbouring beams, both included: n + 1 of them, evenly spread over place and angle. */
@@ -415,8 +420,25 @@ export function raysBetween(project: Project, group: Group, a: Beam, b: Beam, n:
 export const planOnBlock = (block: Project, group: Group, beams: readonly Beam[]): GroupPlan =>
   planFree(block, group, beams);
 
+/** On a part with a clad: beams from the side of the part, in the plane of the drawing. */
+const knowsClad = (g: Group) =>
+  g.face === 'top' &&
+  !['tfm', 'zonal', 'tandem', 'through', 'surface'].includes(g.kind) &&
+  skewOf(g) === 0 &&
+  steerOf(g) === 0;
+
 /** The beams of a group from every place where its probe can stand. */
 export function planGroup(project: Project, group: Group): GroupPlan {
+  if (project.clad && !knowsClad(group))
+    return {
+      ...planFree(project, group),
+      shapes: [],
+      beams: [],
+      cone: null,
+      zone: null,
+      stand: null,
+      trouble: [{ code: 'clad' }],
+    };
   if (needsFlat(group)) {
     const across = inSeen(group);
     if (canLookAlong(project)) return planGroup(seenBy(project, group), across);

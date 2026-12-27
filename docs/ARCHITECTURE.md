@@ -46,7 +46,7 @@ Inside physics the folders use each other one way only: base files, then `beams`
 ```ts
 interface Project {
   format: 'ultrasim-project';
-  version: 10;
+  version: 11;
   name: string;
   part: Part;               // kind + parameters
   weld: Weld | null;

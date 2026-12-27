@@ -14,7 +14,7 @@ import {
 import { raysBetween, type Beam, type GroupPlan } from './beams.ts';
 import { nearestTo, standAt, surfaceOf } from '../surface.ts';
 import { deadZones } from '../tofd.ts';
-import type { Leg } from '../trace.ts';
+import { piecesOf, pointOn, type Leg } from '../trace.ts';
 import { DEG, pulseLength } from '../waves.ts';
 
 /** Cells over the weld and its heat-affected zone. */
@@ -95,12 +95,9 @@ export function beamWidth(beam: Beam, s: number, wavelength: number): number | n
 /** Place of a beam after a way s through the part. null: it has ended. */
 function at(legs: readonly Leg[], s: number): Point | null {
   let left = s;
-  for (const { a, b, length } of legs) {
-    if (left <= length) {
-      const t = left / length;
-      return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
-    }
-    left -= length;
+  for (const leg of legs) {
+    if (left <= leg.length) return pointOn(leg, left / leg.length);
+    left -= leg.length;
   }
   return null;
 }
@@ -236,12 +233,15 @@ function sweep(
   if (!a || !b) return;
   const before = (sum(one.slice(0, l)) + sum(two.slice(0, l))) / 2;
   const long = (a.length + b.length) / 2;
-  const on = (leg: Leg, t: number): Point => [
-    leg.a[0] + (leg.b[0] - leg.a[0]) * t,
-    leg.a[1] + (leg.b[1] - leg.a[1]) * t,
-  ];
-  const strip = (from: number, to: number) =>
-    to > from && fill(grid, [on(a, from), on(a, to), on(b, to), on(b, from)], see);
+  const strip = (from: number, to: number) => {
+    // A way that bends at the clad is filled in short pieces.
+    const n = a.via || b.via ? PIECES : 1;
+    const at = (i: number) => from + ((to - from) * i) / n;
+    for (let i = 0; to > from && i < n; i++) {
+      const [s, e] = [at(i), at(i + 1)];
+      fill(grid, [pointOn(a, s), pointOn(a, e), pointOn(b, e), pointOn(b, s)], see);
+    }
+  };
   const good = (t: number) => close(before + t * long);
   let from = 0;
   let was = good(0);
@@ -262,8 +262,21 @@ function sweep(
   if (was) strip(from, 1);
 }
 
-/** Where a straight way crosses a face: share of the way, share of the face, angle from the line square to it. */
-function cross(leg: Leg, edge: Edge): { s: number; t: number; angle: number }[] {
+/** Where a leg crosses a face: share of the way, share of the face, angle from the line square to it. */
+function cross(leg: Leg, edge: Edge): ReturnType<typeof crossLine> {
+  const pieces = piecesOf(leg);
+  const long = pieces.map(({ a, b }) => Math.hypot(b[0] - a[0], b[1] - a[1]));
+  const whole = long.reduce((sum, l) => sum + l, 0);
+  let before = 0;
+  return pieces.flatMap((piece, i) => {
+    const l = long[i] as number;
+    const hits = crossLine(piece, edge).map((h) => ({ ...h, s: (before + h.s * l) / whole }));
+    before += l;
+    return hits;
+  });
+}
+
+function crossLine(leg: Pick<Leg, 'a' | 'b'>, edge: Edge): { s: number; t: number; angle: number }[] {
   const [dx, dz] = [leg.b[0] - leg.a[0], leg.b[1] - leg.a[1]];
   const l = Math.hypot(dx, dz);
   const arc = edge.bulge === 0 ? null : arcOf(edge);

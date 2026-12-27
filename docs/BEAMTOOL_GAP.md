@@ -12,10 +12,10 @@ Source: the vendor product page (eclipsescientific.com/beamtool.html), read on 2
 | 6 | Zonal weld solver (ZONAL add-on) | Missing | Paid add-on at vendor. Later |
 | 7 | High temperature add-on (beam deflection, gradient) | Missing | Later |
 | 8 | Lap joint and nozzle piece templates | Yes: nozzle and lap joint | Air gap between the plates (decision 106) |
-| 9 | Dissimilar weld material, clad layers, double-J, square caps | Dissimilar, double-J and square caps yes (decision 97); clad missing | Clad needs a physics choice from the owner |
+| 9 | Dissimilar weld material, clad layers, double-J, square caps | Dissimilar, double-J and square caps yes (decision 97); clad on the inside yes (decision 216) | Done |
 | 10 | Report: copy to Word, custom templates, drawing sets | Partly: PNG, CSV, print to PDF, Word file and templates (decisions 105, 109) | Drawing sets later |
 | 11 | Dual phased-array probe support | Yes: dual-linear and dual-matrix probe kinds in the library, pitch-catch group | Done |
 | 12 | Pitch-catch on phased array | Pitch-catch yes (SPEC E) | Done |
 | 13 | Educational sound propagation views | Partly (full-wave animation, lessons) | Done in part |
 
-Open: the clad part of item 9 needs a physics choice from the owner (two materials in one ray path). Items 1, 2, 6, 7, 10 are larger and need their own plan.
+Open: items 1, 2, 6, 7, 10 are larger and need their own plan.

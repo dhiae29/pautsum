@@ -1,6 +1,6 @@
 import type { Group, Point } from '@ultrasim/core';
 import { mul, sub, times, turn, type Complex } from '../complex.ts';
-import type { Arrival, Fan } from '../beams/fan.ts';
+import type { Arrival, Fan, Scene } from '../beams/fan.ts';
 import {
   acrossAt,
   arriving,
@@ -14,7 +14,8 @@ import {
   type Firing,
 } from '../beams/field.ts';
 import { filterAt, squareAt } from '../pulser.ts';
-import { faceEcho, holeChanged, holeScatter, tipScatter, type Solid } from '../scatter.ts';
+import { bondEcho, faceEcho, holeChanged, holeScatter, tipScatter, type Solid } from '../scatter.ts';
+import { inClad } from '../trace.ts';
 import type { Wave } from '../waves.ts';
 
 /**
@@ -296,6 +297,8 @@ export interface Wall {
   p: Point;
   n: Point;
   size: number;
+  /** Not a free wall but the bond line of a clad. n: towards the part. */
+  bond?: true;
 }
 
 /** A pair of sending and receiving probe on the part, with the rays of both. */
@@ -545,6 +548,58 @@ export const anyPair: Pairs = () => true;
  * middle. The sum over all walls then holds both directions of travel.
  */
 export const wallPair: Pairs = (i, j) => i === j || i === j + 1;
+/** The bond line throws back only what comes from the same side: on the same leg. */
+const sameLeg: Pairs = (i, j) => i === j;
+
+/** An echo is counted with the density of the part. In the clad its own density takes that place. */
+const weighed = (s: Spot, { part }: Scene, { rho }: { rho: number }): Spot =>
+  rho === part.rho ? s : { ...s, back: (a, b, f) => s.back(a, b, f).map((v) => times(v, rho / part.rho)) };
+const metalOn = (scene: Scene, p: Point) => (scene.clad && inClad(scene.metal, p) ? scene.clad : scene.part);
+
+/** A flaw through the bond line, as one piece in each metal. */
+function inEach(r: Reflector, { metal, clad }: Scene): Reflector[] {
+  if (!clad || (r.kind !== 'face' && r.kind !== 'side')) return [r];
+  const deep = inClad(metal, r.a);
+  if (deep === inClad(metal, r.b)) return [r];
+  let [lo, hi] = [0, 1];
+  const at = (t: number): Point => [r.a[0] + t * (r.b[0] - r.a[0]), r.a[1] + t * (r.b[1] - r.a[1])];
+  for (let i = 0; i < 40; i++) {
+    const t = (lo + hi) / 2;
+    if (inClad(metal, at(t)) === deep) lo = t;
+    else hi = t;
+  }
+  const p = at(lo);
+  return r.kind === 'face'
+    ? [
+        { ...r, b: p, tipB: false },
+        { ...r, a: p, tipA: false },
+      ]
+    : [
+        { ...r, b: p },
+        { ...r, a: p },
+      ];
+}
+
+/** A piece of the bond line, struck from above or from below. */
+function bondSpot(scene: Scene, wave: Wave, { p, n, size }: Wall): Spot {
+  return {
+    p,
+    half: Infinity,
+    y: 0,
+    back(a, b, f) {
+      const { part } = scene;
+      const clad = scene.clad ?? part;
+      const [from, beyond] = a.dx * n[0] + a.dz * n[1] < 0 ? [part, clad] : [clad, part];
+      const k = mul(bondEcho(from, beyond, wave, dirOf(a), dirOf(b), n), [
+        0,
+        ((size / 2) * from.rho) / part.rho,
+      ]);
+      const along = (v: Way) => (v.dz * n[0] - v.dx * n[1]) / speed(from, wave);
+      const turns = (along(a) + along(b)) * Math.PI * size;
+      return Array.from(f, (hz) => times(k, Math.abs(turns * hz) < 1e-6 ? hz : Math.sin(turns * hz) / turns));
+    },
+  };
+}
 
 function addEchoes(
   ears: Ears,
@@ -639,9 +694,16 @@ export function flawEchoes(
   half: number,
   memo: Memo,
 ) {
-  const solid = ears.tx.scene.part;
+  const { scene } = ears.tx;
   const heard = reflectors
-    .flatMap((r) => spotsOf(r, solid, [ears.wave, ears.wave], ears.pulse.f0, half))
+    .flatMap((r) => inEach(r, scene))
+    .flatMap((r) => {
+      const at: Point = 'at' in r ? r.at : [(r.a[0] + r.b[0]) / 2, (r.a[1] + r.b[1]) / 2];
+      const solid = metalOn(scene, at);
+      return spotsOf(r, solid, [ears.wave, ears.wave], ears.pulse.f0, half).map((s) =>
+        weighed(s, scene, solid),
+      );
+    })
     .map((s) => hear(ears, s));
   addEchoes(ears, shots, traces, heard, anyPair, memo);
 }
@@ -654,10 +716,13 @@ export function wallEchoes(
   walls: readonly Wall[],
   memo: Memo,
 ) {
-  const solid = ears.tx.scene.part;
-  const heard = walls.map((w) =>
-    hear(ears, faceSpot(solid, [ears.wave, ears.wave], w.p, w.n, w.size, Infinity)),
-  );
+  const { scene } = ears.tx;
+  const heard = walls.map((w) => {
+    if (w.bond) return hear(ears, bondSpot(scene, ears.wave, w));
+    const solid = metalOn(scene, w.p);
+    const spot = faceSpot(solid, [ears.wave, ears.wave], w.p, w.n, w.size, Infinity);
+    return hear(ears, weighed(spot, scene, solid));
+  });
   const middle = Float64Array.of(ears.pulse.f0);
   shots.forEach((shot, b) => {
     const strength = heard.map(({ tx, rx }) => {
@@ -671,9 +736,13 @@ export function wallEchoes(
       const a = top(ears.tx, tx, shot.tx);
       return rx === tx ? a * a : a * top(ears.rx, rx, shot.rx);
     });
-    const least = 1e-3 * Math.max(...strength);
-    const loud = heard.filter((_, i) => (strength[i] as number) > least);
-    addEchoes(ears, [shot], [traces[b] as Trace], loud, wallPair, memo);
+    // Told against the free walls alone: the bond line must not change which of them count.
+    const least = 1e-3 * Math.max(...strength.filter((_, i) => !walls[i]?.bond));
+    const loud = (bond: boolean) =>
+      heard.filter((_, i) => (strength[i] as number) > least && !!walls[i]?.bond === bond);
+    addEchoes(ears, [shot], [traces[b] as Trace], loud(false), wallPair, memo);
+    const bond = loud(true);
+    if (bond.length) addEchoes(ears, [shot], [traces[b] as Trace], bond, sameLeg, memo);
   });
 }
 /** Height of the envelope at each sample. */

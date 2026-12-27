@@ -105,7 +105,7 @@ export function wallsOf(section: Section, from: readonly Point[], far: number, s
   const free = [...section.solids.flat(), ...section.welds.flat()].filter((e) => e.role !== 'fusion');
   const cutEnds = free.filter((e) => e.role === 'side').flatMap((e) => [e.a, e.b]);
   const walls: Wall[] = [];
-  const add = (p: Point, n: Point, size: number) => {
+  const add = (p: Point, n: Point, size: number, bond: boolean) => {
     if (from.every((q) => Math.hypot(p[0] - q[0], p[1] - q[1]) > far)) return;
     const edge = Math.min(1, ...cutEnds.map((q) => Math.hypot(p[0] - q[0], p[1] - q[1]) / 15e-3));
     const rim = Math.min(
@@ -113,9 +113,9 @@ export function wallsOf(section: Section, from: readonly Point[], far: number, s
       Math.max(...from.map((q) => far - Math.hypot(p[0] - q[0], p[1] - q[1]))) / (0.15 * far),
     );
     const soft = (t: number) => 0.5 - 0.5 * Math.cos(Math.PI * t);
-    walls.push({ p, n, size: size * soft(edge) * soft(rim) });
+    walls.push({ p, n, size: size * soft(edge) * soft(rim), ...(bond && { bond }) });
   };
-  const along = (e: Edge) => {
+  const along = (e: Edge, bond = false) => {
     if (e.role === 'side') return;
     if (e.bulge === 0) {
       const [dx, dz] = [e.b[0] - e.a[0], e.b[1] - e.a[1]];
@@ -123,7 +123,7 @@ export function wallsOf(section: Section, from: readonly Point[], far: number, s
       const n = Math.ceil(l / step);
       for (let i = 0; i < n; i++) {
         const t = (i + 0.5) / n;
-        add([e.a[0] + t * dx, e.a[1] + t * dz], [dz / l, -dx / l], l / n);
+        add([e.a[0] + t * dx, e.a[1] + t * dz], [dz / l, -dx / l], l / n, bond);
       }
       return;
     }
@@ -132,10 +132,11 @@ export function wallsOf(section: Section, from: readonly Point[], far: number, s
     for (let i = 0; i < n; i++) {
       const t = start + ((i + 0.5) / n) * sweep;
       const out: Point = [Math.cos(t), Math.sin(t)];
-      add([c[0] + r * out[0], c[1] + r * out[1]], out, (Math.abs(sweep) * r) / n);
+      add([c[0] + r * out[0], c[1] + r * out[1]], out, (Math.abs(sweep) * r) / n, bond);
     }
   };
-  free.forEach(along);
+  for (const e of free) along(e);
+  for (const e of section.bond ?? []) along(e, true);
   return walls;
 }
 
@@ -218,7 +219,8 @@ function levelWall(section: Section, group: Group, beam: Beam): number | null {
  */
 function spaceOf(project: Project, group: Group, plan: GroupPlan): Space[] | Mute | null {
   const turned = skewOf(group) !== 0 || steerOf(group) !== 0;
-  if ((!turned && !canSkewBeam(group)) || group.kind === 'surface') return null;
+  // A matrix probe on a clad part keeps its beam in the plane (planGroup), where the bond line is known.
+  if ((!turned && !canSkewBeam(group)) || group.kind === 'surface' || project.clad) return null;
   if (focusesDeep(group) || scansBeam(group)) return 'skew';
   const section = sectionOf(project);
   const surface = surfaceOf(section, group.face);
@@ -305,6 +307,7 @@ function nearBends(walls: Wall[], angle: number, { ahead }: Stand3): Wall[] {
 const blockOf = (project: Project): Project =>
   ({
     ...project,
+    clad: null,
     access: OPEN_ACCESS,
     part: { kind: 'plate', thickness: 3, width: 12 },
     weld: {
@@ -523,12 +526,12 @@ export interface Ready {
 
 /** Everything in the project that the walls and the reference depend on. */
 export function readyKey(project: Project, index: number): string {
-  const { part, weld, material, signal } = project;
+  const { part, weld, clad, material, signal } = project;
   const group = Object.entries(project.groups[index] as Group).filter(
     ([k]) => !/^(gain|gate|name|rectify|lateral)/.test(k),
   );
   const disc = signal.correction === 'dgs' && signal.disc;
-  return JSON.stringify([part, weld, material, signal.hole, disc, group]);
+  return JSON.stringify([part, weld, clad, material, signal.hole, disc, group]);
 }
 
 /** Walls, lateral wave and reference hole of one group. A word instead: there are no signals, and this is why. */

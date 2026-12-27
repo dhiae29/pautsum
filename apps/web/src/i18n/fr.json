@@ -207,6 +207,10 @@
     "part.setback": "Retrait du bout du tube",
     "part.socketDepth": "Profondeur de l’emboîtement",
     "part.socketGap": "Jeu au fond de l’emboîtement",
+    "clad.thickness": "Épaisseur du placage",
+    "clad.cL": "Placage : vitesse des ondes L",
+    "clad.cT": "Placage : vitesse des ondes T",
+    "clad.density": "Placage : masse volumique",
     "weld.bevel": "Angle du chanfrein",
     "weld.bevelBack": "Angle du chanfrein, deuxième côté",
     "weld.rootGap": "Écartement des bords",
@@ -447,7 +451,10 @@
     "backingNotFlat": "Une latte support demande une racine plane et de niveau : pas de défaut d’alignement, pas d’angle entre les tôles, ni courbe ni pente sur sa largeur",
     "backingTooNarrow": "La latte support est plus étroite que la racine",
     "repairTooDeep": "La réparation peut être aussi profonde que la moitié de sa largeur et doit laisser de la paroi",
-    "repairOutside": "La réparation n’est pas sur la pièce"
+    "repairOutside": "La réparation n’est pas sur la pièce",
+    "cladPart": "Un placage demande une paroi d’épaisseur constante : une tôle ou un tube droit",
+    "cladTooThick": "Le placage doit être plus mince que la paroi",
+    "cladStep": "Un placage demande une paroi de niveau : pas de défaut d’alignement ni d’angle entre les tôles"
   },
   "read": {
     "tooLarge": "Non ouvert : le fichier est trop gros pour un projet",
@@ -537,6 +544,8 @@
     "rangeShortDo": "Une porte ou un demi-bond compté finit à {{need}}. Prenez une plage au moins aussi longue, ou 0",
     "notAlong": "Cette pièce ne peut pas être balayée ainsi",
     "notAlongDo": "Un faisceau le long de la soudure, ou un balayage dans le sens du faisceau, demande une soudure bout à bout ou une paroi sans soudure",
+    "clad": "Pas calculé sur une pièce plaquée",
+    "cladDo": "Avec un placage, le traducteur doit être sur le métal de base (dessus), sans rotation. Le tandem, le zonal, la transmission, les ondes de surface et la TFM ne sont pas calculés. Changez le groupe ou enlevez le placage sous Pièce",
     "zoneFar_one": "Une zone n’a pas de faisceau",
     "zoneFar_other": "{{count}} zones n’ont pas de faisceau",
     "zoneFar_many": "{{count}} zones n’ont pas de faisceau",
@@ -557,6 +566,7 @@
     "old": "Ancienne image. La nouvelle arrive.",
     "noGroup": "Les signaux demandent un groupe : un traducteur avec ses faisceaux. Créez-en un sous Groupes ou partez d’un modèle.",
     "mute": {
+      "clad": "Pas de signaux : ceci n’est pas calculé pour une pièce plaquée.",
       "skew": "Pas de signaux : ici, le modèle ne peut pas suivre un faisceau qui part de côté. Il lui faut une surface et une paroi opposée planes, pas de focalisation dynamique, et un balayage perpendiculaire au faisceau. Mettez l’orientation à 0, ou changez ces points.",
       "noDensity": "Pas de signaux : la masse volumique ou une vitesse du matériau n’est pas connue. Remplissez-la sous Matériau.",
       "noSize": "Pas de signaux : la fréquence ou la taille du traducteur n’est pas connue. Remplissez-la sous Traducteur et sabot.",
@@ -570,7 +580,8 @@
       "exitPoint": "Seul le point d’émergence du traducteur est connu : il est pris comme une face plane à cet endroit.",
       "dual": "L’angle de toit du traducteur double n’est pas connu : il est pris comme un seul traducteur.",
       "loss": "Pas de valeurs de pertes pour ce matériau : la pièce n’absorbe rien.",
-      "space": "Les échos sont additionnés en 3D. Les pointes et les trous sont pris comme des lignes droites, les bords d’une fissure en travers de la soudure sont moins exacts, et rien ne se cache derrière la racine ou la surépaisseur."
+      "space": "Les échos sont additionnés en 3D. Les pointes et les trous sont pris comme des lignes droites, les bords d’une fissure en travers de la soudure sont moins exacts, et rien ne se cache derrière la racine ou la surépaisseur.",
+      "clad": "Le placage est pris comme un métal homogène, lié partout. Son grain, ses propres pertes et les ondes converties à la liaison ne sont pas comptés."
     },
     "interrupted": "Pas d’onde latérale : la surface entre les traducteurs n’est pas plane.",
     "turned": "La soudure est prise comme arasée et une paroi courbe comme plane.",
@@ -1575,6 +1586,7 @@
     "plotLabel": "Image d’onde complète du groupe {{name}}",
     "seeIt": "Le voir dans la vue d’onde complète",
     "mute": {
+      "clad": "Pas de calcul d’onde complète : la grille ne connaît qu’un métal. Enlevez le placage pour le lancer.",
       "skew": "Pas d’onde complète : le traducteur est tourné de côté. Mettez l’orientation à 0.",
       "noDensity": "Pas d’onde complète : la masse volumique ou une vitesse du matériau n’est pas connue. Remplissez-la sous Matériau.",
       "noSize": "Pas d’onde complète : la taille du traducteur n’est pas connue. Remplissez-la sous Traducteur et sabot.",
@@ -1626,6 +1638,7 @@
     "near": "Près du traducteur, l’endroit le plus fort peut être à côté du milieu du faisceau.",
     "model": "Champ du faisceau en 3D, à la fréquence centrale seulement : ni impulsion, ni écho de défaut. La soudure, la surépaisseur et les défauts ne sont pas pris en compte.",
     "none": {
+      "clad": "La pièce a un placage. Ce modèle ne connaît qu’un métal.",
       "noBeams": "Aucun faisceau à montrer. Choisissez un groupe avec un traducteur et un faisceau.",
       "kind": "Pas pour ce type de traducteur ou de groupe : TFM, ondes de surface, réseaux courbes et annulaires.",
       "noSize": "La taille de l’élément manque.",
@@ -1943,6 +1956,13 @@
     "choose": "Choisir une taille de tube",
     "name": "Nom de cette taille",
     "keep": "Garder cette taille"
+  },
+  "clad": {
+    "title": "Placage à l’intérieur",
+    "metal": "Métal du placage",
+    "none": "Pas de placage",
+    "own": "Valeurs propres",
+    "text": "Le placage fait partie de l’épaisseur de paroi. L’application le prend comme un métal homogène, entièrement lié, avec les vitesses que vous tapez. Un vrai placage austénitique a un gros grain : il fait plus de bruit et dévie plus le faisceau que montré. Mesurez les vitesses sur votre propre pièce."
   },
   "weldMore": {
     "title": "Support, beurrage, réparation, angle",

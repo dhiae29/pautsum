@@ -547,3 +547,22 @@ What this says and does not say:
 - At 45° the printed focus fits, so the focus alone does not explain the 3 to 4.2 dB at 50 to 60° beyond the focus. These beams are steered away from the 30° the wedge gives by itself. The cause is open. The owner's readings, with a known set-up, must decide.
 - The comparison now looks for the highest echo, as an inspector does. At the same depth, beyond the focus, that reads up to 2 dB more than a hole on the axis, mostly because the highest echo then has a shorter sound path.
 - The reference hole of the app (DAC, TCG, ACG, block holes) is now moved across the beam to its highest echo as well, at the same sound path (decision 211). The place is found with the sound field at seven frequencies, the echo is worked out there. Against a plain search in steps of 0.25 mm on the plate template with a strongly focused beam (28 elements, focus 20 mm): within 0.15 dB from 8 mm path on. At 6 mm and 45° the beam has two tops and the lower one is taken: 3.2 dB too low. An immersion probe: 0.7 dB too low at worst. Tried on six templates and one focused group: up to 0.5 dB at 20 mm path, up to 0.2 dB from 30 mm on; closer to the probe a focused group changes by up to 3.4 dB.
+
+## Clad on the inside (2026-12-27)
+
+Tests: `packages/core/test/clad.test.ts`, `packages/physics/test/clad.test.ts`. Model: both metals even and fully bonded. The way through and back at the bond line comes from the same solver as every interface (PHYSICS.md 2.1), with both metals held together.
+
+| What | Result |
+|---|---|
+| Place, length and angle of both legs by Snell's law by hand: L at 0 and 45°, T at 45, 60 and 70° | within 1e-9 m and 1e-6° |
+| Pipe cut across: r sin(angle) / c stays the same on each circle | within 1e-9 |
+| Bond line with nothing behind it, against the echo of a free face: L at 0, 30, 60°, T at 0, 20, 50° | the same within 1e-6 |
+| Bond line struck squarely: energy ((Z1 - Z2) / (Z1 + Z2))² | within 1e-12 |
+| A clad with the numbers of the base metal: walls, holes and cracks against no clad | walls within 1e-4, flaws within 1e-6 |
+| Back wall and a hole in a clad with other density: 4 Z1 Z2 / (Z1 + Z2)² of those without | within 0.05 dB |
+| Echo of the bond line: (Z2 - Z1) / (Z2 + Z1) of a free wall at that depth | within 0.05 dB |
+| Time of the back wall: 2 (d1 / c1 + d2 / c2) by hand | within 0.05 µs |
+
+Known limits: no grain noise and no bending of the beam by the grain, which are strong in real austenitic clad; the loss of the clad is that of the base metal; waves that change at the bond line are left out. A crack through the bond line is cut there: seen edge-on by a 0° beam its very weak echo moves by 0.8 % for that reason alone.
+
+Not checked: a real clad block.

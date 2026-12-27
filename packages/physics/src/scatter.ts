@@ -1,5 +1,5 @@
 import { conj, div, mul, plus, rootOf, sub, times, turn, type Complex } from './complex.ts';
-import { atInterface } from './interface.ts';
+import { atInterface, type Medium } from './interface.ts';
 import { DEG, type Wave } from './waves.ts';
 
 /** The two speeds of a solid. */
@@ -307,6 +307,44 @@ export function faceEcho(
   // Axes that are mirrored turn a shear wave round. With one shear wave the product turns with it.
   const sign = waveA === waveB ? 1 : -s;
   return times(plus(times(ux, force[0]), times(uz, force[1])), sign);
+}
+
+/**
+ * What a piece of a flat bond between two metals gives back, by the same rule: of the wave that arrives along `a` the
+ * share R goes back as the same wave (atInterface, both metals held together), and the reciprocity integral over the
+ * movement u and the force F of that wave is u_R F_b - F_R u_b (Auld 1979). With a free face behind it this is faceEcho
+ * at the mirror angle: 2 cL when struck squarely. n: normal of the bond. 0 when both waves come from different sides.
+ */
+export function bondEcho(
+  from: Medium,
+  beyond: Medium | null,
+  wave: Wave,
+  a: readonly [number, number],
+  b: readonly [number, number],
+  n: readonly [number, number],
+): Complex {
+  const side = a[0] * n[0] + a[1] * n[1] > 0 ? 1 : -1;
+  const [nx, nz] = [n[0] * side, n[1] * side];
+  const deep = Math.min(1, a[0] * nx + a[1] * nz);
+  const bz = b[0] * nx + b[1] * nz;
+  if (bz <= 0) return [0, 0];
+  const s = Math.sign(a[0] * nz - a[1] * nx) || 1;
+  const sin = Math.sqrt(1 - deep * deep);
+  const { amplitude } = atInterface(from, beyond, wave, sin / speed(from, wave), true);
+  const bx = (b[0] * nz - b[1] * nx) * s;
+  const force = (x: number, z: number): [number, number] => {
+    const u = moves(wave, x, z);
+    const { cL, cT } = from;
+    return wave === 'L'
+      ? [(2 * cT * cT * z * x) / cL, (cL * cL - 2 * cT * cT + 2 * cT * cT * z * z) / cL]
+      : [cT * (z * u[0] + u[1] * x), 2 * cT * z * u[1]];
+  };
+  const [u, F] = [moves(wave, sin, -deep), force(sin, -deep)];
+  const [ub, Fb] = [moves(wave, bx, bz), force(bx, bz)];
+  return times(
+    wave === 'L' ? amplitude.RL : amplitude.RT,
+    u[0] * Fb[0] + u[1] * Fb[1] - F[0] * ub[0] - F[1] * ub[1],
+  );
 }
 
 export type Vector = readonly [number, number, number];

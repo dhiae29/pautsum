@@ -1,4 +1,4 @@
-import { arcOf, fusedOf, type Edge, type Point, type Role, type Section } from '@ultrasim/core';
+import { arcOf, fusedOf, type Edge, type Point, type Project, type Role, type Section } from '@ultrasim/core';
 import { atInterface } from './interface.ts';
 import { DEG, type Wave } from './waves.ts';
 
@@ -24,6 +24,8 @@ export interface Metal {
   free: Fast[];
   /** Where weld and plate are one. Sound passes; a lack of fusion would lie here. */
   fused: Edge[];
+  /** Between the part and its clad. Empty: no clad. */
+  bond: Fast[];
 }
 
 const memo = new WeakMap<Section, Metal>();
@@ -31,10 +33,16 @@ export function metalOf(section: Section): Metal {
   let metal = memo.get(section);
   if (!metal) {
     const free = [...section.solids.flat(), ...section.welds.flat()].filter((e) => e.role !== 'fusion');
-    metal = { free: free.map(fast), fused: fusedOf(section) };
+    metal = { free: free.map(fast), fused: fusedOf(section), bond: (section.bond ?? []).map(fast) };
     memo.set(section, metal);
   }
   return metal;
+}
+
+/** Does a place lie in the clad? Below the bond line, or inside it when it is round. */
+export function inClad({ bond }: Pick<Metal, 'bond'>, [x, z]: Point): boolean {
+  const [e] = bond;
+  return !!e && (e.r === 0 ? z > e.az : Math.hypot(x - e.cx, z - e.cz) < e.r);
 }
 
 const fast = (e: Edge, index: number): Fast => {
@@ -63,7 +71,33 @@ export interface Leg {
   /** Angle to the surface that ends this leg, degrees from its normal. */
   angle: number;
   end: Role;
+  /** Where it crosses the bond line and bends a little. */
+  via?: Point[];
+  /** The wall at its end is the clad. */
+  clad?: true;
 }
+
+/** The straight pieces of a leg. */
+export function piecesOf({ a, b, via = [] }: Pick<Leg, 'a' | 'b' | 'via'>): { a: Point; b: Point }[] {
+  const all = [a, ...via, b];
+  return all.slice(1).map((to, i) => ({ a: all[i] as Point, b: to }));
+}
+
+/** The place after a share of the leg, 0 to 1. A little more than 1 runs on past its end. */
+export function pointOn(leg: Pick<Leg, 'a' | 'b' | 'via'>, share: number): Point {
+  const pieces = piecesOf(leg).map((p) => ({ ...p, l: Math.hypot(p.b[0] - p.a[0], p.b[1] - p.a[1]) }));
+  let left = share * pieces.reduce((sum, p) => sum + p.l, 0);
+  let i = 0;
+  while (i + 1 < pieces.length && left > (pieces[i] as { l: number }).l)
+    left -= (pieces[i++] as { l: number }).l;
+  const { a, b, l } = pieces[i] as (typeof pieces)[number];
+  const t = l && left / l;
+  return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+}
+
+/** The speeds at the wall that ends a leg. */
+export const speedsAt = ({ material, clad }: Pick<Project, 'material' | 'clad'>, leg: Pick<Leg, 'clad'>) =>
+  leg.clad && clad ? clad : material;
 
 export interface Ray {
   from: Point;
@@ -77,6 +111,8 @@ export interface Ray {
   legs: number;
   /** Wave of each leg. Left out: the same on all. */
   waves?: readonly Wave[];
+  /** Speeds of the clad, when the part has one. */
+  clad?: { cL: number; cT: number } | null;
 }
 
 const NEAR = 1e-7;
@@ -120,31 +156,56 @@ export function meet(free: Fast[], x: number, z: number, dx: number, dz: number)
 
 /**
  * Follows a ray from wall to wall. At each wall the slowness along the wall stays the same, for the same wave and for
- * the other one (Snell's law, PHYSICS.md 1). A ray that reaches the cut end of the drawn piece stops there.
+ * the other one (Snell's law, PHYSICS.md 1). A ray that reaches the cut end of the drawn piece stops there. At the bond
+ * line of a clad it goes on as the same wave, bent by the same law.
  */
-export function trace({ free }: Metal, ray: Ray): Leg[] {
-  const { cL, cT, across = 0 } = ray;
+export function trace(metal: Metal, ray: Ray): Leg[] {
+  const { free, bond } = metal;
+  const { across = 0, clad } = ray;
+  let deep = !!clad && inClad(metal, ray.from);
+  const speed = (w: Wave) => (deep && clad ? clad : ray)[w === 'L' ? 'cL' : 'cT'];
   const legs: Leg[] = [];
   let [x, z] = ray.from;
   let [dx, dz] = ray.dir;
   for (let i = 0; i < ray.legs; i++) {
     const wave = ray.waves?.[i] ?? ray.wave;
-    const c = wave === 'L' ? cL : cT;
-    const flat = Math.sqrt(1 / (c * c) - across * across);
-    const hit = meet(free, x, z, dx, dz);
+    const start: Point = [x, z];
+    const via: Point[] = [];
+    let before = 0;
+    let c = speed(wave);
+    let flat = Math.sqrt(1 / (c * c) - across * across);
+    let hit = meet(free, x, z, dx, dz);
+    for (let line = clad && meet(bond, x, z, dx, dz); hit && line && line.s < hit.s;) {
+      before += line.s / (flat * c);
+      deep = !deep;
+      const along = flat * (dx * -line.nz + dz * line.nx);
+      c = speed(wave);
+      flat = Math.sqrt(1 / (c * c) - across * across);
+      const on = Math.sign(dx * line.nx + dz * line.nz) * Math.sqrt(flat * flat - along * along);
+      // Past the critical angle nothing goes on.
+      if (!on) return legs;
+      via.push(line.p);
+      [x, z] = line.p;
+      dx = (along * -line.nz + on * line.nx) / flat;
+      dz = (along * line.nx + on * line.nz) / flat;
+      hit = meet(free, x, z, dx, dz);
+      line = meet(bond, x, z, dx, dz);
+    }
     if (!hit) return legs;
     const straight = flat * (dx * hit.nx + dz * hit.nz);
     legs.push({
-      a: [x, z],
+      a: start,
       b: hit.p,
       wave,
-      length: hit.s / (flat * c),
+      length: before + hit.s / (flat * c),
       angle: Math.acos(Math.min(1, Math.abs(straight) * c)) / DEG,
       end: hit.role,
+      ...(via.length && { via }),
+      ...(deep && { clad: true as const }),
     });
     if (hit.role === 'side' || i + 1 === ray.legs) return legs;
     const next = ray.waves?.[i + 1] ?? ray.wave;
-    const out = next === 'L' ? cL : cT;
+    const out = speed(next);
     // Along the wall, and back from it.
     const along = flat * (dx * -hit.nz + dz * hit.nx);
     const q2 = 1 / (out * out) - across * across - along * along;

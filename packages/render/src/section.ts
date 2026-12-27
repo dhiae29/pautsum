@@ -217,7 +217,7 @@ export function drawSection(
   color: Colors,
   selected: string,
 ) {
-  const { solids, welds, haz, butter, repair } = sectionOf(project);
+  const { solids, welds, haz, butter, repair, bond } = sectionOf(project);
   const shape = (loops: readonly Edge[][]) => {
     const p = new Path2D();
     for (const loop of loops) trace(p, v, loop);
@@ -252,6 +252,31 @@ export function drawSection(
   }
   g.stroke(weld);
   if (butter) g.stroke(shape(butter));
+  if (bond) drawClad(g, v, bond, shape([...solids, ...welds]), color);
+}
+
+/** The clad as a shade over all metal beyond the bond line, weld and part alike. */
+function drawClad(g: CanvasRenderingContext2D, v: View, bond: readonly Edge[], metal: Path2D, color: Colors) {
+  const [line] = bond as [Edge];
+  const [x, y] = toScreen(v, line.a);
+  const area = new Path2D();
+  if (line.bulge === 0) area.rect(x, y, (line.b[0] - line.a[0]) * v.scale, 1e5);
+  else {
+    const { c, r } = arcOf(line);
+    area.arc(...toScreen(v, c), r * v.scale, 0, 2 * Math.PI);
+  }
+  g.save();
+  g.clip(metal);
+  g.globalAlpha = 0.25;
+  g.fillStyle = color('accent');
+  g.fill(area);
+  g.globalAlpha = 1;
+  g.lineWidth = 1.25;
+  g.strokeStyle = color('ink');
+  const edge = new Path2D();
+  trace(edge, v, bond);
+  g.stroke(edge);
+  g.restore();
 }
 
 export function drawDimensions(g: CanvasRenderingContext2D, list: Dimension[], color: Colors) {

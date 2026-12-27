@@ -31,7 +31,10 @@ export type Reason =
   | 'backingNotFlat'
   | 'backingTooNarrow'
   | 'repairTooDeep'
-  | 'repairOutside';
+  | 'repairOutside'
+  | 'cladPart'
+  | 'cladTooThick'
+  | 'cladStep';
 
 export class Impossible extends Error {
   readonly reason: Reason;
@@ -66,6 +69,8 @@ export interface Section {
   butter?: [Edge[], Edge[]];
   /** A repair as a closed outline: its surface, then the ground groove. */
   repair?: Edge[];
+  /** Between the base metal and the clad, from left to right. */
+  bond?: Edge[];
   dims: Dimension[];
   /** What to show first. null: everything. */
   focus: Box | null;

@@ -1,4 +1,5 @@
 import { buttSection } from './butt.ts';
+import { bondOf, type Clad } from './clad.ts';
 import { cornerSection } from './corner.ts';
 import { boxOf, contains, crossesItself, isClosed, type Box, type Edge, type Point } from './geometry.ts';
 import { edgeSection, flareSection } from './joints.ts';
@@ -20,8 +21,16 @@ const BESIDE = {
 let last: { key: string; section: Section } | null = null;
 
 /** Throws Impossible when the numbers give no real shape. Keeps the last one: check, drawing and texts all ask. */
-export function sectionOf({ part, weld }: { part: Part; weld: Weld | null }): Section {
-  const key = JSON.stringify([part, weld]);
+export function sectionOf({
+  part,
+  weld,
+  clad = null,
+}: {
+  part: Part;
+  weld: Weld | null;
+  clad?: Clad | null;
+}): Section {
+  const key = JSON.stringify([part, weld, clad]);
   if (last?.key === key) return last.section;
   const section =
     weld === null
@@ -44,6 +53,7 @@ export function sectionOf({ part, weld }: { part: Part; weld: Weld | null }): Se
       throw new Impossible('shapeCrosses', weld ? 'weld' : 'part');
     }
   }
+  if (clad) section.bond = bondOf(section, part, weld, clad);
   last = { key, section };
   return section;
 }

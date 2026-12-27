@@ -21,6 +21,7 @@ import { CoverageForm, GroupForm } from './GroupPanels.tsx';
 import { ReportForm } from './ReportForm.tsx';
 import { JobForm } from './JobForm.tsx';
 import { Temperature } from './Temperature.tsx';
+import { CladForm } from './CladForm.tsx';
 import { PipeSizes } from './PipeSizes.tsx';
 import { choosePart, importDxf, keepRecord, putRecord } from '../library.ts';
 import { noteText, notesOf, placeOf } from '../notes.ts';
@@ -219,6 +220,7 @@ export function PartForm({ big }: { big: boolean }) {
         <p className="py-1 text-mute">{t('dxf.holds', { count: part.loops.length })}</p>
       )}
       <Fields section="part" big={big} />
+      <CladForm />
       <PipeSizes />
       <button className={`${button} mt-3`} onClick={importDxf}>
         {t('command.dxf')}

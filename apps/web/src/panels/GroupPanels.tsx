@@ -10,7 +10,7 @@ import {
   type Group,
   type Project,
 } from '@ultrasim/core';
-import { keptShare, pcsFor, type FaceResult } from '@ultrasim/physics';
+import { keptShare, pcsFor, speedsAt, type FaceResult } from '@ultrasim/physics';
 import { memo, useDeferredValue } from 'react';
 import { useTranslation } from 'react-i18next';
 import { saveLaws } from '../exports.ts';
@@ -113,7 +113,10 @@ const Beams = memo(function Beams({ project, group }: { project: Project; group:
   const beam = plan?.beams[n];
   if (!plan || !beam) return <p className="mt-3 text-mute">{t('group.noBeams')}</p>;
   const text = (v: number, as: Parameters<typeof factText>[1]) => factText(v, as, unit, i18n.language);
-  const { cL, cT } = project.material;
+  const kept = (leg: (typeof beam.legs)[number]) => {
+    const { cL, cT } = speedsAt(project, leg);
+    return cL && cT ? `${Math.round(keptShare(leg.wave, leg.angle, cL, cT) * 100)} %` : '–';
+  };
   const wall = wallOf(project);
   const count = plan.beams.length;
   const cell = 'px-1 font-normal';
@@ -172,7 +175,7 @@ const Beams = memo(function Beams({ project, group }: { project: Project; group:
                   </th>
                   <td>{text(leg.length, 'length')}</td>
                   <td>{text(leg.angle, 'angle')}</td>
-                  <td>{cL && cT ? `${Math.round(keptShare(leg.wave, leg.angle, cL, cT) * 100)} %` : '–'}</td>
+                  <td>{kept(leg)}</td>
                 </tr>
               ))}
             </tbody>

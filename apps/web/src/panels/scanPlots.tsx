@@ -11,6 +11,7 @@ import {
   waveAt,
   type Beam,
   type Signal,
+  piecesOf,
 } from '@ultrasim/physics';
 import {
   drawFlaws,
@@ -468,7 +469,7 @@ export function ScanPlot(props: Look & { scan: Scan }) {
         g.strokeStyle = MARK;
         g.lineWidth = 1.5;
         g.beginPath();
-        for (const { a, b } of (plan.beams[beam] as Beam).legs) {
+        for (const { a, b } of (plan.beams[beam] as Beam).legs.flatMap(piecesOf)) {
           g.moveTo(...toScreen(view, a));
           g.lineTo(...toScreen(view, b));
         }

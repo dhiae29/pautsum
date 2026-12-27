@@ -251,7 +251,14 @@ export function echoesAt(of: readonly Shown[], place: number | null): Laid {
 export function wayTo(beam: Beam, path: number): Point[] {
   const at = placeOn(beam, path);
   if (!at) return [];
-  return [beam.entry, ...beam.legs.slice(0, at.leg).map((l) => l.b), [at.x, at.z]];
+  const { a, via = [] } = beam.legs[at.leg] as Beam['legs'][number];
+  const far = Math.hypot(at.x - a[0], at.z - a[1]);
+  return [
+    beam.entry,
+    ...beam.legs.slice(0, at.leg).flatMap((l) => [...(l.via ?? []), l.b]),
+    ...via.filter((p) => Math.hypot(p[0] - a[0], p[1] - a[1]) < far),
+    [at.x, at.z],
+  ];
 }
 
 /** Puts that picture on a drawing with another scale. */

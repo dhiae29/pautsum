@@ -19,7 +19,7 @@ import { metalOf } from '../trace.ts';
 import { DEG } from '../waves.ts';
 
 /** Why a group has beams but no signals. */
-export type Mute = 'skew' | 'noDensity' | 'noSize' | 'kind' | 'noBeams';
+export type Mute = 'clad' | 'skew' | 'noDensity' | 'noSize' | 'kind' | 'noBeams';
 /** What was filled in or left out to get signals. The screen says so. */
 export type Filled =
   /** No bandwidth in the record: 60 %. */
@@ -33,7 +33,9 @@ export type Filled =
   /** No loss numbers: the part takes nothing away. */
   | 'loss'
   /** Echoes summed in space, with the limits of that model (echo3d.ts). */
-  | 'space';
+  | 'space'
+  /** The clad is taken as even metal without grain, bonded all over. */
+  | 'clad';
 
 /** Beams that use the same probe position. */
 export interface Station {
@@ -78,6 +80,12 @@ export function stationsOf(project: Project, group: Group, plan: GroupPlan): Sta
   const section = sectionOf(project);
   const surface = surfaceOf(section, group.face) as Surface;
   const part: Medium = { rho: material.density, cL: material.cL, cT: material.cT };
+  const clad: Medium | null = project.clad && {
+    rho: project.clad.density,
+    cL: project.clad.cL,
+    cT: project.clad.cT,
+  };
+  if (clad) filled.add('clad');
   const row = elementsOf(group);
   const known = row.needs.length === 0 && !(wedge === null && probe.elements === null && group.angle !== 0);
   let plastic: Medium | null = null;
@@ -120,6 +128,7 @@ export function stationsOf(project: Project, group: Group, plan: GroupPlan): Sta
     const scene: Scene = {
       metal: metalOf(section),
       part,
+      clad,
       wedge: plastic,
       into: stand.into,
       foot:

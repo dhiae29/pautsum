@@ -1,5 +1,6 @@
 export * from './checklist.ts';
 export * from './checks.ts';
+export { canClad, type Clad } from './clad.ts';
 export * from './dxf.ts';
 export * from './stl.ts';
 export * from './fields.ts';

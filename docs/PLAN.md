@@ -128,7 +128,7 @@ From the owner's full product specification ([SPEC.md](SPEC.md), section L) and 
 | 12 Job data | Codes list, welding process and position, flaws to suggest, clock position, access limits, pipe sizes, report fields | [x] Every code has a link and a date. [x] A probe cannot stand on an obstruction. [x] Old project files open. Pipe sizes: own list only, no public table found (decision 118) |
 | 13 Set-up and warnings | Pulser, receiver, PRF, scan speed, new warnings each with a remedy, page of what was not reached | [x] Each warning has a case that gives it and one that does not. [x] Hand numbers for speed against PRF |
 | 14 Library | Missing records, filter by job, computed wedges, steps to measure a wedge, temperature | [x] Every new record has a link and a date. [x] A computed wedge gives its nominal angle by ray tracing |
-| 15 Parts and flaws | Missing joints, parts and flaws; cladding when its physics is decided | [x] 20 sets of values each, closed outlines. [x] Each flaw echo has a source or is marked as a simple model. Cladding waits for the owner |
+| 15 Parts and flaws | Missing joints, parts and flaws; cladding when its physics is decided | [x] 20 sets of values each, closed outlines. [x] Each flaw echo has a source or is marked as a simple model. [x] Cladding: against hand numbers (2026-12-27) |
 | 16 Views and analysis | Echo paths, indication table with 3D, 12 dB, DGS, hyperbola, ligament, palettes | [x] Sizes of known flaws within the limits of phase 6. [x] DGS against its formula |
 | 17 Corrosion | 0° mapping, C-scan of the remaining wall, lamination | [x] Known wall loss within 0.1 mm |
 | 18 More techniques | Parallel and offset TOFD, TOFD from phased array, immersion, delay line, through-transmission, surface and creeping waves, transverse scan | [x] Times by hand for each |
@@ -142,7 +142,7 @@ From the owner's full product specification ([SPEC.md](SPEC.md), section L) and 
 **What only the owner can give**
 
 1. Readings from a real block: probe, wedge, block, and the gain or height of each hole or notch (phase 23).
-2. Cladding: may both metals count as even, fully bonded, each with its own speed? (phase 15)
-3. High temperature: wedge temperature only, or also the change of speed with depth in the part? (phase 14)
+2. Cladding: may both metals count as even, fully bonded, each with its own speed? (phase 15) **Answered 2026-12-27: yes, on the inside, probe on the base metal.**
+3. High temperature: wedge temperature only, or also the change of speed with depth in the part? (phase 14) **Answered 2026-12-27: one temperature for the whole part and one for the wedge is enough.**
 4. Pipe sizes: a public table of a pipe maker to take NPS and schedule from. The table of the standard may not be copied (phase 12).
 5. Reading the French and Arabic texts, and writing the exam questions (phases 21 and 22).

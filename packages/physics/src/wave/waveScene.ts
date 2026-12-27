@@ -53,6 +53,7 @@ export function waveScene(whole: Project, index: number, ask: WaveAsk): WaveScen
   if (!whole.groups[index]) return 'noBeams';
   const [project, group] = lookOf(whole, index);
   const { material } = project;
+  if (project.clad) return 'clad';
   if (!group.probe?.frequency || !material.cL || material.cT === null) return 'noBeams';
   if (material.density === null) return 'noDensity';
   const plan = planGroup(project, group);
