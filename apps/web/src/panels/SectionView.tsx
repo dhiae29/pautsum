@@ -30,9 +30,9 @@ import {
   type PointerEvent,
 } from 'react';
 import { useTranslation } from 'react-i18next';
-import { noneCounted } from './notes.ts';
-import { NumberField } from './NumberField.tsx';
-import { drawnOf, useCoverage } from './workers/plan.ts';
+import { noneCounted } from '../notes.ts';
+import { NumberField } from '../NumberField.tsx';
+import { drawnOf, useCoverage } from '../workers/plan.ts';
 import {
   drawEchoes,
   echoesAt,
@@ -41,10 +41,10 @@ import {
   useField,
   useSignals,
   wantSignals,
-} from './workers/signals.ts';
-import { activeIndex, flawIndex, getField, useProject, withFlaw, withGroup } from './store.ts';
-import { usePrefs, useUi } from './ui.ts';
-import { colorsOf, steadyText, valueText } from './words.ts';
+} from '../workers/signals.ts';
+import { activeIndex, flawIndex, getField, useProject, withFlaw, withGroup } from '../store.ts';
+import { usePrefs, useUi } from '../ui.ts';
+import { colorsOf, steadyText, valueText } from '../words.ts';
 
 /** The number on a dimension line where it cannot be typed on: phone and tablet. */
 function ValueLabel({ field }: { field: Field }) {

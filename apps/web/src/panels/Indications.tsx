@@ -2,11 +2,11 @@ import { depthApart, heightApart, MOST_INDICATIONS, type Drop, type Indication }
 import { indicationsOf } from '@ultrasim/physics';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { button } from './form.tsx';
-import type { Shown } from './workers/signals.ts';
-import { useProject } from './store.ts';
-import { say, usePrefs, useUi } from './ui.ts';
-import { factText, numberText, readNumber } from './words.ts';
+import { button } from '../form.tsx';
+import type { Shown } from '../workers/signals.ts';
+import { useProject } from '../store.ts';
+import { say, usePrefs, useUi } from '../ui.ts';
+import { factText, numberText, readNumber } from '../words.ts';
 
 const cell = 'px-2 py-1 text-end whitespace-nowrap';
 const COLUMNS = ['height', 'angle', 'across', 'depth', 'middle', 'long', 'tall', 'ligament', 'hint'] as const;

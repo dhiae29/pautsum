@@ -1,9 +1,9 @@
 import { atTemperature, type Field, type Material, type Wedge } from '@ultrasim/core';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { button } from './form.tsx';
-import { useProject, withGroup } from './store.ts';
-import { ValueBox } from './ValueBox.tsx';
+import { button } from '../form.tsx';
+import { useProject, withGroup } from '../store.ts';
+import { ValueBox } from '../ValueBox.tsx';
 
 /** Moves the speeds of a record to another temperature. One temperature for the whole part or wedge. */
 export function Temperature({ type, record }: { type: 'material' | 'wedge'; record: Material | Wedge }) {

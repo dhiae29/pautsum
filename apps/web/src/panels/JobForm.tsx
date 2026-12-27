@@ -15,11 +15,11 @@ import {
 } from '@ultrasim/core';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { button, Choice, TextField, ValueField } from './form.tsx';
-import { useProject } from './store.ts';
-import { usePrefs } from './ui.ts';
-import { ValueBox } from './ValueBox.tsx';
-import { problemText, timeText } from './words.ts';
+import { button, Choice, TextField, ValueField } from '../form.tsx';
+import { useProject } from '../store.ts';
+import { usePrefs } from '../ui.ts';
+import { ValueBox } from '../ValueBox.tsx';
+import { problemText, timeText } from '../words.ts';
 
 const change = (to: (p: Project) => Project) => {
   const { project, change } = useProject.getState();

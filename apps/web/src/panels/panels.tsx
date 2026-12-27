@@ -1,4 +1,4 @@
-import { noneCounted, tfmOnly } from './notes.ts';
+import { noneCounted, tfmOnly } from '../notes.ts';
 import {
   emptyRecord,
   PARTS,
@@ -15,16 +15,16 @@ import {
 } from '@ultrasim/core';
 import { memo, useDeferredValue } from 'react';
 import { useTranslation } from 'react-i18next';
-import { button, Choice, Fields, TextField, ValueField } from './form.tsx';
+import { button, Choice, Fields, TextField, ValueField } from '../form.tsx';
 import { FlawForm, SignalForm } from './FlawPanels.tsx';
 import { CoverageForm, GroupForm } from './GroupPanels.tsx';
 import { ReportForm } from './ReportForm.tsx';
 import { JobForm } from './JobForm.tsx';
 import { Temperature } from './Temperature.tsx';
 import { PipeSizes } from './PipeSizes.tsx';
-import { choosePart, importDxf, keepRecord, putRecord } from './library.ts';
-import { noteText, notesOf, placeOf } from './notes.ts';
-import { plansOf, useCoverage } from './workers/plan.ts';
+import { choosePart, importDxf, keepRecord, putRecord } from '../library.ts';
+import { noteText, notesOf, placeOf } from '../notes.ts';
+import { plansOf, useCoverage } from '../workers/plan.ts';
 import {
   activeIndex,
   fieldsOf,
@@ -34,10 +34,10 @@ import {
   withGroup,
   withRecord,
   type Section,
-} from './store.ts';
-import { openStl, usePrefs, useUi } from './ui.ts';
-import { percent } from './words.ts';
-import { named } from './i18n/index.ts';
+} from '../store.ts';
+import { openStl, usePrefs, useUi } from '../ui.ts';
+import { percent } from '../words.ts';
+import { named } from '../i18n/index.ts';
 
 const select = (selected: Section) => {
   useUi.setState({ selected, checks: false });

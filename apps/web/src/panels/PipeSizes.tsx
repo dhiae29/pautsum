@@ -3,10 +3,10 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import { button } from './form.tsx';
-import { useProject } from './store.ts';
-import { say, usePrefs } from './ui.ts';
-import { problemText, valueText } from './words.ts';
+import { button } from '../form.tsx';
+import { useProject } from '../store.ts';
+import { say, usePrefs } from '../ui.ts';
+import { problemText, valueText } from '../words.ts';
 
 /** Pipe sizes of this device, typed by the user. The table of the standard may not be copied (decision 118). */
 const usePipes = create<{ own: Pipe[] }>()(

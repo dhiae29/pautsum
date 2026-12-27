@@ -3,14 +3,14 @@ import type { WaveField } from '@ultrasim/physics';
 import { drawFlaws, metalPath, paint, toScreen } from '@ultrasim/render';
 import { useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { BAR, drawAxes, drawBar, inside, Plot } from './Plot.tsx';
-import { activeIndex, useProject } from './store.ts';
+import { BAR, drawAxes, drawBar, inside, Plot } from '../Plot.tsx';
+import { activeIndex, useProject } from '../store.ts';
 import { frameView } from './TfmPanel.tsx';
-import { useExam } from './exam.ts';
-import { Trust } from './Trust.tsx';
-import { usePrefs } from './ui.ts';
-import { pauseWave, runWave, setWaveField, stopWave, useWaves, waveKey } from './workers/wave.ts';
-import { factText, steadyText } from './words.ts';
+import { useExam } from '../exam.ts';
+import { Trust } from '../Trust.tsx';
+import { usePrefs } from '../ui.ts';
+import { pauseWave, runWave, setWaveField, stopWave, useWaves, waveKey } from '../workers/wave.ts';
+import { factText, steadyText } from '../words.ts';
 
 const FIELDS: WaveField[] = ['speed', 'L', 'T'];
 

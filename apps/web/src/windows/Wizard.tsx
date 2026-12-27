@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { plain, Window } from './Dialogs.tsx';
 import { Choice, ValueField } from '../form.tsx';
 import { useOwn } from '../library.ts';
-import { PartForm, WeldForm } from '../panels.tsx';
+import { PartForm, WeldForm } from '../panels/panels.tsx';
 import { planWorker } from '../workers/plan.ts';
 import type { PlanAsk } from '../workers/plan.worker.ts';
 import { useProject } from '../store.ts';

@@ -13,17 +13,17 @@ import {
 import { keptShare, pcsFor, type FaceResult } from '@ultrasim/physics';
 import { memo, useDeferredValue } from 'react';
 import { useTranslation } from 'react-i18next';
-import { saveLaws } from './exports.ts';
-import { Explain } from './Explain.tsx';
-import { factsOf, wallOf } from './facts.ts';
-import { button, Fields, TextField } from './form.tsx';
-import { NumberField } from './NumberField.tsx';
-import { useMissed } from './workers/missed.ts';
-import { plansOf, useCoverage } from './workers/plan.ts';
-import { activeIndex, setField, useProject, withGroup } from './store.ts';
-import { Trust } from './Trust.tsx';
-import { say, usePrefs, useUi } from './ui.ts';
-import { factText, numberText, percent } from './words.ts';
+import { saveLaws } from '../exports.ts';
+import { Explain } from '../Explain.tsx';
+import { factsOf, wallOf } from '../facts.ts';
+import { button, Fields, TextField } from '../form.tsx';
+import { NumberField } from '../NumberField.tsx';
+import { useMissed } from '../workers/missed.ts';
+import { plansOf, useCoverage } from '../workers/plan.ts';
+import { activeIndex, setField, useProject, withGroup } from '../store.ts';
+import { Trust } from '../Trust.tsx';
+import { say, usePrefs, useUi } from '../ui.ts';
+import { factText, numberText, percent } from '../words.ts';
 
 const setGroups = (groups: Group[], active: number) => {
   const { project, change } = useProject.getState();

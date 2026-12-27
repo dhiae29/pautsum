@@ -3,14 +3,14 @@ import type { Mute, TfmMaps } from '@ultrasim/physics';
 import { drawFlaws, echoColor, metalPath, paint, toScreen, type View } from '@ultrasim/render';
 import { useCallback, useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { NumberField } from './NumberField.tsx';
-import { drawAxes, inside, Plot, BAR, type Frame } from './Plot.tsx';
-import { activeIndex, setField, useProject } from './store.ts';
-import { mapsKey, pictureKey, shownGroups, targetOf, useTfm, wantTfm } from './workers/tfm.ts';
-import type { Picture } from './workers/tfm.worker.ts';
-import { Trust } from './Trust.tsx';
-import { usePrefs, useUi } from './ui.ts';
-import { factText } from './words.ts';
+import { NumberField } from '../NumberField.tsx';
+import { drawAxes, inside, Plot, BAR, type Frame } from '../Plot.tsx';
+import { activeIndex, setField, useProject } from '../store.ts';
+import { mapsKey, pictureKey, shownGroups, targetOf, useTfm, wantTfm } from '../workers/tfm.ts';
+import type { Picture } from '../workers/tfm.worker.ts';
+import { Trust } from '../Trust.tsx';
+import { usePrefs, useUi } from '../ui.ts';
+import { factText } from '../words.ts';
 
 /** Lines over a picture. The echo colours are the same in both themes, so these are too. */
 const MARK = '#ffb020';

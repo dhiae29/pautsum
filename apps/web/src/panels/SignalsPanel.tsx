@@ -3,11 +3,11 @@ import { equalDisc, gatesOf, halfDrop, heights, readGate, signalAt, type Beam } 
 import { useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import i18next from 'i18next';
-import { Explain } from './Explain.tsx';
+import { Explain } from '../Explain.tsx';
 import { DropChoice, Indications } from './Indications.tsx';
-import { Trust } from './Trust.tsx';
+import { Trust } from '../Trust.tsx';
 import { TfmPanel } from './TfmPanel.tsx';
-import { button } from './form.tsx';
+import { button } from '../form.tsx';
 import { AScan, ScanPlot, wallScale, whereIs, type Look, type Scan } from './scanPlots.tsx';
 import {
   alongOf,
@@ -17,10 +17,10 @@ import {
   useSignals,
   wantSignals,
   type Shown,
-} from './workers/signals.ts';
-import { activeIndex, useProject } from './store.ts';
-import { AXES, usePrefs, useUi, type PathAxis } from './ui.ts';
-import { factText, percent } from './words.ts';
+} from '../workers/signals.ts';
+import { activeIndex, useProject } from '../store.ts';
+import { AXES, usePrefs, useUi, type PathAxis } from '../ui.ts';
+import { factText, percent } from '../words.ts';
 
 /** The gates and the marks of the A-scan in numbers. */
 function Readings(look: Look) {

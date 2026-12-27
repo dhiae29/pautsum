@@ -6,12 +6,12 @@ import {
 } from 'dockview-react';
 import { lazy, Suspense, type FunctionComponent } from 'react';
 import i18n, { direction } from './i18n/index.ts';
-import { ChecksPanel, PropertiesPanel, StepsPanel } from './panels.tsx';
-import { SectionView } from './SectionView.tsx';
-import { SignalsPanel } from './SignalsPanel.tsx';
+import { ChecksPanel, PropertiesPanel, StepsPanel } from './panels/panels.tsx';
+import { SectionView } from './panels/SectionView.tsx';
+import { SignalsPanel } from './panels/SignalsPanel.tsx';
 import { defaultLayout } from './dockLayout.ts';
 import { useUi } from './ui.ts';
-import { WavePanel } from './WavePanel.tsx';
+import { WavePanel } from './panels/WavePanel.tsx';
 
 const rtl = direction === 'rtl';
 const SAVED = `ultrasim-layout-4${rtl ? '-rtl' : ''}`;
@@ -28,7 +28,7 @@ const inLanguage = (Panel: FunctionComponent): FunctionComponent<IDockviewPanelP
   };
 
 // The 3D library is large. It loads when the view is opened.
-const SpaceView = lazy(() => import('./SpaceView.tsx'));
+const SpaceView = lazy(() => import('./panels/SpaceView.tsx'));
 const components = {
   project: inLanguage(StepsPanel),
   section: inLanguage(SectionView),
