@@ -94,17 +94,20 @@ export type Value = number | string | null;
 
 const split = (field: string) => field.split('.') as [string, string];
 
-/** The group on the screen, or the last one when that was removed. null: there is none. */
+/**
+ * The group on the screen, or the last one when that was removed. null: there is none.
+ * Without an index, groupAt, flawAt, withGroup and withFlaw take the one that is on the screen now, from the store.
+ */
 export const activeIndex = ({ project, active }: Pick<Store, 'project' | 'active'>) =>
   Math.min(active, project.groups.length - 1);
 export const groupAt = (project: Project, index = useProject.getState().active): Group | null =>
-  project.groups[Math.min(index, project.groups.length - 1)] ?? null;
+  project.groups[activeIndex({ project, active: index })] ?? null;
 
 /** The flaw on the screen, or the last one. */
 export const flawIndex = ({ project, flaw }: Pick<Store, 'project' | 'flaw'>) =>
   Math.min(flaw, project.flaws.length - 1);
 export const flawAt = (project: Project, index = useProject.getState().flaw): Flaw | null =>
-  project.flaws[Math.min(index, project.flaws.length - 1)] ?? null;
+  project.flaws[flawIndex({ project, flaw: index })] ?? null;
 /** What no beam, signal or coverage depends on. */
 const TEXT_ONLY = ['name', 'job', 'checklist', 'indications'];
 export const sameResults = (a: Project, b: Project) =>
@@ -141,19 +144,22 @@ export function withRecord(
   );
 }
 
+/** Parts of a project whose fields are read and set directly. */
+type Plain = 'part' | 'weld' | 'plan' | 'signal' | 'job' | 'access';
+
 const isRecord = (top: string): top is RecordType => ['material', 'probe', 'wedge'].includes(top);
 
 /** null: not known, or this project has no such part. */
 export function getField(project: Project, field: string, index?: number): Value {
   const [top, key] = split(field);
-  const holder = isRecord(top)
+  const holder: object | null = isRecord(top)
     ? recordOf(project, top, index)
     : top === 'group'
       ? groupAt(project, index)
       : top === 'flaw'
         ? flawAt(project, index)
-        : project[top as 'part' | 'weld' | 'plan' | 'signal' | 'job' | 'access'];
-  return (holder as unknown as Record<string, Value> | null)?.[key] ?? null;
+        : project[top as Plain];
+  return (holder as Record<string, Value> | null)?.[key] ?? null;
 }
 
 export function setField(project: Project, field: string, value: Value): Project {
@@ -177,7 +183,7 @@ export function setField(project: Project, field: string, value: Value): Project
       ? { ...project, material: next as Material }
       : withGroup(project, (g) => ({ ...g, [top]: next }));
   }
-  const holder = project[top as 'part' | 'weld' | 'plan' | 'signal' | 'job' | 'access'];
+  const holder = project[top as Plain];
   return { ...project, [top]: { ...holder, [key]: value } };
 }
 
