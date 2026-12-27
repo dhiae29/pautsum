@@ -1,5 +1,5 @@
 import { hasTwo, usesElements, type Group, type Project } from '@ultrasim/core';
-import { elementsOf, type GroupPlan } from './beams.ts';
+import { elementsOf, type GroupPlan } from './beams/beams.ts';
 import { filterAt, squareAt, weightsOf } from './pulser.ts';
 import { listen } from './signals.ts';
 import { leastLayer } from './techniques.ts';

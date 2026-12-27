@@ -1,7 +1,7 @@
 import type { Point } from '@ultrasim/core';
 import { div, mul, plus, size, sub, times, turn, type Complex } from './complex.ts';
 import { bandOf, bandsFor, put, type Ears, type Shot, type Trace } from './echo.ts';
-import { speedAt, type Emitter, type Firing } from './field.ts';
+import { speedAt, type Emitter, type Firing } from './beams/field.ts';
 import { atInterface } from './interface.ts';
 
 /** Root with a positive real part. */

@@ -1,7 +1,7 @@
 import type { Point } from '@ultrasim/core';
-import { mul, turn, type Complex } from './complex.ts';
+import { mul, turn, type Complex } from '../complex.ts';
 import { arrivalsAt, fanOf, type Arrival, type Fan, type Scene, type Strip } from './fan.ts';
-import type { Wave } from './waves.ts';
+import type { Wave } from '../waves.ts';
 
 /** Loss in the part: dB per metre = a1 f + a4 f^4, f in MHz (PHYSICS.md 11, Ono 2020). */
 export interface Loss {

@@ -12,8 +12,8 @@ import {
   type Spot,
 } from './echo.ts';
 import type { ElementRow, Path } from './elements.ts';
-import type { Lattice } from './fan.ts';
-import { fieldAt } from './field.ts';
+import type { Lattice } from './beams/fan.ts';
+import { fieldAt } from './beams/field.ts';
 import type { Solid } from './scatter.ts';
 import { DEG, type Wave } from './waves.ts';
 

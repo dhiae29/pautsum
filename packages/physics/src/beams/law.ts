@@ -1,7 +1,7 @@
 import type { Point } from '@ultrasim/core';
-import { layered, root } from './paths.ts';
-import type { Stand } from './surface.ts';
-import { DEG } from './waves.ts';
+import { layered, root } from '../paths.ts';
+import type { Stand } from '../surface.ts';
+import { DEG } from '../waves.ts';
 
 const dot = (a: Point, b: Point) => a[0] * b[0] + a[1] * b[1];
 const minus = (a: Point, b: Point): Point => [a[0] - b[0], a[1] - b[1]];

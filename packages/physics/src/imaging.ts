@@ -1,6 +1,6 @@
 import type { Group } from '@ultrasim/core';
 import { pairAt, type ElementData } from './elements.ts';
-import { flatDelays, type Element } from './law.ts';
+import { flatDelays, type Element } from './beams/law.ts';
 import { realPart, samplesAt, tfmRows, type Pixels } from './tfm.ts';
 import { DEG } from './waves.ts';
 

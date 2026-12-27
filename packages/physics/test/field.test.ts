@@ -1,8 +1,8 @@
 import type { Section } from '@ultrasim/core';
 import { describe, expect, it } from 'vitest';
 import { size } from '../src/complex.ts';
-import { contactDirectivity, type Scene } from '../src/fan.ts';
-import { acrossAt, arriving, cut, fansOf, fieldAt, fresnel, type Emitter } from '../src/field.ts';
+import { contactDirectivity, type Scene } from '../src/beams/fan.ts';
+import { acrossAt, arriving, cut, fansOf, fieldAt, fresnel, type Emitter } from '../src/beams/field.ts';
 import { atInterface, DEG, metalOf, refract } from '../src/index.ts';
 
 const steel = { cL: 5920, cT: 3240, rho: 7850 };

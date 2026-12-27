@@ -12,7 +12,7 @@ import {
   type Trace,
   type Wall,
 } from '../src/echo.ts';
-import type { Emitter } from '../src/field.ts';
+import type { Emitter } from '../src/beams/field.ts';
 import { metalOf, type Wave } from '../src/index.ts';
 
 const steel = { cL: 5920, cT: 3240, rho: 7850 };

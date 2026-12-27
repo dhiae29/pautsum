@@ -19,8 +19,8 @@ import {
   type Section,
   OPEN_ACCESS,
 } from '@ultrasim/core';
-import { source3, type Source3 } from './beam3d.ts';
-import { planGroup, planOnBlock, skewOf, steerOf, type Beam, type GroupPlan } from './beams.ts';
+import { source3, type Source3 } from './beams/beam3d.ts';
+import { planGroup, planOnBlock, skewOf, steerOf, type Beam, type GroupPlan } from './beams/beams.ts';
 import {
   anyPair,
   alongPart,

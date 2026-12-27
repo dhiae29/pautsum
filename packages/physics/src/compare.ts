@@ -1,6 +1,6 @@
 import { frameOn, usesElements, withKind, type Group, type Project } from '@ultrasim/core';
-import { planGroup } from './beams.ts';
-import { beamWidth, coverageOf } from './coverage.ts';
+import { planGroup } from './beams/beams.ts';
+import { beamWidth, coverageOf } from './beams/coverage.ts';
 import { tfmMaps } from './tfmJob.ts';
 
 /** The compared techniques, by their name in the project. FMC is 'tfm'; the angles spread over the array are 'compound'. */

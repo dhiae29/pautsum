@@ -10,7 +10,7 @@ import {
 } from '@ultrasim/core';
 import { describe, expect, it, vi } from 'vitest';
 import { mul } from '../src/complex.ts';
-import { acrossAt, arriving, fansOf, fieldAt } from '../src/field.ts';
+import { acrossAt, arriving, fansOf, fieldAt } from '../src/beams/field.ts';
 import {
   atInterface,
   beam3d,

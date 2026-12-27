@@ -8,10 +8,10 @@ import {
   type Frame,
   type GroupPlan,
   type Row,
-} from './beams.ts';
+} from './beams/beams.ts';
 import type { Pulse, Shot } from './echo.ts';
-import type { Scene, Strip } from './fan.ts';
-import { cut, type Emitter, type Firing } from './field.ts';
+import type { Scene, Strip } from './beams/fan.ts';
+import { cut, type Emitter, type Firing } from './beams/field.ts';
 import type { Medium } from './interface.ts';
 import { weightsOf } from './pulser.ts';
 import { standAt, surfaceOf, type Surface } from './surface.ts';

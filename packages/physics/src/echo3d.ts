@@ -1,5 +1,13 @@
 import type { Point } from '@ultrasim/core';
-import { crossing, STEPS, tablesOf, type Half3, type Layers, type Pieces, type Source3 } from './beam3d.ts';
+import {
+  crossing,
+  STEPS,
+  tablesOf,
+  type Half3,
+  type Layers,
+  type Pieces,
+  type Source3,
+} from './beams/beam3d.ts';
 import { mul, times, type Complex } from './complex.ts';
 import {
   bandOf,
@@ -12,7 +20,7 @@ import {
   type Spot,
   type Trace,
 } from './echo.ts';
-import { lossAt } from './field.ts';
+import { lossAt } from './beams/field.ts';
 import { faceEcho3, type Vector } from './scatter.ts';
 
 /*

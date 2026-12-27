@@ -19,7 +19,7 @@ import {
   type Section,
 } from '@ultrasim/core';
 import { delaysFrom, flatDelays, throughSurface, type Aim, type Element } from './law.ts';
-import { root } from './paths.ts';
+import { root } from '../paths.ts';
 import {
   flatBetween,
   levelBetween,
@@ -28,11 +28,11 @@ import {
   surfaceOf,
   type Stand,
   type Surface,
-} from './surface.ts';
-import { surfaceSpeed } from './scatter.ts';
-import { metalOf, trace, type Leg } from './trace.ts';
+} from '../surface.ts';
+import { surfaceSpeed } from '../scatter.ts';
+import { metalOf, trace, type Leg } from '../trace.ts';
 import { waysTo, offSquare, zonesOf, type Zone } from './zones.ts';
-import { DEG, ONE_WAY_SPREAD, refract, spread, type Wave } from './waves.ts';
+import { DEG, ONE_WAY_SPREAD, refract, spread, type Wave } from '../waves.ts';
 
 export interface Beam {
   /** In the part, degrees from the normal of the surface. Positive: towards the weld. */

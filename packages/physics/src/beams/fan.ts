@@ -1,8 +1,8 @@
 import type { Point } from '@ultrasim/core';
-import { mul, size2, times, type Complex } from './complex.ts';
-import { atInterface, type Medium } from './interface.ts';
-import { meet, type Metal } from './trace.ts';
-import { DEG, type Wave } from './waves.ts';
+import { mul, size2, times, type Complex } from '../complex.ts';
+import { atInterface, type Medium } from '../interface.ts';
+import { meet, type Metal } from '../trace.ts';
+import { DEG, type Wave } from '../waves.ts';
 
 /** A narrow strip of the probe face, so narrow that its sound spreads like that of a line. */
 export interface Strip {

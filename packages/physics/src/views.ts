@@ -1,5 +1,5 @@
 import { isPair, seeded, type Drop, type Group, type Project } from '@ultrasim/core';
-import type { Beam, GroupPlan } from './beams.ts';
+import type { Beam, GroupPlan } from './beams/beams.ts';
 import { placesOf, type GroupSignals } from './signals.ts';
 
 /**

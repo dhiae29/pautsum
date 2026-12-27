@@ -1,6 +1,6 @@
 import { metalAt, sectionOf, type Group, type Point, type Project } from '@ultrasim/core';
 import type { ElementData, ElementRow, Path } from './elements.ts';
-import type { Lattice } from './fan.ts';
+import type { Lattice } from './beams/fan.ts';
 import type { Wave } from './waves.ts';
 
 /** A path set: the way there and the way back, each in the order of travel (PHYSICS.md 9). */

@@ -1,6 +1,6 @@
 import { arcOf, type Edge, type Point, type Section } from '@ultrasim/core';
-import { metalOf, trace, type Leg } from './trace.ts';
-import { DEG, type Wave } from './waves.ts';
+import { metalOf, trace, type Leg } from '../trace.ts';
+import { DEG, type Wave } from '../waves.ts';
 
 /** A piece of the fusion face that one beam looks after. */
 export interface Zone {

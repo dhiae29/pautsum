@@ -1,6 +1,6 @@
 import type { Group, Point } from '@ultrasim/core';
 import { mul, sub, times, turn, type Complex } from './complex.ts';
-import type { Arrival, Fan } from './fan.ts';
+import type { Arrival, Fan } from './beams/fan.ts';
 import {
   acrossAt,
   arriving,
@@ -12,7 +12,7 @@ import {
   type At,
   type Emitter,
   type Firing,
-} from './field.ts';
+} from './beams/field.ts';
 import { filterAt, squareAt } from './pulser.ts';
 import { faceEcho, holeChanged, holeScatter, tipScatter, type Solid } from './scatter.ts';
 import type { Wave } from './waves.ts';

@@ -8,8 +8,8 @@ import {
   type Project,
 } from '@ultrasim/core';
 import { skewOf, steerOf, type Beam, type GroupPlan, type Trouble } from './beams.ts';
-import { keptShare } from './trace.ts';
-import { DEG, gratingLobe, refract } from './waves.ts';
+import { keptShare } from '../trace.ts';
+import { DEG, gratingLobe, refract } from '../waves.ts';
 
 /** Something a person should know about the beams of one group. */
 export type Note = { group: number } & (

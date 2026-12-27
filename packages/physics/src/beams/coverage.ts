@@ -12,10 +12,10 @@ import {
   type Section,
 } from '@ultrasim/core';
 import { raysBetween, type Beam, type GroupPlan } from './beams.ts';
-import { nearestTo, standAt, surfaceOf } from './surface.ts';
-import { deadZones } from './tofd.ts';
-import type { Leg } from './trace.ts';
-import { DEG, pulseLength } from './waves.ts';
+import { nearestTo, standAt, surfaceOf } from '../surface.ts';
+import { deadZones } from '../tofd.ts';
+import type { Leg } from '../trace.ts';
+import { DEG, pulseLength } from '../waves.ts';
 
 /** Cells over the weld and its heat-affected zone. */
 export interface Grid {

@@ -1,5 +1,5 @@
 import { sectionOf, type Point, type Project, type Section } from '@ultrasim/core';
-import { planGroup } from './beams.ts';
+import { planGroup } from './beams/beams.ts';
 import {
   alongPart,
   bandOf,
@@ -14,8 +14,8 @@ import {
   type Wall,
   roughLoss,
 } from './echo.ts';
-import { arrivalsAt, fanOf, firstTimes, type Arrival, type Fan, type Lattice } from './fan.ts';
-import { fieldAt, type Emitter } from './field.ts';
+import { arrivalsAt, fanOf, firstTimes, type Arrival, type Fan, type Lattice } from './beams/fan.ts';
+import { fieldAt, type Emitter } from './beams/field.ts';
 import { stationsOf, type Filled, type Mute } from './probe.ts';
 import { faceEcho, type Solid } from './scatter.ts';
 import { reflectorsOf, wallsOf } from './signals.ts';

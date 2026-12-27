@@ -1,7 +1,7 @@
 import type { Point, Project } from '@ultrasim/core';
-import { planGroup, type Beam } from './beams.ts';
+import { planGroup, type Beam } from './beams/beams.ts';
 import { size as sizeOf } from './complex.ts';
-import { acrossAt, arriving, fansOf, fieldAt } from './field.ts';
+import { acrossAt, arriving, fansOf, fieldAt } from './beams/field.ts';
 import { stationsOf, type Mute } from './probe.ts';
 import { lookOf } from './signals.ts';
 

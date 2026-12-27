@@ -2,11 +2,11 @@ import { canSkewBeam, firesElements, sectionOf, type Group, type Project } from 
 import { delaysOf, elementsOf, steerOf, type Beam, type GroupPlan } from './beams.ts';
 import { contactDirectivity } from './fan.ts';
 import { lossAt } from './field.ts';
-import { atInterface, type Medium } from './interface.ts';
+import { atInterface, type Medium } from '../interface.ts';
 import { delaysFrom } from './law.ts';
-import { weightsOf } from './pulser.ts';
-import { levelBetween, standAt, surfaceOf } from './surface.ts';
-import { DEG, refract, type Wave } from './waves.ts';
+import { weightsOf } from '../pulser.ts';
+import { levelBetween, standAt, surfaceOf } from '../surface.ts';
+import { DEG, refract, type Wave } from '../waves.ts';
 
 /*
  * The field of one beam in space (PHYSICS.md 5.2). The face of every element is cut into small pieces, each piece sends

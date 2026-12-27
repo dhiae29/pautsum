@@ -1,5 +1,5 @@
 import { boxOf, flawShape, metalAt, sectionOf, type Point, type Project, type Section } from '@ultrasim/core';
-import { planGroup } from './beams.ts';
+import { planGroup } from './beams/beams.ts';
 import type { Pulse } from './echo.ts';
 import type { Mute } from './probe.ts';
 import { lookOf } from './signals.ts';
