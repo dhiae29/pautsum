@@ -1,4 +1,4 @@
-import { USE } from './tfm/tfmGpu.ts';
+import { USE } from '../tfm/tfmGpu.ts';
 import type { Wave2D } from './wave.ts';
 import type { WaveField, WaveScene } from './waveScene.ts';
 
