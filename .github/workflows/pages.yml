@@ -1,6 +1,7 @@
 name: Pages
 
-# Deploys apps/web/dist to GitHub Pages. Does nothing until the repository variable PAGES_ENABLED is 'true'
+# Tests main, then deploys apps/web/dist to GitHub Pages. A failed test stops the deploy: the old site stays online.
+# Deploys nothing until the repository variable PAGES_ENABLED is 'true'
 # (set it after Pages is turned on with Source = GitHub Actions). See docs/plans/github-pages.md.
 
 on:
@@ -16,7 +17,11 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  test:
+    uses: ./.github/workflows/ci.yml
+
   build:
+    needs: test
     if: vars.PAGES_ENABLED == 'true'
     runs-on: ubuntu-latest
     steps:

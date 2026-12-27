@@ -1,8 +1,11 @@
 name: CI
 
+# A push to main is tested by pages.yml, which calls this file before it publishes.
 on:
   push:
+    branches-ignore: [main]
   pull_request:
+  workflow_call:
 
 permissions:
   contents: read

@@ -1,5 +1,9 @@
 # Changelog
 
+## Publishing (2026-12-27)
+
+- The public site is updated only after all tests pass at GitHub. When one fails, the old site stays online.
+
 ## Cleanup (2026-12-26)
 
 - Rules in CLAUDE.md that keep the code small and tidy. README and ARCHITECTURE describe what is built.
