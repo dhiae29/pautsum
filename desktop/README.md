@@ -12,7 +12,7 @@ npm install
 npm run dist
 ```
 
-Output: `desktop/release/UltraSim NDT Setup 0.1.0.exe`.
+Output: `desktop/release/UltraSim NDT Setup 0.2.0.exe`.
 
 If the build fails with `!include: could not open file` and a path too long for Windows, map a short drive and build from there:
 
@@ -25,7 +25,7 @@ subst Z: /D
 
 ## Test
 
-Silent install to a test folder: `"release\UltraSim NDT Setup 0.1.0.exe" /S /D=C:\temp\usd-test`. Uninstall: `"C:\temp\usd-test\Uninstall UltraSim NDT.exe" /S`.
+Silent install to a test folder: `"release\UltraSim NDT Setup 0.2.0.exe" /S /D=C:\temp\usd-test`. Uninstall: `"C:\temp\usd-test\Uninstall UltraSim NDT.exe" /S`.
 
 ## Notes
 

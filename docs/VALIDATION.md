@@ -233,6 +233,17 @@ Page count: 2 in both.
 | Hosts the installed app contacts (Playwright request list) | `app://ultrasim` only |
 | Silent uninstall | pass; test folder removed |
 
+Version 0.2.0 (2026-12-27), 126.3 MB, tested as the packed app in `release/win-unpacked` with its own data folder:
+
+| Check | Result |
+|---|---|
+| Starts at `app://ultrasim/`, a plate with a clad is planned and its signals drawn | pass; no console errors |
+| Hosts it contacts | `app://ultrasim` only |
+| A broken address (`/%E0%A4%A`) and one that points out of the web folder | 404 |
+| All files in the installer, checked with 7-Zip | readable; the same note about data after the archive as 0.1.0 |
+
+Not done for 0.2.0: running the installer itself, because it would replace the owner's installed 0.1.0.
+
 Not done: code signing (SmartScreen warns on an unsigned .exe); a clean install on another PC; Windows 10.
 
 ## Square cap (decision 97)

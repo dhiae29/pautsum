@@ -1,5 +1,9 @@
 # Changelog
 
+## Windows installer 0.2.0 (2026-12-27)
+
+- New installer with everything built since 0.1.0. A broken address now gets a 404.
+
 ## Clad on the inside (2026-12-27)
 
 - New under Component: a layer of another metal on the inside of a plate or straight pipe, with its own thickness, speeds and density. The beam bends at the bond line, and the bond line gives a small echo of its own.
