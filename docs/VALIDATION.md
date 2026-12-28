@@ -244,7 +244,7 @@ Version 0.2.0 (2026-12-27), 126.3 MB, tested as the packed app in `release/win-u
 | A broken address (`/%E0%A4%A`) and one that points out of the web folder | 404 |
 | All files in the installer, checked with 7-Zip | readable; the same note about data after the archive as 0.1.0 |
 
-Not done for 0.2.0: running the installer itself, because it would replace the owner's installed 0.1.0.
+Silent install over 0.1.0 on the owner's PC (2026-12-28): pass. The installed app says 0.2.0 and opens a copy of the data saved by the old version, with no console errors.
 
 Not done: code signing (SmartScreen warns on an unsigned .exe); a clean install on another PC; Windows 10.
 
